@@ -2,7 +2,13 @@
 // where it stays at its old position unless something new stands there; then both are laid out
 // together, and what a card with removed members would cover makes room for it.
 
-import { ancestorsOf, nestingOf, type Rect, type SvgOptions } from '@gravionlabs/cartouche-format';
+import {
+  ancestorsOf,
+  annotationIds,
+  nestingOf,
+  type Rect,
+  type SvgOptions,
+} from '@gravionlabs/cartouche-format';
 import {
   BADGE,
   changeSummary,
@@ -52,10 +58,12 @@ function together(
   const relations = byId(from.relations, to.relations);
 
   // An id of something removed may name something else in the new diagram, also where a package
-  // names an unknown one as its parent: what is put back must not give that a meaning.
+  // names an unknown one as its parent, or a note or frame names one: what is put back must not give
+  // that a meaning.
   const taken = new Set([
     ...[...to.packages, ...to.classes, ...to.relations].map(({ id }) => id),
     ...to.packages.flatMap((p) => p.parent ?? []),
+    ...annotationIds(to),
   ]);
   const renamed = new Map<object, string>();
   const newIds = new Map<string, string>();

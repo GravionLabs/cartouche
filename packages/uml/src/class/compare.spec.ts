@@ -265,3 +265,34 @@ describe('static and abstract members in the comparison picture', () => {
     expect(textOf(svg, '+ run()')!.getAttribute('font-style')).toBe('italic');
   });
 });
+
+describe('the notes and frames of a comparison', () => {
+  it('are those of the new diagram, and none is about what was removed', () => {
+    const old = diagram(`classes:
+  - { id: a, name: Stays }
+  - { id: gone, name: Gone }
+`);
+    const now = diagram(`classes:
+  - { id: a, name: Stays }
+annotations:
+  - { id: n, type: note, text: Missing, to: gone }
+  - { id: f, type: frame, name: Phase, around: [a] }
+`);
+    const svg = renderClassDiagramDiffSvg(old, now);
+
+    expect(textOf(svg, 'Gone')).toBeDefined();
+    expect(textOf(svg, 'Phase')).toBeDefined();
+    expect(textOf(svg, 'Missing')).toBeDefined();
+    expect(svg).not.toContain('stroke-dasharray="4 3"');
+  });
+
+  it('do not clash with the id of something removed', () => {
+    const old = diagram('classes:\n  - { id: a, name: Stays }\n  - { id: x, name: Gone }\n');
+    const now = diagram(
+      'classes:\n  - { id: a, name: Stays }\nannotations:\n  - { id: x, type: note, text: New }\n',
+    );
+    const svg = renderClassDiagramDiffSvg(old, now);
+
+    expect(apart(boxOf(svg, 'Gone'), boxOf(svg, 'New'))).toBe(true);
+  });
+});

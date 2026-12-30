@@ -5,6 +5,7 @@ import {
   type ClassDiagram,
   classDiagramKind,
   classMarkerDefs,
+  drawClassRelations,
   layoutClassDiagram,
   parseClassDiagram,
   type Relation,
@@ -13,6 +14,7 @@ import {
   textSize,
 } from '@gravionlabs/cartouche-uml';
 import { describe, expect, it } from 'vitest';
+import { largeClassDiagram, largeNestedClassDiagram } from '../testing/large';
 import sample from '../../../../docs/examples/order-domain.uml.yaml?raw';
 
 // The package has no DOM types; this is what the tests read of the one of jsdom.
@@ -452,5 +454,128 @@ describe('a class with a CJK name', () => {
       Array.from(name).length * Number(drawn.getAttribute('font-size')),
     );
     expect(width).toBeGreaterThanOrEqual(textSize(name).width);
+  });
+});
+
+describe('the notes and frames of a class diagram', () => {
+  const plain = aDiagram({
+    packages: [{ id: 'p', name: 'Domain' }],
+    classes: [aClass('a', { package: 'p' }), aClass('b', { package: 'p' }), aClass('c')],
+    relations: [aRelation('association', { label: 'uses' })],
+  });
+  const annotated: ClassDiagram = {
+    ...plain,
+    annotations: [
+      { id: 'why', type: 'note', text: 'Because <b>', to: 'a', color: 'red' },
+      { id: 'lost', type: 'note', text: 'Lost', to: 'gone' },
+      { id: 'one', type: 'frame', name: 'Phase 1', color: 'teal', around: ['a', 'gone'] },
+      { id: 'none', type: 'frame', name: 'Nothing', around: ['gone'] },
+    ],
+  };
+  const description = (svg: string) => read(svg).querySelector('desc')!.textContent;
+
+  it('are drawn in their color, the frames behind and the notes in front of everything', () => {
+    const svg = renderClassDiagramSvg(annotated);
+    const at = (text: string) => svg.indexOf(`>${text}</text>`);
+
+    expect(at('Phase 1')).toBeGreaterThan(0);
+    expect(at('Phase 1')).toBeLessThan(at('Domain'));
+    expect(at('Because &lt;b&gt;')).toBeGreaterThan(at('uses'));
+    expect(at('Nothing')).toBe(-1);
+    expect(svg).toContain('stroke="#6eaea3"');
+    // One line: the target of the other note is unknown.
+    expect(svg.match(/<path [^>]*stroke="#c76e67"[^>]*>/g)).toHaveLength(1);
+    expect(svg.match(/stroke-dasharray="4 3"/g)).toHaveLength(1);
+  });
+
+  it('are counted in the text alternative, only those that are drawn', () => {
+    expect(description(renderClassDiagramSvg(annotated))).toBe(
+      '3 classes and 1 relation in 1 package. 2 notes and 1 frame.',
+    );
+    expect(description(renderClassDiagramSvg(plain))).toBe(
+      '3 classes and 1 relation in 1 package.',
+    );
+  });
+
+  it('follow the theme and the options of the drawing', () => {
+    const dark = renderClassDiagramSvg(annotated, { theme: 'dark' });
+    const auto = renderClassDiagramSvg(annotated, { theme: 'auto', idPrefix: 'x-' });
+    const bare = renderClassDiagramSvg(annotated, { background: 'none' });
+
+    expect(textOf(dark, 'Phase 1')!.getAttribute('fill')).toBe('#dfdfd6');
+    expect(textOf(auto, 'Lost')!.getAttribute('class')).toBe('x-fill-3c3c43-dfdfd6');
+    expect(auto).not.toContain('light-dark(');
+    expect([...read(auto).querySelectorAll('[id]')].every(({ id }) => id.startsWith('x-'))).toBe(
+      true,
+    );
+    expect(textOf(bare, 'Phase 1')).toBeDefined();
+    expect(renderClassDiagramSvg(annotated)).toContain('fill="#ffffff"/>\n<g>');
+    expect(bare).not.toContain('fill="#ffffff"/>\n<g>');
+  });
+
+  it('move with the elements, and leave these where they are', () => {
+    const before = layoutClassDiagram(annotated);
+    const moved = layoutClassDiagram({
+      ...annotated,
+      classes: annotated.classes.map((c) =>
+        c.id === 'a' ? { ...c, position: { x: 1000, y: 700 } } : c,
+      ),
+    });
+    const sideways = layoutClassDiagram({
+      ...annotated,
+      direction: 'left-right',
+      annotations: [{ id: 'one', type: 'frame', around: ['a', 'b'] }],
+    });
+
+    for (const [id, rect] of layoutClassDiagram(plain).elements) {
+      expect(before.elements.get(id)).toEqual(rect);
+    }
+    expect(moved.elements.get('one')).toMatchObject({ x: 990, width: 180 });
+    expect(before.elements.get('one')!.x).not.toBe(990);
+    const [a, b] = [sideways.elements.get('a')!, sideways.elements.get('b')!];
+    expect(sideways.elements.get('one')).toEqual({
+      x: a.x - 10,
+      y: Math.min(a.y, b.y) - 10,
+      width: b.x + b.width - a.x + 20,
+      height: Math.max(a.y + a.height, b.y + b.height) - Math.min(a.y, b.y) + 20,
+    });
+  });
+
+  it.each([
+    ['flat', largeClassDiagram(200)],
+    ['nested', largeNestedClassDiagram(200)],
+  ])('cover nothing in a large diagram, %s', (_, large) => {
+    const targets = [...large.packages, ...large.classes, ...large.relations.slice(0, 60)];
+    const diagram: ClassDiagram = {
+      ...large,
+      annotations: [
+        ...targets.map(({ id }) => ({
+          id: `note-${id}`,
+          type: 'note' as const,
+          text: `Why there is ${id}, in a few more words.`,
+          to: id,
+        })),
+        ...Array.from({ length: 15 }, (_, i) => ({
+          id: `frame-${i}`,
+          type: 'frame' as const,
+          name: `Phase ${i}`,
+          around: [`class-${i * 13 + 1}`, `class-${i * 13 + 2}`],
+        })),
+      ],
+    };
+    const { elements, annotations } = layoutClassDiagram(diagram);
+    const notes = [...annotations!.notes.values()];
+    const others = [
+      ...diagram.classes.map(({ id }) => elements.get(id)!),
+      ...diagram.packages.map(({ id }) => ({ ...elements.get(id)!, height: 25 })),
+      ...drawClassRelations(large, layoutClassDiagram(large)).texts.map(({ box }) => box),
+      ...[...annotations!.frames.values()].map(({ name }) => name!),
+    ];
+
+    expect(notes).toHaveLength(targets.length);
+    const covered = notes.filter((note, i) =>
+      [...others, ...notes.slice(i + 1)].some((other) => overlap(note, other)),
+    );
+    expect(covered).toEqual([]);
   });
 });
