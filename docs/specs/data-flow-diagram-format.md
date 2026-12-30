@@ -122,7 +122,7 @@ The picture is a light or a dark SVG with the `name` as its title, and as its te
 
 ### Notes and frames
 
-The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). Its fields, how it is written and how it is drawn are those of [class diagrams](class-diagram-format.md#notes-and-frames); here `to` and `around` name an element or a flow. They have no meaning for the model and do not move the elements. A note never covers the legend: the legend stands below the notes and frames too. The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` and the text exports except [JSON](#json) do not list notes and frames yet; saving a file keeps them.
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). Its fields, how it is written and how it is drawn are those of [class diagrams](class-diagram-format.md#notes-and-frames); here `to` and `around` name an element or a flow. They have no meaning for the model and do not move the elements. A note never covers the legend: the legend stands below the notes and frames too. The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. The text exports except [JSON](#json) do not list notes and frames yet; saving a file keeps them.
 
 ## Text exports
 
@@ -166,7 +166,7 @@ The name and the description; a table for each type (external entities, processe
 
 ## Comparing
 
-Two diagrams are compared by the `id` of their elements and flows; the order of the lists is not part of a diagram. Reported is what was added or removed, and for what stayed the fields that differ: `name`, `description`, `direction` and `spacing` of the diagram, `type`, `name`, `description`, `color` and `parent` of an element, `from`, `to`, `text` and `protocol` of a flow. A changed `position` is only counted, and listed on request.
+Two diagrams are compared by the `id` of their elements, flows, notes and frames; the order of the lists is not part of a diagram. Reported is what was added or removed, and for what stayed the fields that differ: `name`, `description`, `direction` and `spacing` of the diagram, `type`, `name`, `description`, `color` and `parent` of an element, `from`, `to`, `text` and `protocol` of a flow, `text`, `to` and `color` of a note, `name`, `color` and `around` of a frame. A changed `position` is only counted, and listed on request.
 
 A flow that stayed also has the field `crosses`: the `id`s of the boundaries it [crosses](#drawing), sorted, or nothing. So a flow that crosses other boundaries than before is reported as changed, also when only the `parent` of an element or of a boundary changed.
 

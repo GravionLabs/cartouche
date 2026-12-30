@@ -131,6 +131,53 @@ describe('cartouche and annotations', () => {
     });
   });
 
+  describe.each([
+    'state-diagram',
+    'component-diagram',
+    'use-case-diagram',
+    'deployment-diagram',
+    'c4-diagram',
+    'data-flow-diagram',
+    'flowchart',
+  ])('of two %ss compared', (id) => {
+    const ending = kindRegistry.get(id)!.filePatterns[0]!.slice(1);
+    const [old, now] = [`old${ending}`, `now${ending}`];
+    const compare = (...options: string[]) => {
+      const text = `kind: ${id}\nversion: 1\nname: A\n${DIAGRAMS[id] ?? UML[id]}${ANNOTATIONS}`;
+      save(old, text);
+      save(
+        now,
+        text
+          .replace(/ {2}- id: on-element\n(?: {4}.*\n)+/, '')
+          .replace('About the line', 'More about it')
+          .replace('id: both', 'id: phase'),
+      );
+      return cartouche('diff', old, now, ...options);
+    };
+
+    it('says what changed', async () => {
+      const { status, stdout } = await compare();
+
+      expect(status).toBe(1);
+      expect(stdout.trim().split('\n')).toEqual([
+        'removed note "About A"',
+        'removed frame "Phase 1"',
+        'added frame "Phase 1"',
+        'changed note "More about it": text "About the line" → "More about it"',
+      ]);
+    });
+
+    it('marks it in the picture, with what was removed', async () => {
+      const { status, stdout: svg } = await compare('--to', 'svg');
+
+      expect(status).toBe(1);
+      const marks = [...svg.matchAll(/class="mark-(\w+)"/g)].map(([, mark]) => mark);
+      expect(marks.sort()).toEqual(['added', 'changed', 'removed', 'removed']);
+      expect(svg).toContain('>About A<');
+      expect(svg).toContain('1 note and 1 frame.');
+    });
+  });
+
   it('know the kinds that place every note by themselves', () => {
     expect(linkedOnly.map(({ id }) => id).sort()).toEqual(['mindmap', 'sequence-diagram']);
   });
