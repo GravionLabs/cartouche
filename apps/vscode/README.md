@@ -3,6 +3,10 @@
 Edit UML class, sequence, state, activity, component, use case and deployment diagrams (`*.uml.yaml`), entity-relationship diagrams (`*.er.yaml`),
 C4 context and container diagrams (`*.c4.yaml`), mind maps (`*.mindmap.yaml`), flowcharts (`*.flow.yaml`) and data flow diagrams (`*.dfd.yaml`) that are kept as YAML files, as diagrams, next to the text.
 
+![A class diagram in the Cartouche editor with its YAML source beside it](https://raw.githubusercontent.com/GravionLabs/cartouche/main/docs/images/guide/hero-light.png)
+
+*The editor, here in the web app.*
+
 - A `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file opens as a diagram. The file stays a text document of VS Code, so undo, redo and saving work as
   usual, and you can show the text instead or beside the diagram.
 - **Cartouche: New Diagram…** starts a diagram.
@@ -21,14 +25,16 @@ The setting `cartouche.defaultView` decides whether a file opens as a diagram or
 
 ## Install
 
-The extension is not in a marketplace. Download its file, `cartouche-vscode-<version>.vsix`, from the
-[latest release](https://github.com/GravionLabs/cartouche/releases/latest) and install it; it needs VS Code 1.100 or newer:
+Search for **Cartouche** in the Extensions view, or install `gravionlabs.cartouche-vscode`; it needs VS Code 1.100
+or newer. A version 0.x is a pre-release, so choose **Install Pre-Release Version** or run:
 
 ```sh
-code --install-extension cartouche-vscode-<version>.vsix
+code --install-extension gravionlabs.cartouche-vscode --pre-release
 ```
 
-Or in VS Code: open the Extensions view, choose **…** and then **Install from VSIX…**, and pick the file.
+Where your editor's store does not list it, download `cartouche-vscode-<version>.vsix` from the
+[latest release](https://github.com/GravionLabs/cartouche/releases/latest) and run
+`code --install-extension cartouche-vscode-<version>.vsix`, or choose **Install from VSIX…** in the Extensions view.
 
 To make the file yourself, run this in a clone of the repository (Node.js 26 and pnpm); it is written to
 `apps/vscode/vsix/`:
@@ -37,8 +43,6 @@ To make the file yourself, run this in a clone of the repository (Node.js 26 and
 pnpm install
 pnpm --filter cartouche-vscode package <version>
 ```
-
-A version 0.x is a pre-release.
 
 ## License
 

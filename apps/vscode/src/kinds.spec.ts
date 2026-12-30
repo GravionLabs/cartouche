@@ -90,7 +90,9 @@ describe('yamlEnding', () => {
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     );
     // Of the registry, so that a list that misses a kind fails here.
-    const names = kindRegistry.all().map(({ filePatterns }) => filePatterns[0]!.replace('*', 'a'));
+    const names = kindRegistry
+      .all()
+      .map(({ filePatterns }) => filePatterns[0]!.replaceAll('*', 'a'));
     for (const name of names) {
       expect(activationEvents).toContain(`workspaceContains:**/*${name.slice(1)}`);
     }
