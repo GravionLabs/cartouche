@@ -24,6 +24,8 @@ export interface NestedDrawing<D, E extends NestedElement, L extends NestedLink>
   readonly headingOf: (element: E) => number;
   /** Whether others can lie in this element; every one can without it. */
   readonly holds?: (element: E) => boolean;
+  /** Ids beside those of elements and links that nothing put back may get. */
+  readonly taken?: readonly string[];
 }
 
 /** The elements and links of the new diagram with the removed ones, and the mark of each. */
@@ -52,6 +54,7 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
     ...[...newElements, ...newLinks].map(({ id }) => id),
     ...newElements.flatMap((e) => e.parent ?? []),
     ...newLinks.flatMap((l) => [l.from, l.to]),
+    ...(drawing.taken ?? []),
   ]);
   const rename = (removed: readonly { readonly id: string }[]) => {
     const ids = new Map<string, string>();

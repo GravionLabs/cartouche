@@ -16,7 +16,7 @@ import {
 import type { NodeColor } from './color';
 import type { DocumentPath } from './errors';
 import type { Finding, Severity } from './finding';
-import { type Point, roundPoint } from './point';
+import { type Point, type Rect, roundPoint } from './point';
 import { omitUnset } from './write';
 
 export interface NoteAnnotation {
@@ -202,4 +202,44 @@ export function annotationIds({ annotations = [] }: Annotated): readonly string[
       ? [annotation.id, ...(annotation.to === undefined ? [] : [annotation.to])]
       : [annotation.id, ...annotation.around],
   );
+}
+
+/**
+ * The support of a kind whose model keeps its notes and frames in `annotations`; `targets` gives the
+ * ids of its elements.
+ */
+export function annotationSupport<T extends Annotated>(
+  targets: (model: T) => readonly string[],
+): AnnotationSupport<T> {
+  return {
+    list: ({ annotations = [] }) => annotations,
+    replace(model, annotations) {
+      if (annotations.length > 0) return { ...model, annotations };
+      const { annotations: _, ...rest } = model;
+      return rest as T;
+    },
+    targets,
+  };
+}
+
+/**
+ * The notes and frames of a part of a diagram with the elements `ids`: the notes that lead to one of
+ * them, where `places` draws them, and each frame around those of its elements that are in the part.
+ * `undefined` for none.
+ */
+export function partAnnotations(
+  { annotations = [] }: Annotated,
+  ids: ReadonlySet<string>,
+  places: ReadonlyMap<string, Rect>,
+): readonly Annotation[] | undefined {
+  const part = annotations.flatMap((annotation): Annotation[] => {
+    if (annotation.type === 'note') {
+      if (annotation.to === undefined || !ids.has(annotation.to)) return [];
+      const { x, y } = places.get(annotation.id)!;
+      return [{ ...annotation, position: { x, y } }];
+    }
+    const around = annotation.around.filter((id) => ids.has(id));
+    return around.length > 0 ? [{ ...annotation, around }] : [];
+  });
+  return part.length > 0 ? part : undefined;
 }

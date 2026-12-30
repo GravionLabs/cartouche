@@ -1,7 +1,8 @@
-import { layoutNested } from '@gravionlabs/cartouche-drawing';
-import type { DiagramLayout, Point, Rect } from '@gravionlabs/cartouche-format';
+import { annotatedLayout, layoutNested } from '@gravionlabs/cartouche-drawing';
+import type { Annotation, DiagramLayout, Point, Rect } from '@gravionlabs/cartouche-format';
 import { placeActors } from './actors';
 import type { UseCaseDiagram } from './model';
+import { drawUseCaseRelations } from './relations';
 import { useCaseRoutes } from './routes';
 import { useCaseSize } from './size';
 import { inSystems } from './systems';
@@ -24,7 +25,8 @@ export interface UseCaseDiagramLayout extends DiagramLayout {
  *
  * Use cases and systems without a position are placed in layers, in the direction of the diagram,
  * which is to the right without one, and in its spacing. Actors without a position then stand outside
- * of all of them, before or behind, beside the use cases they take part in.
+ * of all of them, before or behind, beside the use cases they take part in. Notes and frames come last
+ * and move nothing.
  */
 export function layoutUseCaseDiagram(diagram: UseCaseDiagram): UseCaseDiagramLayout {
   const direction = diagram.direction ?? 'left-right';
@@ -65,7 +67,26 @@ export function layoutUseCaseDiagram(diagram: UseCaseDiagram): UseCaseDiagramLay
   // In the order of the diagram, whatever was placed first.
   const all = new Map<string, Rect>(elements.map(({ id }) => [id, rects.get(id)!]));
   for (const [id, points] of routes) all.set(id, around(points));
-  return { bounds: around([...all.values()].flatMap(corners)), elements: all, routes };
+  const layout = { bounds: around([...all.values()].flatMap(corners)), elements: all, routes };
+  return diagram.annotations ? withAnnotations(layout, diagram, diagram.annotations) : layout;
+}
+
+/** The layout with the places of the notes and frames. */
+function withAnnotations(
+  layout: UseCaseDiagramLayout,
+  diagram: UseCaseDiagram,
+  annotations: readonly Annotation[],
+): UseCaseDiagramLayout {
+  const { relations, texts } = drawUseCaseRelations(diagram, layout);
+  const holders = new Set(inSystems(diagram.elements).map(({ parent }) => parent));
+  return annotatedLayout(layout, annotations, {
+    cards: diagram.elements.filter(({ id }) => !holders.has(id)).map(({ id }) => id),
+    headings: diagram.elements
+      .filter(({ id }) => holders.has(id))
+      .map((element) => ({ id: element.id, height: useCaseSize(element, true).height })),
+    relations: relations.map(({ relation, points }) => ({ id: relation.id, points })),
+    texts,
+  });
 }
 
 const corners = ({ x, y, width, height }: Rect): Point[] => [

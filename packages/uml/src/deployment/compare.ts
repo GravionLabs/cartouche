@@ -1,7 +1,7 @@
 // Two states of a deployment diagram in one drawing: see `together` of `@gravionlabs/cartouche-drawing`.
 
 import { changeSummary, together } from '@gravionlabs/cartouche-drawing';
-import type { SvgOptions } from '@gravionlabs/cartouche-format';
+import { annotationIds, type SvgOptions } from '@gravionlabs/cartouche-format';
 import { DEPLOYMENT_PARTS, diffDeploymentDiagrams } from './diff';
 import { DEPLOYMENT_PADDING, layoutDeploymentDiagram } from './layout';
 import type { DeploymentDiagram } from './model';
@@ -23,6 +23,7 @@ export function renderDeploymentDiagramDiffSvg(
     {
       layout: layoutDeploymentDiagram,
       withParts: (diagram, elements, relations) => ({ ...diagram, elements, relations }),
+      taken: annotationIds(to),
       padding: DEPLOYMENT_PADDING,
       headingOf: (element) => deploymentSize(element, true).height,
       holds: ({ type }) => type === 'node',

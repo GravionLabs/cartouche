@@ -4,7 +4,12 @@
 // of Mermaid text, `/mermaid-source`.
 
 export { alternativeText, count, listed, sentence } from './alternative';
-export { type AnnotatedDrawing, layoutAnnotations } from './annotations/layout';
+export {
+  type AnnotatedDrawing,
+  annotatedLayout,
+  type DrawnElements,
+  layoutAnnotations,
+} from './annotations/layout';
 export { annotationSentence, drawAnnotations } from './annotations/svg';
 export { textSize, wrapText } from './text';
 export {

@@ -1,11 +1,13 @@
 import {
+  type Annotation,
   type DiagramLayout,
   type Point,
   type Rect,
   nestingOf,
 } from '@gravionlabs/cartouche-format';
-import { layoutNested } from '@gravionlabs/cartouche-drawing';
+import { annotatedLayout, layoutNested } from '@gravionlabs/cartouche-drawing';
 import type { ComponentDiagram } from './model';
+import { drawComponentRelations } from './relations';
 import { componentRoutes } from './routes';
 import { componentSize } from './size';
 
@@ -31,6 +33,8 @@ export interface ComponentDiagramLayout extends DiagramLayout {
  * Elements without a position are placed in layers, in the direction and spacing of the diagram. An
  * interface lies between the component that requires it and the one that provides it, in this order
  * along the direction.
+ *
+ * Notes and frames come last and move nothing.
  */
 export function layoutComponentDiagram(diagram: ComponentDiagram): ComponentDiagramLayout {
   const labels = new Map(diagram.relations.map(({ id, label }) => [id, label ?? '']));
@@ -50,7 +54,26 @@ export function layoutComponentDiagram(diagram: ComponentDiagram): ComponentDiag
   const routes = componentRoutes(diagram, rects, nestingOf(diagram.elements));
   const elements = new Map<string, Rect>(rects);
   for (const [id, points] of routes) elements.set(id, around(points));
-  return { bounds: around([...elements.values()].flatMap(corners)), elements, routes };
+  const layout = { bounds: around([...elements.values()].flatMap(corners)), elements, routes };
+  return diagram.annotations ? withAnnotations(layout, diagram, diagram.annotations) : layout;
+}
+
+/** The layout with the places of the notes and frames. */
+function withAnnotations(
+  layout: ComponentDiagramLayout,
+  diagram: ComponentDiagram,
+  annotations: readonly Annotation[],
+): ComponentDiagramLayout {
+  const { relations, texts } = drawComponentRelations(diagram, layout);
+  const holders = new Set(diagram.elements.map(({ parent }) => parent));
+  return annotatedLayout(layout, annotations, {
+    cards: diagram.elements.filter(({ id }) => !holders.has(id)).map(({ id }) => id),
+    headings: diagram.elements
+      .filter(({ id }) => holders.has(id))
+      .map((element) => ({ id: element.id, height: componentSize(element, true).height })),
+    relations: relations.map(({ relation, points }) => ({ id: relation.id, points })),
+    texts,
+  });
 }
 
 const corners = ({ x, y, width, height }: Rect): Point[] => [

@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { useCaseDiagramAnnotations } from './annotations';
 import { renderUseCaseDiagramDiffSvg } from './compare';
 import { diffUseCaseDiagrams } from './diff';
 import { layoutUseCaseDiagram, type UseCaseDiagramLayout } from './layout';
@@ -12,7 +13,7 @@ import { serializeUseCaseDiagram, serializeUseCaseDiagramJson } from './serializ
 import { renderUseCaseDiagramSvg } from './svg';
 import { validateUseCaseDiagram } from './validate';
 
-const LISTS = ['elements', 'relations'] as const;
+const LISTS = ['elements', 'relations', 'annotations'] as const;
 
 /** Use case diagrams as a kind. */
 export const useCaseDiagramKind: DiagramKind<UseCaseDiagram, UseCaseDiagramLayout> = {
@@ -38,15 +39,17 @@ export const useCaseDiagramKind: DiagramKind<UseCaseDiagram, UseCaseDiagramLayou
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
-      const index = model[list].findIndex(({ id }) => id === elementId);
+      const index = (model[list] ?? []).findIndex(({ id }) => id === elementId);
       if (index >= 0) return [list, index];
     }
     return undefined;
   },
   elementAt(model, [list, index]) {
     const known = LISTS.find((name) => name === list);
-    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+    return known && typeof index === 'number' ? model[known]?.[index]?.id : undefined;
   },
+
+  annotations: useCaseDiagramAnnotations,
 
   exporters: [
     {

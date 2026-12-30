@@ -4,6 +4,7 @@
 import {
   type Annotation,
   type AnnotationLayout,
+  type DiagramLayout,
   type FrameAnnotation,
   type FramePlace,
   type NoteAnnotation,
@@ -53,6 +54,51 @@ export interface AnnotatedDrawing {
   readonly lines: ReadonlyMap<string, readonly Point[]>;
   /** What no note may cover when it is placed automatically: cards, names and labels. */
   readonly taken: readonly Rect[];
+}
+
+/** What a kind has drawn besides the rectangles of its layout. */
+export interface DrawnElements {
+  /** The elements whose whole rectangle no note may cover. */
+  readonly cards: readonly string[];
+  /** Those that others lie in: of them only the heading, of this height, stays uncovered. */
+  readonly headings: readonly { readonly id: string; readonly height: number }[];
+  /** The relations as they are drawn. */
+  readonly relations: readonly { readonly id: string; readonly points: readonly Point[] }[];
+  /** The labels at the relations. */
+  readonly texts: readonly { readonly relationId: string; readonly box: Rect }[];
+}
+
+/**
+ * The layout with the places of the notes and frames, which leave everything else where it is. Their
+ * rectangles are in `elements` and `bounds` too. A frame or note of a relation goes by its line and
+ * its labels.
+ */
+export function annotatedLayout<L extends DiagramLayout>(
+  layout: L,
+  annotations: readonly Annotation[],
+  { cards, headings, relations, texts }: DrawnElements,
+): L {
+  const lines = new Map(relations.map(({ id, points }) => [id, points]));
+  const boxes = new Map(layout.elements);
+  for (const [id, points] of lines) {
+    boxes.set(id, unionRects(points.map(asRect)));
+  }
+  for (const { relationId, box } of texts) {
+    boxes.set(relationId, unionRects([boxes.get(relationId)!, box]));
+  }
+  const places = layoutAnnotations(annotations, {
+    boxes,
+    lines,
+    taken: [
+      ...cards.map((id) => boxes.get(id)!),
+      ...headings.map(({ id, height }) => ({ ...boxes.get(id)!, height })),
+      ...texts.map(({ box }) => box),
+    ],
+  });
+  const elements = new Map(layout.elements);
+  for (const [id, { box }] of places.frames) elements.set(id, box);
+  for (const [id, box] of places.notes) elements.set(id, box);
+  return { ...layout, bounds: unionRects([...elements.values()]), elements, annotations: places };
 }
 
 /** The rows of a note as they are drawn. */

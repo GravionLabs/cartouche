@@ -1,4 +1,4 @@
-import { DIRECTIONS, SPACINGS } from '@gravionlabs/cartouche-format';
+import { DIRECTIONS, readAnnotations, SPACINGS } from '@gravionlabs/cartouche-format';
 import {
   color,
   compact,
@@ -75,6 +75,7 @@ export function parseComponentDiagram(text: string): ComponentDiagram {
         label: optional(record['label'], [...at, 'label']),
       });
     }),
+    annotations: readAnnotations(file['annotations'], id),
   });
 
   // Only now are all elements known that others lie in.
