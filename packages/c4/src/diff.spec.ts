@@ -6,7 +6,7 @@ import {
 } from '@gravionlabs/cartouche-c4';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { RUNS } from './testing-arbitraries';
+import { RUNS } from '@gravionlabs/cartouche-format/testing/arbitraries';
 import { diagrams } from './testing-diagrams';
 
 const diagram = (body: string) =>

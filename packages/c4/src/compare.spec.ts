@@ -8,7 +8,7 @@ import {
 import { THEMES } from '@gravionlabs/cartouche-drawing';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { RUNS } from './testing-arbitraries';
+import { RUNS } from '@gravionlabs/cartouche-format/testing/arbitraries';
 import { diagrams } from './testing-diagrams';
 
 // The package has no DOM types; this is what the tests read of the one of jsdom.

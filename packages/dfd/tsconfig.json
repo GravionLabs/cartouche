@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Neither DOM nor Node: the package runs in a browser, in Node and in an extension host.
+    "lib": ["ES2022"],
+    "types": [],
+    "resolveJsonModule": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts"]
+}

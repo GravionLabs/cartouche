@@ -23,3 +23,4 @@ export const deployment = 'deployment-diagram'; // concrete kind
 export const c4 = 'c4-diagram'; // concrete kind
 export const mindMap = 'mindmap'; // concrete kind
 export const flowchart = 'flowchart'; // concrete kind
+export const dataFlow = 'data-flow-diagram'; // concrete kind

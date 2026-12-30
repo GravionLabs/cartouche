@@ -8,7 +8,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import sample from '../../../testdata/c4-diagram/container.c4.yaml?raw';
 import type { C4Element, C4Relation } from './model';
-import { nonEmpty, record, RUNS } from './testing-arbitraries';
+import { nonEmpty, record, RUNS } from '@gravionlabs/cartouche-format/testing/arbitraries';
 
 function diagram(elements: C4Element[], relations: C4Relation[] = []): C4Diagram {
   return { ...c4DiagramKind.create('A'), elements, relations };

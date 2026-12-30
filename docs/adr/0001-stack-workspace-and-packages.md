@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Issues: #10, #2, #1
-- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer in the published package; [ADR 0006](0006-entity-relationship-diagrams.md) (Accepted): the packages `drawing` and `er`; [ADR 0017](0017-c4-diagrams.md) (Accepted): the package `c4`; [ADR 0018](0018-mind-maps.md) (Accepted): the package `mindmap`; [ADR 0019](0019-copies-from-ariadne-stay.md) (Accepted): "Code from Ariadne", the copies stay and a fix is carried over by hand; [ADR 0827](0827-flowcharts.md) (Accepted): the package `flowchart`; [ADR 0893](0893-markdown-plugins.md) (Accepted): the package `markdown` and the published entries for Markdown
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer in the published package; [ADR 0006](0006-entity-relationship-diagrams.md) (Accepted): the packages `drawing` and `er`; [ADR 0017](0017-c4-diagrams.md) (Accepted): the package `c4`; [ADR 0018](0018-mind-maps.md) (Accepted): the package `mindmap`; [ADR 0019](0019-copies-from-ariadne-stay.md) (Accepted): "Code from Ariadne", the copies stay and a fix is carried over by hand; [ADR 0827](0827-flowcharts.md) (Accepted): the package `flowchart`; [ADR 0893](0893-markdown-plugins.md) (Accepted): the package `markdown` and the published entries for Markdown; [ADR 0928](0928-data-flow-diagrams.md) (Accepted): the package `dfd`
 
 ## Context
 

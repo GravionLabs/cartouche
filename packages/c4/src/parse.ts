@@ -1,14 +1,4 @@
 import { DIRECTIONS, SPACINGS } from '@gravionlabs/cartouche-format';
-import { FIELDS } from './fields';
-import {
-  C4_DIAGRAM_KIND,
-  C4_DIAGRAM_VERSION,
-  C4_ELEMENT_TYPES,
-  C4_SHAPES,
-  type C4Diagram,
-  type C4Element,
-  type C4Relation,
-} from './model';
 import {
   color,
   compact,
@@ -22,7 +12,17 @@ import {
   point,
   readDocument,
   required,
-} from './read';
+} from '@gravionlabs/cartouche-format/checks';
+import { FIELDS } from './fields';
+import {
+  C4_DIAGRAM_KIND,
+  C4_DIAGRAM_VERSION,
+  C4_ELEMENT_TYPES,
+  C4_SHAPES,
+  type C4Diagram,
+  type C4Element,
+  type C4Relation,
+} from './model';
 
 /**
  * A C4 diagram from its text, YAML or JSON, all or nothing (ADR 0002, rule 12). What `parent`,
