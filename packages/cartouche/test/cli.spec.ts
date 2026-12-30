@@ -4,9 +4,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  cpSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -119,6 +121,37 @@ describe('cartouche', () => {
       stdout: '',
       stderr: '',
     });
+  });
+
+  it('imports a folder of C# with the grammar of the package', () => {
+    cpSync(
+      fileURLToPath(new URL('../../../testdata/code/csharp', import.meta.url)),
+      join(project, 'csharp'),
+      { recursive: true },
+    );
+
+    const { status, stdout, stderr } = cartouche('import', 'csharp', '--out', 'code.uml.yaml');
+
+    expect({ status, stdout }).toEqual({ status: 0, stdout: '' });
+    expect(stderr).toMatch(/^csharp\/Broken\.cs:\d+: Syntax error/m);
+    expect(readFileSync(join(project, 'code.uml.yaml'), 'utf8')).toContain(
+      'id: Shop.Orders.Order\n',
+    );
+    expect(cartouche('lint', 'code.uml.yaml')).toMatchObject({ status: 0 });
+  });
+
+  it('runs lint and export without the parser and its grammar', () => {
+    const parts = [
+      join(project, 'node_modules', 'web-tree-sitter'),
+      join(installed, 'dist', 'tree-sitter-c_sharp.wasm'),
+    ];
+    for (const part of parts) renameSync(part, `${part}.away`);
+    try {
+      expect(cartouche('lint', 'valid.uml.yaml').status).toBe(0);
+      expect(cartouche('export', 'valid.uml.yaml', '--to', 'svg').status).toBe(0);
+    } finally {
+      for (const part of parts) renameSync(`${part}.away`, part);
+    }
   });
 
   it('says what changed between two diagrams and exits 1', () => {
