@@ -14,6 +14,6 @@ describe('the kinds of the viewer', () => {
     expect(kind).toBeDefined();
     // The element only shows documents: its bundle has a size budget.
     expect(kind?.importers).toBeUndefined();
-    expect(kind?.part).toBeUndefined();
+    expect(kind).not.toHaveProperty('part');
   });
 });
