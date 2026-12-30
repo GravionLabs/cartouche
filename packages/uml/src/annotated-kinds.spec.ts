@@ -15,6 +15,8 @@ import {
   deploymentDiagramKind,
   useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
+import { layoutComponentDiagram } from './component/layout';
+import { drawComponentRelations } from './component/relations';
 
 /** What the models of these kinds share. */
 interface Model {
@@ -267,4 +269,38 @@ describe.each(CASES.map((c) => [c.kind.id, c] as const))('notes and frames of a 
     expect(svg).toContain('>N</text>');
     expect(svg).not.toContain('stroke-dasharray="4 3"');
   });
+});
+
+it('a frame around a relation encloses the line as drawn, not the first one of the layout', () => {
+  // The component between the two makes the drawn line go around it.
+  const { model } = componentDiagramKind.parse(`kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - id: a
+    name: A
+    position: { x: 0, y: 0 }
+  - id: b
+    type: interface
+    name: B
+    position: { x: 400, y: 0 }
+  - id: m
+    name: M
+    position: { x: 200, y: 0 }
+relations:
+  - id: r
+    kind: requires
+    from: a
+    to: b
+annotations:
+  - id: f
+    type: frame
+    around: [r]
+`);
+  const layout = layoutComponentDiagram(model);
+  const { box } = layout.annotations!.frames.get('f')!;
+  const { points } = drawComponentRelations(model, layout).relations[0]!;
+  for (const point of points) {
+    expect(inside(box, { ...point, width: 0, height: 0 })).toBe(true);
+  }
 });
