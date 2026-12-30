@@ -133,6 +133,20 @@ export interface DiagramDiff {
   readonly positionsChanged: number;
 }
 
+/** What stands at a path that a document names. A host leaves out what it cannot tell. */
+export type LinkedFile =
+  | { readonly found: false }
+  /** `kind` is absent for what is no diagram. */
+  | { readonly found: true; readonly kind?: string };
+
+/** The other files that a model names. It reads none: whoever asks looks them up in between. */
+export interface LinkedFileSupport<T> {
+  /** The relative paths, each once, as the document has them. */
+  paths(model: T): readonly string[];
+  /** The findings about the files, by their paths; none for a path that `files` does not have. */
+  findings(model: T, files: ReadonlyMap<string, LinkedFile>): readonly Finding[];
+}
+
 /**
  * The part of a kind of diagram that needs no framework (ADR 0003). The model `T` is immutable;
  * whoever holds it through this contract compares it by identity and never looks inside.
@@ -167,6 +181,8 @@ export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
   /** The notes and frames of a model; absent for a kind that has none. */
   readonly annotations?: AnnotationSupport<T>;
+  /** Absent for a kind whose documents name no other files. `validate` says nothing about these. */
+  readonly linkedFiles?: LinkedFileSupport<T>;
   /** What differs between two models, the elements matched by their ids. */
   diff?(from: T, to: T, options?: DiffOptions): DiagramDiff;
   /**

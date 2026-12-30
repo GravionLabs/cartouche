@@ -154,7 +154,7 @@ A reference to another interaction (UML's interaction use). It stands wherever a
 | `id` | yes | text |
 | `ref` | yes | text: what it refers to |
 | `over` | yes | list of `id`s of participants, at least one |
-| `file` | no | a path to another diagram, relative to the folder of this file; only an editor opens it, when the user asks for it |
+| `file` | no | a path to another diagram, relative to the folder of this file; an editor opens it when the user asks for it, and `cartouche lint` [checks it](#validation) |
 
 ```yaml
 kind: sequence-diagram
@@ -320,6 +320,8 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | a group names no participant | warning | `empty-group` | `groups[i]` |
 | an entry of `over` of a reference is no participant | error | `unknown-participant` | path of the reference, `.over[i]` |
 | the `file` of a reference is an absolute path or has a scheme, such as `https:` or a drive letter | warning | `file-not-relative` | path of the reference, `.file` |
+| the `file` of a reference does not exist | warning | `file-not-found` | path of the reference |
+| the `file` of a reference is there but is no sequence diagram | warning | `file-not-a-sequence-diagram` | path of the reference |
 | a message goes to a participant after a `destroy` message to it | error | `destroyed-participant` | path of the message, `.to` |
 | a `create` message goes to a participant that already took part, as sender or receiver | error | `created-participant-exists` | path of the message, `.to` |
 | `after` of a note is no message or reference | error | `unknown-message` | `notes[i].after` |
@@ -328,6 +330,8 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | `to` of a note in `annotations` is no participant, group, message or reference | error | `unknown-note-target` | `annotations[i].to` |
 | an entry of `around` of a frame is no participant, group, message or reference | error | `unknown-frame-element` | `annotations[i].around[j]` |
 | a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
+
+The last two rules on `file` need the files beside the diagram, so only `cartouche lint` has them, not the **Problems** list of the editor. The path is taken from the folder of the diagram, also with `../`. A folder, or a file that cannot be read as a diagram, is no sequence diagram. There is no such finding for a diagram from standard input, for a path that is not relative, and for a file that may not be read or is larger than the 5 MB of a diagram. A finding says nothing of the content of the named file, and the references in that file are not followed.
 
 A participant in `over` of a reference has taken part, so a later `create` message to it is an error.
 

@@ -34,6 +34,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   pathOf(model: T, elementId: string): DocumentPath | undefined;
   elementAt(model: T, path: DocumentPath): string | undefined;
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
+  readonly linkedFiles?: LinkedFileSupport<T>; // the other files a document names
   diff?(from: T, to: T, options?: { positions?: boolean }): DiagramDiff;
   diffSvg?(from: T, to: T, options: SvgOptions): string;
   part?(model: T, ids: readonly string[]): T | undefined;
@@ -57,6 +58,7 @@ interface Importer<T> {
 - `DiagramLayout` has the bounds of the diagram and the rectangle of each element by id. That is enough for the shell to fit the view and to show an element. A kind adds what its own canvas needs.
 - `pathOf` and `elementAt` connect diagram, source panel and findings.
 - `carry` is for a kind whose element ids do not all hold across two models of a document, such as the fragments and notes of a sequence diagram, named by their position: it finds the elements again in a newer text of the host, so that the selection never moves to another one (#158).
+- `linkedFiles` is for a kind whose documents name other files, as the reference of a sequence diagram does: `paths` lists the relative paths of a model, and `findings` says what is wrong once the caller has looked them up. The kind reads no file, so `validate` has none of these findings (#1018).
 - `diff` says which elements two models differ in, matched by their ids, with old and new values of the changed fields; positions are counted and only listed on request (#204). `cartouche diff` puts it in words; a picture and the editor can use the same data.
 - `diffSvg` draws both models in one picture and marks what was added, removed and changed; without a difference it is the `svg` of `to`. A kind without it cannot be drawn by `cartouche diff --to` (#205).
 - `part` makes a smaller model from a selection, to be drawn alone: the export menu offers "Selection only" for SVG and PNG with it (#201). It gives `undefined` when the selection has nothing to draw by itself, and a kind without it has no such choice. The model it gets is not changed.
