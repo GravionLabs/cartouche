@@ -172,13 +172,13 @@ What Cartouche has no place for is left out and named on standard error; the gui
 
 ### PlantUML
 
-`convert` also reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file. No other kind of PlantUML diagram is read.
+`convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file; the content says which of the two it is. No other kind of PlantUML diagram is read.
 
 ```sh
 cartouche convert shop.puml --to yaml --out shop.uml.yaml
 ```
 
-What is left out is named on standard error; [class diagrams](class-diagrams.md#from-plantuml) lists what is read and what is left out. A statement that is not read is reported with its line and column and ends with `1`.
+What is left out is named on standard error; the guides of [class diagrams](class-diagrams.md#from-plantuml) and [sequence diagrams](sequence-diagrams.md#from-plantuml) list what is read and what is left out. A statement that is not read is reported with its line and column and ends with `1`.
 
 ## Compare
 

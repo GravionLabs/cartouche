@@ -120,10 +120,14 @@ cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
 belongs in `<name>.er.yaml`, a mind map in `<name>.mindmap.yaml`, a flowchart in `<name>.flow.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
-`convert` also reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and `@enduml`
-(`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`). `skinparam`, `hide`, `show`, styles, themes,
-`!include` and `!define` are left out and named on standard error. Other statements, such as `!if`, `extends` or
-arrows with a direction, and other kinds of PlantUML diagrams are refused at their line.
+`convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
+`@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.
+In a class diagram `skinparam`, `hide`, `show`, styles, themes, `!include` and `!define` are left out and named on
+standard error; other statements, such as `!if`, `extends` or arrows with a direction, are refused at their line. In a
+sequence diagram participants, the arrows `->`, `->>`, `-->`, `-->>` and their mirrored forms, `create`, `destroy`,
+activations, `alt`, `opt`, `loop`, `par`, `break`, `critical`, one-line notes and `ref over`, `box`, `autonumber` and
+`title` are read; anything else, also `skinparam` or `++`, is refused at its line. Other kinds of PlantUML diagrams are
+refused.
 
 ### Standard input
 

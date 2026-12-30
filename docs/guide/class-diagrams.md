@@ -56,7 +56,7 @@ A notice says what was left out, once for each:
 
 Anything else is not read: the file is refused, with the line and column. That includes `!if`, loops, functions and procedures, whose result is not known without running them, and `extends`, arrows with a direction or a color, `Class : member`, notes of several lines, `together` and separators within a class.
 
-PlantUML has no word for the kind of a diagram. A component, use case, state, activity, deployment, object, entity-relationship or sequence diagram is told by its statements and refused with the first line that says so. A text with nothing but plain lines such as `A --> B` is a sequence diagram, as PlantUML takes it.
+PlantUML has no word for the kind of a diagram. A component, use case, state, activity, deployment, object or entity-relationship diagram is told by its statements and refused with the first line that says so. A [sequence diagram](sequence-diagrams.md#from-plantuml) is told by its statements too and read as one. A text with nothing but plain lines such as `A --> B` is a sequence diagram, as PlantUML takes it.
 
 ## Draw
 
