@@ -116,7 +116,8 @@ const BLOCK =
 
 /**
  * A statement without what a message does to lifelines, after its arrow; `--++`, or the `--` of
- * `A->o--`, would look like a relation of classes. Only the end of the statement is looked at, so that this takes linear time.
+ * `A->o--`, would look like a relation of classes. Only the end of the statement is looked at, so
+ * that this takes linear time.
  */
 function withoutLifelines(statement: string): string {
   let rest = statement.trimEnd();
