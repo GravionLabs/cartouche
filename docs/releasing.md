@@ -91,16 +91,16 @@ gh secret set APPLE_CERTIFICATE --repo GravionLabs/cartouche   # asks for the va
 
 Both stores know the extension as `gravionlabs.cartouche-vscode`. The publisher and the namespace are shared with Ariadne, so they are made once.
 
-1. **Visual Studio Marketplace:** create the publisher `gravionlabs` in the [management page](https://marketplace.visualstudio.com/manage), and in Azure DevOps a personal access token for all accessible organizations with the scope Marketplace → Manage.
+1. **Visual Studio Marketplace:** create the publisher `gravionlabs` in the [management page](https://marketplace.visualstudio.com/manage). Under **Trusted Publishing** create a policy with the repository owner `GravionLabs`, the repository `cartouche` and the workflow file `release.yml`, and leave the environment empty. No token is needed.
 2. **Open VSX:** sign in to [open-vsx.org](https://open-vsx.org) with GitHub, sign the publisher agreement in the settings, create an access token there, and with it the namespace: `pnpm --filter cartouche-vscode exec ovsx create-namespace gravionlabs` asks for the token.
-3. Store the tokens as secrets of the repository; each command asks for the value:
+3. Switch the Marketplace on with a variable, and store the token of Open VSX as a secret; the second command asks for the value:
 
    ```sh
-   gh secret set VSCE_PAT --repo GravionLabs/cartouche
+   gh variable set PUBLISH_MARKETPLACE --body true --repo GravionLabs/cartouche
    gh secret set OVSX_PAT --repo GravionLabs/cartouche
    ```
 
-The next release publishes the extension. A version 0.x goes to the pre-release channel. A token that has run out makes the job of its store fail: make a new one, set the secret again and re-run the job.
+The next release publishes the extension. A version 0.x goes to the pre-release channel. When the Marketplace refuses the first version because it does not know the extension yet, upload the `.vsix` of the release once in the management page; later releases need no such step. A token of Open VSX that has run out makes its job fail: make a new one, set the secret again and re-run the job.
 
 ## Not part of it yet
 

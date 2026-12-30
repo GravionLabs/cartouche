@@ -8,7 +8,7 @@
 # The release pull request itself builds nothing. The files of a run that does not publish are its artifacts for seven
 # days. All parts, for a release:
 #
-#   version -> checks (the gate) + vsix + cli + desktop + image-test -> image -> release -> stores
+#   version -> checks (the gate) + vsix + cli + desktop + image-test -> image -> release -> marketplace + open-vsx
 #
 # Nothing is public before everything is built: the image goes to ghcr.io/gravionlabs/cartouche, then the GitHub release
 # gets the files and is published, and only that creates the tag, on the commit that was built. Last, the extension of the
@@ -16,8 +16,8 @@
 #
 # Secrets, all optional: APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_API_ISSUER,
 # APPLE_API_KEY, APPLE_API_KEY_CONTENT. With all six the macOS app is signed and notarized, without any it is not and the
-# run warns; some of them alone are an error. VSCE_PAT and OVSX_PAT, each for its store: a store without its secret is
-# skipped with a notice. Only a run that publishes reads them.
+# run warns; some of them alone are an error. OVSX_PAT for Open VSX: without it the store is skipped with a notice. Only a
+# run that publishes reads them. The Marketplace needs no secret, the variable PUBLISH_MARKETPLACE switches it on.
 name: Release
 
 on:
@@ -408,31 +408,50 @@ jobs:
 
   # The .vsix of the release, not a new one (ADR 0129). A failure is a red job; the release stays, and a second run skips
   # the version that a store has already.
-  stores:
-    name: Publish the extension to ${{ matrix.store }}
+  marketplace:
+    name: Publish the extension to the Visual Studio Marketplace
+    needs: [version, release]
+    if: needs.version.outputs.publish == 'true' && vars.PUBLISH_MARKETPLACE == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # trusted publishing: the Marketplace knows this repository and this file, there is no stored token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: GravionLabs/ci/node/setup@v1
+        with:
+          package-manager: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-vsix
+          path: ${{ runner.temp }}/vsix
+      # The package itself says that a version 0.x is a pre-release (apps/vscode/scripts/package.mjs). vsce wants to hear
+      # it again; ovsx reads it from the package.
+      - run: |
+          channel=()
+          if [ "$MAJOR" = 0 ]; then channel=(--pre-release); fi
+          pnpm --filter cartouche-vscode exec vsce publish --oidc --skip-duplicate "${channel[@]}" --packagePath "$RUNNER_TEMP"/vsix/*.vsix
+        env:
+          MAJOR: ${{ needs.version.outputs.major }}
+
+  open-vsx:
+    name: Publish the extension to Open VSX
     needs: [version, release]
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
-    strategy:
-      fail-fast: false # one store does not wait for the other
-      matrix:
-        include:
-          - store: Visual Studio Marketplace
-            secret: VSCE_PAT
-          - store: Open VSX
-            secret: OVSX_PAT
     env:
-      HAS_TOKEN: ${{ (matrix.secret == 'VSCE_PAT' && secrets.VSCE_PAT != '') || (matrix.secret == 'OVSX_PAT' && secrets.OVSX_PAT != '') }}
+      HAS_TOKEN: ${{ secrets.OVSX_PAT != '' }}
     steps:
       - name: Say that the store is skipped
         if: env.HAS_TOKEN != 'true'
-        env:
-          SECRET: ${{ matrix.secret }}
-          STORE: ${{ matrix.store }}
-        run: echo "::notice::$STORE is skipped, the secret $SECRET is not set (docs/releasing.md)."
+        run: echo "::notice::Open VSX is skipped, the secret OVSX_PAT is not set (docs/releasing.md)."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_TOKEN == 'true'
         with:
@@ -441,26 +460,14 @@ jobs:
         if: env.HAS_TOKEN == 'true'
         with:
           package-manager: pnpm
-      - if: env.HAS_TOKEN == 'true'
-        run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+        if: env.HAS_TOKEN == 'true'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: env.HAS_TOKEN == 'true'
         with:
           name: release-vsix
           path: ${{ runner.temp }}/vsix
-      # The package itself says that a version 0.x is a pre-release (apps/vscode/scripts/package.mjs). vsce wants to hear
-      # it again; ovsx reads it from the package.
-      - name: Publish to the Visual Studio Marketplace
-        if: env.HAS_TOKEN == 'true' && matrix.secret == 'VSCE_PAT'
-        run: |
-          channel=()
-          if [ "$MAJOR" = 0 ]; then channel=(--pre-release); fi
-          pnpm --filter cartouche-vscode exec vsce publish --skip-duplicate "${channel[@]}" --packagePath "$RUNNER_TEMP"/vsix/*.vsix
-        env:
-          MAJOR: ${{ needs.version.outputs.major }}
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-      - name: Publish to Open VSX
-        if: env.HAS_TOKEN == 'true' && matrix.secret == 'OVSX_PAT'
+      - if: env.HAS_TOKEN == 'true'
         run: pnpm --filter cartouche-vscode exec ovsx publish --skip-duplicate --packagePath "$RUNNER_TEMP"/vsix/*.vsix
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}

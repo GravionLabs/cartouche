@@ -12,18 +12,22 @@ The extension can only be installed from the file of a release, without updates.
 ## Decision
 
 1. **A release publishes the `.vsix` it carries** to both stores, after the GitHub release. No second package is built.
-2. **Publisher `gravionlabs`** in both stores, shared with Ariadne. The tokens are the repository secrets `VSCE_PAT` and `OVSX_PAT`, and only the step that publishes to a store reads its token.
-3. **A store without its secret is skipped** with a notice, so a release works before the secrets exist. A failed publish is a red job of its own; it neither undoes the release nor stops the other store. A second run skips a version that the store has.
+2. **Publisher `gravionlabs`** in both stores, shared with Ariadne.
+   - **Marketplace: trusted publishing.** A policy of the publisher names this repository and `release.yml`; `vsce publish --oidc` gets a token for this run from GitHub, and no token is stored. Only this job may ask for one.
+   - **Open VSX: the repository secret `OVSX_PAT`**, which only the step that publishes reads.
+3. **A store that is not set up is skipped**, so a release works before that: the Marketplace without the variable `PUBLISH_MARKETPLACE`, Open VSX without its secret. A failed publish is a red job of its own; it neither undoes the release nor stops the other store. A second run skips a version that the store has.
 4. **Versions 0.x are pre-releases** in both stores, as the package is packed as one. From 1.0.0 on the stable channel is used.
 5. `vsce` and `ovsx` are development dependencies of `apps/vscode` with a locked version. `ovsx` is EPL-2.0; it runs in the release only and is not part of anything that is shipped.
 
 ## Consequences
 
 - A version in a store cannot be replaced: a bad one is followed by a new release.
-- The tokens run out, and then the job of the store fails until a person sets a new one.
+- The token of Open VSX runs out, and then its job fails until a person sets a new one.
+- Renaming `release.yml` or the repository breaks the policy of the Marketplace.
 - The guides name the stores only after the first version is there.
 
 ## Alternatives
 
 - **Publishing before the GitHub release.** A version in a store would then exist without its release when a later step fails.
-- **Trusted publishing with a short-lived token**, which `ovsx` offers. It would spare one secret, but the first version and Ariadne work with tokens; it can replace `OVSX_PAT` later.
+- **A personal access token for the Marketplace (`VSCE_PAT`)**, as Ariadne had it. Publishing needs one for all organizations of Azure DevOps, and Microsoft ends these on 2027-01-27.
+- **Trusted publishing for Open VSX too**, which `ovsx` offers. It would spare the last secret and can replace `OVSX_PAT` later.

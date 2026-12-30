@@ -103,7 +103,7 @@ Two things run in full only before a release, in the gate that the [release work
 - Commits and the pull request title follow [Conventional Commits](https://www.conventionalcommits.org/); they decide the next version.
 - The body of the pull request says `Closes #<PBI>`.
 - `main` only receives the release pull request, made from a commit of `release/next`, as a merge commit. That merge publishes a [release](docs/releasing.md).
-- A release puts the VS Code extension on the Visual Studio Marketplace and on Open VSX when the secrets `VSCE_PAT` and `OVSX_PAT` are set; [the first steps by hand](docs/releasing.md#publish-the-extension-to-the-stores).
+- A release puts the VS Code extension on the Visual Studio Marketplace when the variable `PUBLISH_MARKETPLACE` is `true`, and on Open VSX when the secret `OVSX_PAT` is set; [the first steps by hand](docs/releasing.md#publish-the-extension-to-the-stores).
 
 ## Decisions
 
