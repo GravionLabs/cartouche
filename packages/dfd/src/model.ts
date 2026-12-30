@@ -1,6 +1,12 @@
 // The model of a data flow diagram; docs/specs/data-flow-diagram-format.md describes its file (ADR 0928).
 
-import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotated,
+  Direction,
+  NodeColor,
+  Point,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 
 export const DATA_FLOW_DIAGRAM_KIND = 'data-flow-diagram';
 
@@ -14,7 +20,7 @@ export const DATA_FLOW_DIAGRAM_VERSION = 1;
 export const DATA_FLOW_ELEMENT_TYPES = ['external', 'process', 'store', 'boundary'] as const;
 export type DataFlowElementType = (typeof DATA_FLOW_ELEMENT_TYPES)[number];
 
-export interface DataFlowDiagram {
+export interface DataFlowDiagram extends Annotated {
   readonly kind: typeof DATA_FLOW_DIAGRAM_KIND;
   readonly version: typeof DATA_FLOW_DIAGRAM_VERSION;
   readonly name: string;

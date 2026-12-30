@@ -3,7 +3,9 @@
 // there; then both are laid out together, and what an element grown around it would cover makes room.
 
 import {
+  type Annotated,
   ancestorsOf,
+  annotationIds,
   type DiagramLayout,
   type ElementChange,
   nestingOf,
@@ -24,8 +26,6 @@ export interface NestedDrawing<D, E extends NestedElement, L extends NestedLink>
   readonly headingOf: (element: E) => number;
   /** Whether others can lie in this element; every one can without it. */
   readonly holds?: (element: E) => boolean;
-  /** Ids beside those of elements and links that nothing put back may get. */
-  readonly taken?: readonly string[];
 }
 
 /** The elements and links of the new diagram with the removed ones, and the mark of each. */
@@ -49,12 +49,12 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
   const links = byId(oldLinks, newLinks);
 
   // An id of something removed may name something else in the new diagram, also where that refers
-  // to nothing: what is put back must not give it a meaning.
+  // to nothing, such as a note or frame: what is put back must not give it a meaning.
   const taken = new Set([
     ...[...newElements, ...newLinks].map(({ id }) => id),
     ...newElements.flatMap((e) => e.parent ?? []),
     ...newLinks.flatMap((l) => [l.from, l.to]),
-    ...(drawing.taken ?? []),
+    ...annotationIds(to as Annotated),
   ]);
   const rename = (removed: readonly { readonly id: string }[]) => {
     const ids = new Map<string, string>();

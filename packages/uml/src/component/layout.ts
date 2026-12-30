@@ -4,8 +4,9 @@ import {
   type Point,
   type Rect,
   nestingOf,
+  unionRects,
 } from '@gravionlabs/cartouche-format';
-import { annotatedLayout, layoutNested } from '@gravionlabs/cartouche-drawing';
+import { annotateLinked, layoutNested } from '@gravionlabs/cartouche-drawing';
 import type { ComponentDiagram } from './model';
 import { drawComponentRelations } from './relations';
 import { componentRoutes } from './routes';
@@ -66,14 +67,15 @@ function withAnnotations(
 ): ComponentDiagramLayout {
   const { relations, texts } = drawComponentRelations(diagram, layout);
   const holders = new Set(diagram.elements.map(({ parent }) => parent));
-  return annotatedLayout(layout, annotations, {
-    cards: diagram.elements.filter(({ id }) => !holders.has(id)).map(({ id }) => id),
-    headings: diagram.elements
-      .filter(({ id }) => holders.has(id))
-      .map((element) => ({ id: element.id, height: componentSize(element, true).height })),
-    relations: relations.map(({ relation, points }) => ({ id: relation.id, points })),
-    texts,
+  const byId = new Map(diagram.elements.map((element) => [element.id, element]));
+  const annotated = annotateLinked(annotations, {
+    elements: layout.elements,
+    routes: new Map(relations.map(({ relation, points }) => [relation.id, points])),
+    labels: texts.map(({ relationId, box }) => ({ linkId: relationId, box })),
+    ids: diagram.elements.map(({ id }) => id),
+    headingOf: (id) => (holders.has(id) ? componentSize(byId.get(id)!, true).height : undefined),
   });
+  return { ...layout, bounds: unionRects([...annotated.elements.values()]), ...annotated };
 }
 
 const corners = ({ x, y, width, height }: Rect): Point[] => [

@@ -1,5 +1,13 @@
-import type { CodeModel, CodeName, CodeNote, CodeType, CodeValue } from '../model';
+import {
+  type CodeModel,
+  type CodeName,
+  type CodeNote,
+  type CodeType,
+  type CodeValue,
+  shownName,
+} from '../model';
 import { lineOf, type SyntaxNode } from '../parser';
+import { hasModifier, identifier, readMembers, typeParameters } from './members';
 
 /** Deeper than any real code; the qualified names of what lies deeper would fill the memory. */
 const MAX_DEPTH = 100;
@@ -32,17 +40,21 @@ interface Place {
   readonly namespace: string | undefined;
   readonly names: readonly CodeName[];
   readonly depth: number;
+  /** Whether the type around it is an interface, where all is public that does not say otherwise. */
+  readonly inInterface: boolean;
 }
 
-/** The types of a C# file, from the root of its syntax tree. Members and bases are not read. */
+/** The types of a C# file, from the root of its syntax tree. Bases are not read. */
 export function readCSharp(root: SyntaxNode): CodeModel {
   const types: CodeType[] = [];
   const notes: CodeNote[] = [];
   // A loop over what it finds on the way, as code can be nested deeper than the stack.
-  const places: Place[] = [{ node: root, namespace: undefined, names: [], depth: 0 }];
-  for (const { node, namespace, names, depth } of places) {
+  const places: Place[] = [
+    { node: root, namespace: undefined, names: [], depth: 0, inInterface: false },
+  ];
+  for (const { node, namespace, names, depth, inInterface } of places) {
     const inside = (inner: Partial<Place> = {}): void => {
-      const next = { namespace, names, depth, ...inner };
+      const next = { namespace, names, depth, inInterface, ...inner };
       if (next.depth > MAX_DEPTH) {
         const message = `What is nested more than ${MAX_DEPTH} levels deep is left out`;
         notes.push({ line: lineOf(node), message });
@@ -57,11 +69,23 @@ export function readCSharp(root: SyntaxNode): CodeModel {
       continue;
     }
 
+    // `extension(string s) { … }` of C# 14: its members are those of no type of the diagram.
+    if (node.type === 'extension_declaration') {
+      const owner = shownName({ names });
+      const message = `An extension block of "${owner}" is left out: a class diagram has no place for it`;
+      notes.push({ line: lineOf(node), message });
+      continue;
+    }
+
     const word = NOT_DRAWN.get(node.type);
     const nameNode = word || TYPES.has(node.type) ? node.childForFieldName('name') : null;
     if (nameNode?.text) {
       const name = { name: identifier(nameNode), typeParameters: typeParameters(node) };
-      const own = { names: [...names, name], depth: depth + 1 };
+      const own = {
+        names: [...names, name],
+        depth: depth + 1,
+        inInterface: node.type === 'interface_declaration',
+      };
       if (word) {
         const message = `The ${word} "${name.name}" is left out: a class diagram has no place for it`;
         notes.push({ line: lineOf(nameNode), message });
@@ -73,6 +97,8 @@ export function readCSharp(root: SyntaxNode): CodeModel {
           abstract: hasModifier(node, 'abstract'),
           partial: hasModifier(node, 'partial'),
           values: values(node),
+          public: isPublic(node, inInterface),
+          ...readMembers(node),
           line: lineOf(nameNode),
           offset: nameNode.startIndex,
         });
@@ -86,21 +112,10 @@ export function readCSharp(root: SyntaxNode): CodeModel {
   return { types, notes };
 }
 
-/** `class` for the verbatim identifier `@class`. */
-const identifier = (node: SyntaxNode): string => node.text.replace(/^@/, '');
-
 /** The name without the spaces and comments that may stand between its parts. */
 function namespaceName(node: SyntaxNode): string {
   const name = node.childForFieldName('name');
   return (name?.descendantsOfType('identifier') ?? []).map(identifier).filter(Boolean).join('.');
-}
-
-function typeParameters(node: SyntaxNode): string[] {
-  const list = node.namedChildren.find(({ type }) => type === 'type_parameter_list');
-  return (list?.namedChildren ?? [])
-    .filter(({ type }) => type === 'type_parameter')
-    .map((parameter) => parameter.childForFieldName('name'))
-    .flatMap((name) => (name?.text ? [identifier(name)] : []));
 }
 
 function stereotype(node: SyntaxNode): string | undefined {
@@ -118,8 +133,11 @@ function stereotype(node: SyntaxNode): string | undefined {
   }
 }
 
-const hasModifier = (node: SyntaxNode, modifier: string): boolean =>
-  node.namedChildren.some(({ type, text }) => type === 'modifier' && text === modifier);
+function isPublic(node: SyntaxNode, inInterface: boolean): boolean {
+  if (hasModifier(node, 'public')) return true;
+  const restricted = ['private', 'protected', 'internal', 'file'];
+  return inInterface && !restricted.some((modifier) => hasModifier(node, modifier));
+}
 
 function values(node: SyntaxNode): CodeValue[] {
   if (node.type !== 'enum_declaration') return [];

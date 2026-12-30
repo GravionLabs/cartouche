@@ -2,8 +2,10 @@ import { nestingOf, ancestorsOf } from '@gravionlabs/cartouche-format';
 import {
   accentColor,
   alternativeText,
+  annotationSentence,
   type Comparison,
   type Drawn,
+  drawAnnotations,
   FADED,
   legend as markLegend,
   lineBadges,
@@ -93,7 +95,13 @@ export function drawC4Diagram(
   const relations = new Map(diagram.relations.map((relation) => [relation.id, relation]));
   const lines = [...layout.routes].map(([id, points]) => ({ link: relations.get(id)!, points }));
 
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    : {};
+
   const parts = [
+    ...behind.map(({ svg }) => svg),
     ...holders.map((element) => shaped(element, true)),
     ...lines.map(({ link, points }) => relationLine(link, points, theme, prefix, paint)),
     ...diagram.elements
@@ -102,6 +110,7 @@ export function drawC4Diagram(
     ...layout.labels.map(({ linkId, text, x, box }) =>
       lineLabel(text, x, box, C4_CARD.line, theme, textColor(theme, relations.get(linkId)!, paint)),
     ),
+    ...front.map(({ svg }) => svg),
     ...(layout.legend ? [legend(layout.legend, theme)] : []),
   ];
 
@@ -115,7 +124,7 @@ export function drawC4Diagram(
         paint,
       )
     : [];
-  let view = viewOf(layout.legend ? [layout.bounds] : []);
+  let view = viewOf(layout.elements.size > 0 ? [layout.bounds] : []);
   if (paint) {
     const key = markLegend(view, theme, paint.colors);
     drawn.push(key);
@@ -128,7 +137,13 @@ export function drawC4Diagram(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(annotations),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },

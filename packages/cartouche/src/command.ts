@@ -30,7 +30,8 @@ const USAGE = `Usage: cartouche lint [--format text|json|github] [--max-warnings
        cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
                         [--theme light|dark|auto] [--background none]
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
-       cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--force]
+       cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--public-only]
+                        [--without-members] [--force]
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
        cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force] [--exit-zero]
        cartouche --version
@@ -49,7 +50,8 @@ file (a name that ends in compose.yaml or compose.yml, without a field "kind" at
 diagram: services, images, dependencies, networks, named volumes with their paths in the container and
 published ports, no other values.
 import reads C# files and writes one class diagram in YAML, to --out or to standard output, with
-namespaces as packages. A folder is read with everything below it, without bin/, obj/, node_modules/,
+namespaces as packages, fields and properties as attributes, and methods. --public-only leaves out
+types and members that are not public, --without-members attributes and methods. A folder is read with everything below it, without bin/, obj/, node_modules/,
 folders with a leading dot, *.g.cs, *.Designer.cs and symbolic links; a file that is named is always
 read. --name sets the name of the diagram, else it is that of the first folder or file. More than 200
 types are no diagram; --max-types raises the limit. What is not read is named on standard error, one
@@ -96,7 +98,7 @@ const OPTIONS = {
   lint: ['format', 'max-warnings'],
   export: ['to', 'out', 'out-dir', 'name', 'theme', 'scale', 'background', 'force', 'check'],
   convert: ['to', 'out', 'force'],
-  import: ['out', 'name', 'max-types', 'force'],
+  import: ['out', 'name', 'max-types', 'public-only', 'without-members', 'force'],
   diff: ['format', 'positions', 'exit-zero', 'to', 'out', 'theme', 'force'],
 } as const;
 
@@ -604,6 +606,8 @@ function parse(args: string[]) {
         theme: { type: 'string' },
         scale: { type: 'string' },
         background: { type: 'string' },
+        'public-only': { type: 'boolean' },
+        'without-members': { type: 'boolean' },
         force: { type: 'boolean' },
         check: { type: 'boolean' },
         positions: { type: 'boolean' },

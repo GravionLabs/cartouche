@@ -155,13 +155,13 @@ fn requested(grants: &Granted, recent: &Recents, path: PathBuf) -> Requested {
     }
 }
 
-/// What a dialog filters by: `*.uml.yaml` → `uml.yaml`; macOS knows only the last part.
+/// What a dialog filters by: `*.uml.yaml` → `uml.yaml`. macOS knows only the last part, and so does
+/// a pattern that ends a name, as `*compose.yaml` → `yaml`: `compose.yaml` itself has to show.
 fn extension(pattern: &str) -> &str {
-    let ending = pattern.trim_start_matches(['*', '.']);
-    if cfg!(target_os = "macos") {
-        ending.rsplit('.').next().unwrap_or(ending)
-    } else {
-        ending
+    let ending = pattern.trim_start_matches('*');
+    match ending.strip_prefix('.') {
+        Some(parts) if !cfg!(target_os = "macos") => parts,
+        _ => ending.rsplit('.').next().unwrap_or(ending),
     }
 }
 
@@ -719,6 +719,8 @@ mod tests {
         assert_eq!(extension("*.uml.yaml"), expected);
         assert_eq!(extension(".uml.yaml"), expected);
         assert_eq!(extension("*.svg"), "svg");
+        assert_eq!(extension("*compose.yaml"), "yaml");
+        assert_eq!(extension("*compose.yml"), "yml");
     }
 
     #[test]

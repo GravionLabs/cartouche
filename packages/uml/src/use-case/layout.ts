@@ -1,5 +1,11 @@
-import { annotatedLayout, layoutNested } from '@gravionlabs/cartouche-drawing';
-import type { Annotation, DiagramLayout, Point, Rect } from '@gravionlabs/cartouche-format';
+import { annotateLinked, layoutNested } from '@gravionlabs/cartouche-drawing';
+import {
+  type Annotation,
+  type DiagramLayout,
+  type Point,
+  type Rect,
+  unionRects,
+} from '@gravionlabs/cartouche-format';
 import { placeActors } from './actors';
 import type { UseCaseDiagram } from './model';
 import { drawUseCaseRelations } from './relations';
@@ -79,14 +85,15 @@ function withAnnotations(
 ): UseCaseDiagramLayout {
   const { relations, texts } = drawUseCaseRelations(diagram, layout);
   const holders = new Set(inSystems(diagram.elements).map(({ parent }) => parent));
-  return annotatedLayout(layout, annotations, {
-    cards: diagram.elements.filter(({ id }) => !holders.has(id)).map(({ id }) => id),
-    headings: diagram.elements
-      .filter(({ id }) => holders.has(id))
-      .map((element) => ({ id: element.id, height: useCaseSize(element, true).height })),
-    relations: relations.map(({ relation, points }) => ({ id: relation.id, points })),
-    texts,
+  const byId = new Map(diagram.elements.map((element) => [element.id, element]));
+  const annotated = annotateLinked(annotations, {
+    elements: layout.elements,
+    routes: new Map(relations.map(({ relation, points }) => [relation.id, points])),
+    labels: texts.map(({ relationId, box }) => ({ linkId: relationId, box })),
+    ids: diagram.elements.map(({ id }) => id),
+    headingOf: (id) => (holders.has(id) ? useCaseSize(byId.get(id)!, true).height : undefined),
   });
+  return { ...layout, bounds: unionRects([...annotated.elements.values()]), ...annotated };
 }
 
 const corners = ({ x, y, width, height }: Rect): Point[] => [

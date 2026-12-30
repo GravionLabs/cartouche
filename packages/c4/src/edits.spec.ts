@@ -299,3 +299,13 @@ describe('edits of C4 relations and of the diagram', () => {
     expect(validateC4Diagram(set)).toEqual([]);
   });
 });
+
+describe('addC4Element and annotations', () => {
+  it('gives a new element no id that a note or frame has or names', () => {
+    const model = parseC4Diagram(
+      'kind: c4-diagram\nversion: 1\nname: A\nannotations:\n  - {id: note, type: note, text: T, to: note-2}\n',
+    );
+
+    expect(addC4Element(model, { name: 'note' }).elements.map(({ id }) => id)).toEqual(['note-3']);
+  });
+});

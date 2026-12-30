@@ -31,4 +31,4 @@ An AI coding agent can write class, sequence, state, activity, component, use ca
 - "Show where the data of a login goes and which trust boundaries it crosses." A data flow diagram, in a `*.dfd.yaml` file.
 - "Check the diagrams in `docs/`." It runs `cartouche lint "docs/**/*.{uml,er,c4,mindmap,flow,dfd}.yaml"` and explains the findings.
 
-The agent runs the command on your machine, with the permissions you give it. Cartouche reads only C# code by itself, the types of it with [`cartouche import`](command-line.md#import-code): otherwise the diagram is as good as what the agent read, so look at the picture.
+The agent runs the command on your machine, with the permissions you give it. Cartouche reads only C# code by itself, the types and their members with [`cartouche import`](command-line.md#import-code): otherwise the diagram is as good as what the agent read, so look at the picture.

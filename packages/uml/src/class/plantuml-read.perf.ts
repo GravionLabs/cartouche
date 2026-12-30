@@ -14,8 +14,25 @@ const FACTOR = 8;
 const MOST = 3 * FACTOR;
 
 describe('reading PlantUML', () => {
+  /** The written diagram, and for every fourth of its classes the forms of hand-written text. */
+  const handWritten = (classes: number): string => {
+    const forms = Array.from({ length: classes / 4 }, (_, i) =>
+      [
+        `-class p.q.H${i} <<a>> #red $tag extends c${i} implements I`,
+        `H${i} : +call(id : int) : void`,
+        `H${i}::call -[#blue,dashed]left-> c${i}::id`,
+        `note left of H${i}`,
+        'one\\ntwo',
+        'end note',
+        `(H${i}, c${i}) .. I`,
+      ].join('\n'),
+    );
+    const written = renderClassDiagramPlantUml(largeClassDiagram(classes));
+    return written.replace('@enduml', `${forms.join('\n')}\n@enduml`);
+  };
+
   const time = (classes: number): number => {
-    const text = renderClassDiagramPlantUml(largeClassDiagram(classes));
+    const text = handWritten(classes);
     return measure(() => readClassDiagramPlantUml(text));
   };
 

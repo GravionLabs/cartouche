@@ -4,7 +4,6 @@
 import {
   type Annotation,
   type AnnotationLayout,
-  type DiagramLayout,
   type FrameAnnotation,
   type FramePlace,
   type NoteAnnotation,
@@ -56,49 +55,47 @@ export interface AnnotatedDrawing {
   readonly taken: readonly Rect[];
 }
 
-/** What a kind has drawn besides the rectangles of its layout. */
-export interface DrawnElements {
-  /** The elements whose whole rectangle no note may cover. */
-  readonly cards: readonly string[];
-  /** Those that others lie in: of them only the heading, of this height, stays uncovered. */
-  readonly headings: readonly { readonly id: string; readonly height: number }[];
-  /** The relations as they are drawn. */
-  readonly relations: readonly { readonly id: string; readonly points: readonly Point[] }[];
-  /** The labels at the relations. */
-  readonly texts: readonly { readonly relationId: string; readonly box: Rect }[];
+/** What a kind with lines between its elements has drawn. */
+export interface LinkedDrawing {
+  /** The room of each element and line, by its id. */
+  readonly elements: ReadonlyMap<string, Rect>;
+  readonly routes: ReadonlyMap<string, readonly Point[]>;
+  readonly labels: readonly { readonly linkId: string; readonly box: Rect }[];
+  /** The ids of the elements that are no lines. */
+  readonly ids: readonly string[];
+  /** The height of the heading of an element that others may stand in; `undefined` for a card. */
+  readonly headingOf: (id: string) => number | undefined;
 }
 
 /**
- * The layout with the places of the notes and frames, which leave everything else where it is. Their
- * rectangles are in `elements` and `bounds` too. A frame or note of a relation goes by its line and
- * its labels.
+ * {@link layoutAnnotations} for such a drawing: a line counts with its label, and a note may stand in
+ * an element with a heading, but not on the heading. The elements come back with the places of the
+ * notes and frames among them; nothing else moves.
  */
-export function annotatedLayout<L extends DiagramLayout>(
-  layout: L,
+export function annotateLinked(
   annotations: readonly Annotation[],
-  { cards, headings, relations, texts }: DrawnElements,
-): L {
-  const lines = new Map(relations.map(({ id, points }) => [id, points]));
-  const boxes = new Map(layout.elements);
-  for (const [id, points] of lines) {
-    boxes.set(id, unionRects(points.map(asRect)));
-  }
-  for (const { relationId, box } of texts) {
-    boxes.set(relationId, unionRects([boxes.get(relationId)!, box]));
-  }
-  const places = layoutAnnotations(annotations, {
+  { elements, routes, labels, ids, headingOf }: LinkedDrawing,
+): { elements: Map<string, Rect>; annotations: AnnotationLayout } {
+  const boxes = new Map(elements);
+  // A line as it is drawn, which the rectangle in `elements` need not be.
+  for (const [id, points] of routes) boxes.set(id, unionRects(points.map(asRect)));
+  for (const { linkId, box } of labels) boxes.set(linkId, unionRects([boxes.get(linkId)!, box]));
+  const placed = layoutAnnotations(annotations, {
     boxes,
-    lines,
+    lines: routes,
     taken: [
-      ...cards.map((id) => boxes.get(id)!),
-      ...headings.map(({ id, height }) => ({ ...boxes.get(id)!, height })),
-      ...texts.map(({ box }) => box),
+      ...ids.map((id) => {
+        const box = elements.get(id)!;
+        const heading = headingOf(id);
+        return heading === undefined ? box : { ...box, height: heading };
+      }),
+      ...labels.map(({ box }) => box),
     ],
   });
-  const elements = new Map(layout.elements);
-  for (const [id, { box }] of places.frames) elements.set(id, box);
-  for (const [id, box] of places.notes) elements.set(id, box);
-  return { ...layout, bounds: unionRects([...elements.values()]), elements, annotations: places };
+  const all = new Map(elements);
+  for (const [id, { box }] of placed.frames) all.set(id, box);
+  for (const [id, box] of placed.notes) all.set(id, box);
+  return { elements: all, annotations: placed };
 }
 
 /** The rows of a note as they are drawn. */

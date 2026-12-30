@@ -122,3 +122,37 @@ relations:
     }
   });
 });
+
+/** Elements `a` and `b` in `g`, joined by the line `l`. */
+const ANNOTATED_ELEMENTS =
+  'kind: c4-diagram\nversion: 1\nname: A\nelements:\n  - id: g\n    type: boundary\n    name: Group\n  - id: a\n    name: A\n    parent: g\n  - id: b\n    name: B\n    parent: g\nrelations:\n  - id: l\n    from: a\n    to: b\n    text: goes\n';
+const NOTES =
+  'annotations:\n  - id: on-element\n    type: note\n    text: About A\n    to: a\n  - id: on-line\n    type: note\n    text: About the line\n    to: l\n    color: red\n  - id: both\n    type: frame\n    name: Phase 1\n    around:\n      - a\n      - b\n';
+
+describe('validateC4Diagram and annotations', () => {
+  it('accepts notes and frames of elements and lines', () => {
+    const codes = validateC4Diagram(parseC4Diagram(ANNOTATED_ELEMENTS + NOTES)).map(
+      ({ code }) => code,
+    );
+
+    expect(codes.filter((code) => code.includes('note') || code.includes('frame'))).toEqual([]);
+  });
+
+  it('reports unknown and repeated targets', () => {
+    const model = parseC4Diagram(
+      `${ANNOTATED_ELEMENTS}annotations:\n` +
+        '  - {id: n, type: note, text: T, to: gone}\n' +
+        '  - {id: f, type: frame, around: [a, a, n]}\n',
+    );
+
+    expect(
+      validateC4Diagram(model)
+        .filter((finding) => finding.path[0] === 'annotations')
+        .map(({ code, severity, elementId, path }) => [code, severity, elementId, path]),
+    ).toEqual([
+      ['unknown-note-target', 'error', 'n', ['annotations', 0, 'to']],
+      ['repeated-frame-element', 'warning', 'f', ['annotations', 1, 'around', 1]],
+      ['unknown-frame-element', 'error', 'f', ['annotations', 1, 'around', 2]],
+    ]);
+  });
+});

@@ -1,6 +1,6 @@
 import {
-  annotatedLayout,
   byPair,
+  layoutAnnotations,
   pairOf,
   straightRoutes,
   textSize,
@@ -302,19 +302,35 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
   return diagram.annotations ? withAnnotations(layout, diagram, diagram.annotations) : layout;
 }
 
-/** The layout with the places of the notes and frames. */
+/** The layout with the places of the notes and frames, which leave everything else where it is. */
 function withAnnotations(
   layout: ClassDiagramLayout,
   diagram: ClassDiagram,
-  annotations: readonly Annotation[],
+  annotated: readonly Annotation[],
 ): ClassDiagramLayout {
   const { relations, texts } = drawClassRelations(diagram, layout);
-  return annotatedLayout(layout, annotations, {
-    cards: diagram.classes.map(({ id }) => id),
-    headings: diagram.packages.map(({ id }) => ({ id, height: PACKAGE_HEAD })),
-    relations: relations.map(({ relation, points }) => ({ id: relation.id, points })),
-    texts,
+  const lines = new Map(relations.map(({ relation, points }) => [relation.id, points]));
+  const boxes = new Map(layout.elements);
+  // A relation as it is drawn, with its texts.
+  for (const [id, points] of lines) {
+    boxes.set(id, union(points.map((point) => ({ ...point, width: 0, height: 0 }))));
+  }
+  for (const { relationId, box } of texts) {
+    boxes.set(relationId, union([boxes.get(relationId)!, box]));
+  }
+  const annotations = layoutAnnotations(annotated, {
+    boxes,
+    lines,
+    taken: [
+      ...diagram.classes.map(({ id }) => boxes.get(id)!),
+      ...diagram.packages.map(({ id }) => ({ ...boxes.get(id)!, height: PACKAGE_HEAD })),
+      ...texts.map(({ box }) => box),
+    ],
   });
+  const elements = new Map(layout.elements);
+  for (const [id, { box }] of annotations.frames) elements.set(id, box);
+  for (const [id, box] of annotations.notes) elements.set(id, box);
+  return { ...layout, bounds: union([...elements.values()]), elements, annotations };
 }
 
 /** The packages and classes that lie in no package, with what lies in them; and what holds each. */

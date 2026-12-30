@@ -116,3 +116,37 @@ lines:${list ? `\n${list}` : ' []\n'}`),
     ).toEqual(warns ? [['decision-without-choice', 'warning', 'd', 'nodes.0']] : []);
   });
 });
+
+/** Elements `a` and `b` in `g`, joined by the line `l`. */
+const ANNOTATED_ELEMENTS =
+  'kind: flowchart\nversion: 1\nname: A\nnodes:\n  - id: g\n    type: group\n    text: Group\n  - id: a\n    text: A\n    parent: g\n  - id: b\n    text: B\n    parent: g\nlines:\n  - id: l\n    from: a\n    to: b\n    text: goes\n';
+const NOTES =
+  'annotations:\n  - id: on-element\n    type: note\n    text: About A\n    to: a\n  - id: on-line\n    type: note\n    text: About the line\n    to: l\n    color: red\n  - id: both\n    type: frame\n    name: Phase 1\n    around:\n      - a\n      - b\n';
+
+describe('validateFlowchart and annotations', () => {
+  it('accepts notes and frames of elements and lines', () => {
+    const codes = validateFlowchart(parseFlowchart(ANNOTATED_ELEMENTS + NOTES)).map(
+      ({ code }) => code,
+    );
+
+    expect(codes.filter((code) => code.includes('note') || code.includes('frame'))).toEqual([]);
+  });
+
+  it('reports unknown and repeated targets', () => {
+    const model = parseFlowchart(
+      `${ANNOTATED_ELEMENTS}annotations:\n` +
+        '  - {id: n, type: note, text: T, to: gone}\n' +
+        '  - {id: f, type: frame, around: [a, a, n]}\n',
+    );
+
+    expect(
+      validateFlowchart(model)
+        .filter((finding) => finding.path[0] === 'annotations')
+        .map(({ code, severity, elementId, path }) => [code, severity, elementId, path]),
+    ).toEqual([
+      ['unknown-note-target', 'error', 'n', ['annotations', 0, 'to']],
+      ['repeated-frame-element', 'warning', 'f', ['annotations', 1, 'around', 1]],
+      ['unknown-frame-element', 'error', 'f', ['annotations', 1, 'around', 2]],
+    ]);
+  });
+});

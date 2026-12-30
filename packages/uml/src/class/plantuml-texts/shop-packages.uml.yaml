@@ -1,0 +1,56 @@
+# Colors and styles of single elements are left out.
+kind: class-diagram
+version: 1
+name: Untitled
+direction: left-right
+packages:
+  - id: shop
+    name: shop
+  - id: shop.orders
+    name: orders
+    parent: shop
+  - id: shop.catalog
+    name: catalog
+    parent: shop
+  - id: shop.billing
+    name: billing
+    parent: shop
+classes:
+  - id: Order
+    name: Order
+    package: shop.orders
+  - id: OrderLine
+    name: OrderLine
+    package: shop.orders
+  - id: Product
+    name: Product
+    package: shop.catalog
+  - id: Invoice
+    name: Invoice
+    package: shop.billing
+  - id: Customer
+    name: Customer
+relations:
+  - id: Order-Invoice
+    kind: association
+    from: Order
+    to: Invoice
+    navigable: from
+  - id: Order-OrderLine
+    kind: composition
+    from: Order
+    to: OrderLine
+    multiplicity:
+      to: 1..*
+  - id: OrderLine-Product
+    kind: association
+    from: OrderLine
+    to: Product
+    navigable: to
+    multiplicity:
+      to: "1"
+  - id: Order-Customer
+    kind: association
+    from: Order
+    to: Customer
+    navigable: to

@@ -6,9 +6,9 @@
 export { alternativeText, count, listed, sentence } from './alternative';
 export {
   type AnnotatedDrawing,
-  annotatedLayout,
-  type DrawnElements,
+  annotateLinked,
   layoutAnnotations,
+  type LinkedDrawing,
 } from './annotations/layout';
 export { annotationSentence, drawAnnotations } from './annotations/svg';
 export { textSize, wrapText } from './text';
