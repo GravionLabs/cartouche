@@ -12,6 +12,7 @@ const fromEditor = [
     question: { title: 'T', message: 'M', answers: [{ id: 'yes', label: 'Yes' }] },
   },
   { v, type: 'copy', id: 'a', text: 't' },
+  { v, type: 'open-linked', id: 'a', path: '../b.uml.yaml' },
 ];
 
 const fromHost = [
@@ -19,8 +20,12 @@ const fromHost = [
   { v, type: 'failed', id: 'a', code: 'changed-on-disk', message: 'm' },
   { v, type: 'answer', id: 'a', answer: 'yes' },
   { v, type: 'answer', id: 'a', answer: null },
+  { v, type: 'failed', id: 'a', code: 'not-found', message: 'm' },
   { v, type: 'copied', id: 'a' },
+  { v, type: 'opened', id: 'a' },
+  { v, type: 'document', id: 'a', text: 't', version: 1, file: 'a.uml.yaml' },
   { v, type: 'changed', text: 't', version: 2 },
+  { v, type: 'changed', text: 't', version: 2, file: 'a.uml.yaml' },
 ];
 
 const nonsense = [undefined, null, 1, 'read', [], {}, { v }, { v, type: 'other', id: 'a' }];
@@ -47,6 +52,9 @@ describe('parseEditorMessage', () => {
     { v, type: 'confirm', id: 'a', question: { title: 'T', message: 'M' } },
     { v, type: 'confirm', id: 'a', question: { title: 'T', message: 'M', answers: [{ id: 'x' }] } },
     { v, type: 'copy', id: 'a' },
+    { v, type: 'open-linked', id: 'a' },
+    { v, type: 'open-linked', id: 'a', path: ['b.uml.yaml'] },
+    { v, type: 'open-linked', path: 'b.uml.yaml' },
   ])('ignores the broken %o', (data) => {
     expect(parseEditorMessage(data)).toBeNull();
   });

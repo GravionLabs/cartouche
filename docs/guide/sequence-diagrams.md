@@ -153,7 +153,7 @@ In the inspector it has a text, the participants it is over (at least one) and a
 
 **Open diagram**, below the file in the inspector, opens the named diagram in a tab, or shows its tab when it is open already. The path starts at the folder of the diagram that holds the reference. Only a diagram inside the opened folder is opened or, when the diagram is in no opened folder, one beside it or in a folder below it. When the file cannot be opened, a message below the entry names the path and says why.
 
-The entry is there only for a relative path in a diagram that is saved as a file, and only where Cartouche can reach the files beside it. The desktop app can. The web app cannot, and the VS Code extension does not offer the entry yet; the path is only text there.
+The entry is there only for a relative path in a diagram that is saved as a file, and only where Cartouche can reach the files beside it. The desktop app and the VS Code extension offer it ([what it opens in VS Code](vscode.md#follow-a-reference)). The web app cannot reach them; the path is only text there.
 
 ## Fragments and notes
 

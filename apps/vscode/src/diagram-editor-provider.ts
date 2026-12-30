@@ -3,6 +3,7 @@
 
 import * as vscode from 'vscode';
 import { EditorSession } from './editor-session';
+import { openLinked } from './open-linked';
 import { randomHex } from './random';
 import { isShown } from './tabs';
 import { VIEW_TYPE, type Views } from './views';
@@ -37,6 +38,7 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
           text: document.getText(),
           version: document.version,
           ...(writable ? {} : { readOnly: true as const }),
+          ...(document.isUntitled ? {} : { file: document.uri.path.split('/').pop()! }),
         }),
         // VS Code refuses the edit if the document changes before it is applied, as the extension
         // host sends the version it knows along. One edit is one undo step.
@@ -64,6 +66,7 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
           return chosen?.id ?? null;
         },
         copy: (text) => vscode.env.clipboard.writeText(text),
+        openLinked: (path) => openLinked(document, path, this.views),
       },
     );
 
