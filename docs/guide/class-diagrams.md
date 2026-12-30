@@ -22,7 +22,7 @@ With the keyboard: the arrow keys change the kind, `Tab` goes to the right side,
 
 ## From Mermaid
 
-**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+**Import…** → **Mermaid** takes a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`; **Open…** and dropping take it too. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
 Classes, their members with the marks of static (`$`) and abstract (`*`) members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility and without `$`), namespaces as packages, with a namespace in another one as a package inside it under its own short name, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
 
@@ -37,7 +37,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 ## From C#
 
-**Open…** in the web app and the desktop app also takes `*.cs` files. All that you pick together become one new, unsaved class diagram, named after the first; the C# files are not changed. A dropped file becomes a diagram of its own. The code is only read, as text, and does not leave your machine; the parser is loaded with the first C# file.
+**Import…** → **C#** in the web app and the desktop app takes `*.cs` files, and so does **Open…**. All that you pick together become one new, unsaved class diagram, named after the first; the C# files are not changed. A dropped file becomes a diagram of its own. The code is only read, as text, and does not leave your machine; the parser is loaded with the first C# file.
 
 [Class diagrams from code](class-diagrams-from-code.md) shows the three ways and what is read. [The command line](command-line.md#import-code) says what is read and how it is drawn. It also takes whole folders and has options, such as public types only. A diagram takes at most 200 types; above that, pick fewer files.
 
@@ -45,7 +45,7 @@ A notice names what is missing from the diagram, with file and line: the first 2
 
 ## From PlantUML
 
-**Open…** and dropping also take a `*.puml` or `*.plantuml` file with a PlantUML class diagram. It becomes a new, unsaved class diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
+**Import…** → **PlantUML** takes a `*.puml` or `*.plantuml` file with a PlantUML class diagram; **Open…** and dropping take it too. It becomes a new, unsaved class diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
 
 The text stands between `@startuml` and `@enduml`, one diagram in a file. These are read:
 
@@ -114,10 +114,12 @@ A click on a note, or on the border or name of a frame, selects it; a press insi
 - **Add note** in the toolbar, in the context menu or with `T` adds a note with a line to the selected element. Without one selected element the note is free: it lies where the menu was opened, or in the middle of the view.
 - **Add frame**, also in the menu of an element or with `Shift+F`, adds a frame around the selected elements and needs at least one.
 - **Add to frame**, with one frame and elements outside it selected, adds these to the frame; it is also in the menu of an element.
+- **Move** a note by dragging it; it then stays at its place in the file. A frame is dragged by its border or name and takes its elements along; one around relations only stays. An element dragged out of a frame remains in it, and the frame grows. Notes, frames and elements that are selected together move together, also with the [keyboard](shortcuts.md#moving-with-the-keyboard).
 - `Delete` or **Delete** removes the selected notes and frames, alone or together with elements; the elements of a deleted frame stay.
+- Copying, cutting and pasting take notes and frames along, see [Copy and paste](#copy-and-paste).
 - When an element is deleted, its note stays without a line, a frame loses the element, and a frame without elements goes.
 
-Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way. The exported Markdown page of every kind lists them in a section **Notes and frames**.
+Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way. In sequence diagrams and mind maps they cannot be moved, as they are placed automatically. The exported Markdown page of every kind lists them in a section **Notes and frames**.
 
 The inspector changes a selected note or frame; `Enter` or a double click on a note goes to its text, on a frame to its name.
 
@@ -173,6 +175,7 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 `Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste the selected classes and packages, within a diagram, between tabs and between windows. `Ctrl+D` duplicates the selection and leaves the clipboard alone. On macOS, Cmd replaces Ctrl.
 
 - A selected package takes its classes and the packages inside it with it. Relations come along when both of their classes are copied.
+- A note comes along with the class, package or relation it leads to, a frame when all of its elements are copied. A selected frame takes its elements with it; a selected note is also copied alone, then without its line. A pasted note that was put somewhere stands as far from its element as the original. Every kind of diagram does the same, except that sequence diagrams and mind maps have no note without its element.
 - The copies keep names, members, notes and colors and get new ids. They are selected, and one undo removes them.
 - They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it and does not grow, as one in or around another does. Where the automatic layout places classes of the diagram, it places the copies too.
 - The clipboard holds a class diagram in YAML with only the selection, which you can also paste into a file. A whole class diagram copied from a file is pasted the same way. Other text is ignored; a Cartouche file that cannot be pasted says why.
@@ -195,7 +198,7 @@ The inspector on the right shows what is selected. In a window of 800 px and mor
 
 ## Arrange
 
-Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](editor.md#grid); these are settings of your browser, not of the diagram.
+Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions, also those of notes, and the [bends](../specs/class-diagram-format.md#relation) of relations; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](editor.md#grid); these are settings of your browser, not of the diagram.
 
 The same **layout** menu brings selected classes into line. With two or more selected, **Align left**, **center**, **right**, **top**, **middle** and **bottom** move them to that edge of the outermost one, or to the middle between the outer edges. With three or more, **Distribute across** and **Distribute down** leave the outer edges where they are and make the gaps between the classes equal. In the menu, the arrow keys move between the entries and `Enter` chooses one.
 
@@ -233,7 +236,7 @@ At the top of the menu you choose how SVG and PNG are drawn, for downloading and
 
 At first it is light, on a background, at twice the size. The choice is remembered on this device, for all diagrams, and **Copy picture** follows it too. The other files are not affected.
 
-With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, the classes and packages inside a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, the classes and packages inside a selected package, the packages around them and the relations between them, where they are in the diagram, and the notes and frames that a [copy](#copy-and-paste) would take. It is named after the file with `-selection` added. The other files always have the whole diagram.
 
 **Copy** at the PNG puts the picture on the clipboard, to paste it into another program; with **Selection only** it is that of the selection. The desktop app and browsers that can write pictures to the clipboard offer it, in diagrams of every kind. In VS Code, which has no such menu, right-click the diagram and choose **Copy picture**. The desktop app also has **Copy Picture** in the Edit menu, which takes the selection when there is one.
 

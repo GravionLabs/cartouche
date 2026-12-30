@@ -10,7 +10,12 @@ import { GridPreference } from '../canvas/grid-preference';
 import type { DocumentStore } from '../documents/document-store';
 import type { Selection } from '../documents/view-state';
 import type { Shortcut } from '../shortcuts/shortcuts';
-import { type clipboardOf, DiagramClipboard } from './diagram-clipboard';
+import {
+  type clipboardOf,
+  cutFrom,
+  DiagramClipboard,
+  type NamedDiagram,
+} from './diagram-clipboard';
 import { announcer, onDiagramKeys } from './diagram-keys';
 import { moveSelection } from './move-selection';
 import {
@@ -102,7 +107,11 @@ export function nestedBoxes<E extends NestedElement, C extends object>(
 type Added<D> = { diagram: D; id?: string };
 
 /** What a kind gives its canvas. */
-export interface NestedCanvasOptions<D, E extends NestedElement, C extends object> {
+export interface NestedCanvasOptions<
+  D extends NamedDiagram,
+  E extends NestedElement,
+  C extends object,
+> {
   readonly store: DocumentStore<D>;
   readonly selection: Selection;
   canvas(): Canvas;
@@ -143,7 +152,7 @@ export interface NestedCanvasOptions<D, E extends NestedElement, C extends objec
  * Made in a field of the canvas component, which gives it the element and the time to listen for
  * keys before the canvas inside does.
  */
-export class NestedCanvas<D, E extends NestedElement, C extends object> {
+export class NestedCanvas<D extends NamedDiagram, E extends NestedElement, C extends object> {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly grid = inject(GridPreference);
 
@@ -204,7 +213,10 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
       locked: () => store.locked(),
       busy: () => of.canvas().connecting(),
       copy: () => of.clipboard.copyText(store.model(), selection.ids()),
-      cut: ({ ids }) => this.remove(ids),
+      cut: (copied) => {
+        cutFrom(store, copied, (diagram) => of.remove(diagram, copied.ids));
+        selection.clear();
+      },
       paste: (text) => of.clipboard.pasteText(store, text, of.canvas().viewMiddle()),
       duplicate: () => {
         this.renaming.forgetAdded();

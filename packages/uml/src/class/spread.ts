@@ -12,8 +12,9 @@ const sizeBetween = (from: Point, to: Point) => ({ width: to.x - from.x, height:
  * `diagram` with nothing covered by what has grown: `before` gives the cards, by id, as they were
  * when their places were good; a card without one has not grown. Where a grown card or its package
  * would cover something that was clear of it, everything below it (or to its right) moves on by what
- * it has grown, so that the arrangement stays as it is. Without such a place `diagram` is returned;
- * otherwise every class and package has a position, and `moved` names the copy of each.
+ * it has grown, so that the arrangement stays as it is, the bends of relations included. Without such
+ * a place `diagram` is returned; otherwise every class and package has a position, and `moved` names
+ * the copy of each, also that of each relation with bends.
  */
 export function spread(
   diagram: ClassDiagram,
@@ -70,6 +71,9 @@ export function spread(
       }),
       classes: diagram.classes.map((c) =>
         copy(c, { ...c, position: place(layout.elements.get(c.id)!) }),
+      ),
+      relations: diagram.relations.map((r) =>
+        r.bends ? copy(r, { ...r, bends: r.bends.map(place) }) : r,
       ),
     },
     moved,

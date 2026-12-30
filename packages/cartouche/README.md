@@ -128,8 +128,7 @@ Elements are matched by id; the attributes and methods of a class and the attrib
 their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
 fragments of a sequence diagram, of the lanes of an activity diagram and of the topics of a mind map among their siblings
 counts; no other order does. A topic that moved to another parent is one change, whatever is below it. A mind map has no
-positions. The notes and frames in `annotations` are compared in state, component, use case, deployment, C4 and data flow
-diagrams and flowcharts only. Changed positions, and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
+positions. The notes and frames in `annotations` are compared in every kind. Changed positions, and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
 
 With `--to` it draws the new diagram with what was removed put back, and marks what was added (green, plus), removed
 (red, minus, dashed) and changed (amber, wave); the rest is muted and a legend names the signs. Without a difference

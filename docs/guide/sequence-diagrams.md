@@ -15,7 +15,7 @@ Choose **New…**, then **Empty** sequence diagram or one of the samples.
 
 ## From Mermaid
 
-**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `sequenceDiagram`. It becomes a new, unsaved sequence diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+**Import…** → **Mermaid** takes a `*.mmd` or `*.mermaid` file with a Mermaid `sequenceDiagram`; **Open…** and dropping take it too. It becomes a new, unsaved sequence diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
 Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one or more participants, a `box` around participants with its name and color, and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
 
@@ -31,7 +31,7 @@ Participants and actors with their aliases and kinds, all message arrows, `creat
 
 ## From PlantUML
 
-**Open…** and dropping also take a `*.puml` or `*.plantuml` file with a PlantUML sequence diagram. It becomes a new, unsaved sequence diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
+**Import…** → **PlantUML** takes a `*.puml` or `*.plantuml` file with a PlantUML sequence diagram; **Open…** and dropping take it too. It becomes a new, unsaved sequence diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
 
 The text stands between `@startuml` and `@enduml`, one diagram in a file. These are read:
 
@@ -168,7 +168,7 @@ To add a note, select one participant or message, type the text and press **Add 
 
 ## Copy and paste
 
-`Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` (on macOS with Cmd) copy, cut, paste and duplicate the selected messages and fragments, within a diagram and into another one. Notes on a copied message come along. They are pasted behind the selected message or fragment, else at the end, and `Ctrl+D` puts the copies behind the originals. What was added is selected, and one undo takes it away.
+`Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` (on macOS with Cmd) copy, cut, paste and duplicate the selected messages and fragments, within a diagram and into another one. Notes on a copied message come along, as do the [notes and frames](class-diagrams.md#copy-and-paste) of the list `annotations` that go with what is copied; those of a participant that the other diagram has already are not added again. They are pasted behind the selected message or fragment, else at the end, and `Ctrl+D` puts the copies behind the originals. What was added is selected, and one undo takes it away.
 
 In another diagram a participant of a copied message is the one with the same id, else with the same name; a missing one is added at the right. Copied alone, a participant is pasted as a copy without messages. A cut fragment goes with all it holds, and a cut participant with its messages; `Delete` on a fragment only takes its frame away. The clipboard holds a sequence diagram in YAML. During a walkthrough nothing is cut or pasted.
 
@@ -180,7 +180,7 @@ In another diagram a participant of a copied message is the one with the same id
 
 **PlantUML** text is a `.puml` file. What it cannot show, such as the description of the diagram or the file of a reference, is written as a comment (`'`). See [the format](../specs/sequence-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-**Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages, the participants that take part and the groups around these; a selected participant is drawn too.
+**Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages, the participants that take part and the groups around these; a selected participant is drawn too. The [notes and frames](class-diagrams.md#notes-and-frames) that a copy would take come with them.
 
 ## Write it by hand
 

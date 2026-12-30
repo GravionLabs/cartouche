@@ -8,7 +8,7 @@ Choose **New…**, then **Empty** entity-relationship diagram or one of the samp
 
 ## From Mermaid
 
-**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `erDiagram`. It becomes a new, unsaved entity-relationship diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+**Import…** → **Mermaid** takes a `*.mmd` or `*.mermaid` file with a Mermaid `erDiagram`; **Open…** and dropping take it too. It becomes a new, unsaved entity-relationship diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
 Entities with their aliases, attributes with their types (also generic ones such as `List~int~`), the keys `PK`, `FK` and `UK` and a `?` for an optional one, relationships with their cardinalities, in signs or in words, their labels and whether they are identifying, the direction, the title and `accDescr` are read. A notice says what was left out or read differently:
 
@@ -23,7 +23,7 @@ A direction within a subgraph and comments (`%%`) are not kept, and no notice na
 
 ## From SQL
 
-**Open…** and dropping also take a `*.sql` file of PostgreSQL, SQLite, MySQL or MariaDB. Its `CREATE TABLE` statements and the later changes of these tables, as a dump of `pg_dump --schema-only`, a plain dump with data or a dump of `mysqldump` has them, become a new, unsaved entity-relationship diagram; the SQL file is not changed. [The command line](command-line.md#sql) converts such files.
+**Import…** → **SQL** takes a `*.sql` file of PostgreSQL, SQLite, MySQL or MariaDB; **Open…** and dropping take it too. Its `CREATE TABLE` statements and the later changes of these tables, as a dump of `pg_dump --schema-only`, a plain dump with data or a dump of `mysqldump` has them, become a new, unsaved entity-relationship diagram; the SQL file is not changed. [The command line](command-line.md#sql) converts such files.
 
 Read are:
 
@@ -64,7 +64,7 @@ SQL Server and Oracle are not supported. Strings, dollar quotes and comments are
 
 ## From DBML
 
-**Open…** and dropping also take a `*.dbml` file of [DBML](https://dbml.dbdiagram.io/docs), the language of dbdiagram.io. Its tables and references become a new, unsaved entity-relationship diagram; the DBML file is not changed. [The command line](command-line.md#dbml) converts such files.
+**Import…** → **DBML** takes a `*.dbml` file of [DBML](https://dbml.dbdiagram.io/docs), the language of dbdiagram.io; **Open…** and dropping take it too. Its tables and references become a new, unsaved entity-relationship diagram; the DBML file is not changed. [The command line](command-line.md#dbml) converts such files.
 
 Read are:
 
@@ -173,7 +173,7 @@ Entities without a position are placed by the automatic layout; the **layout** m
 
 **PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as the description of the diagram or of an entity, as a comment (`'`). See [the format](../specs/er-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-With entities selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected entities and the relationships between them. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+With entities selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected entities and the relationships between them. The notes and frames that a [copy](class-diagrams.md#copy-and-paste) would take are drawn too. Everything is where it is in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/er-export-dark.png">

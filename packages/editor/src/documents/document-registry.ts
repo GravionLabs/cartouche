@@ -15,7 +15,7 @@ import {
 import { annotationTexts } from '../canvas/canvas-annotations';
 import { CanvasControls } from '../canvas/canvas-controls';
 import type { FileRef } from '../host/host';
-import { withAnnotationCommands } from './annotation-commands';
+import { withAnnotationCommands, withNoteLayout } from './annotation-commands';
 import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
 import type {
   CommandContribution,
@@ -213,9 +213,10 @@ export class DocumentRegistry {
     const commands = runInInjectionContext(injector, () =>
       withAnnotationCommands(module.commands?.() ?? []),
     );
-    const layout = runInInjectionContext(injector, () => module.layout?.());
+    const ownLayout = runInInjectionContext(injector, () => module.layout?.());
     const details = runInInjectionContext(injector, () => module.details?.());
     const store = injector.get(DocumentStore);
+    const layout = withNoteLayout(store, ownLayout);
     const own = runInInjectionContext(injector, () => module.searchable?.());
     const { annotations } = store.kind;
     // The notes and frames after the elements, so that no kind has to give them.

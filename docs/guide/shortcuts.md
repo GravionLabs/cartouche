@@ -31,7 +31,7 @@ A field you type in keeps its own keys: only Open, Save, Save as, Print and the 
 
 ## Moving with the keyboard
 
-In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment, use case, C4 and data flow diagrams and in flowcharts they move all selected elements, with what lies inside them. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment, use case, C4 and data flow diagrams and in flowcharts they move all selected elements, with what lies inside them. Both ways also move selected [notes and frames](class-diagrams.md#notes-and-frames), a frame with its elements, and in class diagrams `Alt` then moves all that is selected; in sequence diagrams and mind maps notes and frames stay. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## View mode
 

@@ -2,24 +2,24 @@
 import {
   copyFlowchartNodes,
   type Flowchart,
+  flowchartViewKind,
   layoutFlowchart,
-  parseFlowchart,
   pasteFlowchartNodes,
-  serializeFlowchart,
 } from '@gravionlabs/cartouche-flowchart';
-import { clipboardOf, countText } from '../diagram-clipboard';
+import { clipboardOf } from '../diagram-clipboard';
 
 const rects = (flowchart: Flowchart) => layoutFlowchart(flowchart).elements;
 
 export const FLOWCHART_CLIPBOARD = clipboardOf<Flowchart>({
+  kind: flowchartViewKind,
   copy: (flowchart, ids) => copyFlowchartNodes(flowchart, ids, rects),
   add: (flowchart, copy, middle) => pasteFlowchartNodes(flowchart, copy, rects, middle),
   idsOf: (copy) => copy.nodes.map((node) => node.id),
-  whatOf: ({ nodes }) => {
+  counted: ({ nodes }) => {
     const groups = nodes.filter((n) => n.type === 'group').length;
-    return countText([groups, 'group', 'groups'], [nodes.length - groups, 'node', 'nodes']);
+    return [
+      [groups, 'group', 'groups'],
+      [nodes.length - groups, 'node', 'nodes'],
+    ];
   },
-  serialize: serializeFlowchart,
-  parse: parseFlowchart,
-  layout: rects,
 });

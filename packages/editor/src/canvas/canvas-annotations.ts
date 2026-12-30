@@ -7,7 +7,7 @@ import type {
   Rect,
 } from '@gravionlabs/cartouche-format';
 import { accentOf } from './accent';
-import type { CanvasPoint } from './canvas-model';
+import type { CanvasGroup, CanvasMove, CanvasNode, CanvasPoint } from './canvas-model';
 
 interface AnnotationBox {
   readonly id: string;
@@ -23,6 +23,8 @@ interface AnnotationBox {
 export interface CanvasFrame extends AnnotationBox {
   /** Its name with the room for it, from the top left corner of the frame. */
   readonly name?: { readonly text: string } & Rect;
+  /** The ids of its elements, each once. */
+  readonly around: readonly string[];
 }
 
 /** A small card with a text. */
@@ -68,7 +70,8 @@ export function annotationBoxes(
     if (annotation.type === 'frame') {
       const { name, around } = annotation;
       const place = layout.frames.get(id);
-      const held = [...new Set(around)].flatMap(nameOf);
+      const elements = [...new Set(around)];
+      const held = elements.flatMap(nameOf);
       if (!place || held.length === 0) continue;
       const { box, name: room } = place;
       frames.push({
@@ -77,6 +80,7 @@ export function annotationBoxes(
         ...placed(box),
         accent,
         ...(name && room && { name: { text: name, ...within(room, box) } }),
+        around: elements,
       });
       continue;
     }
@@ -134,6 +138,80 @@ export function annotationTexts<T>(
     const { id, name, around } = annotation;
     return name && around.some((element) => known.has(element)) ? [{ id, texts: [name] }] : [];
   });
+}
+
+/**
+ * By the id of each frame, those of its elements that a drag of it takes along: nodes and groups that
+ * can be dragged themselves, so no lines and no lanes. A frame without any stays where it is.
+ */
+export function framedElements(
+  { frames }: CanvasAnnotations,
+  elements: readonly (CanvasNode | CanvasGroup)[],
+): ReadonlyMap<string, readonly string[]> {
+  const free = new Set(
+    elements.flatMap((element) =>
+      element.draggable === false || ('inert' in element && element.inert) ? [] : [element.id],
+    ),
+  );
+  return new Map(frames.map(({ id, around }) => [id, around.filter((name) => free.has(name))]));
+}
+
+/**
+ * The moves of one gesture without those of the frames in it, whose elements move by the same
+ * distance instead. An element that is moved itself, or by another frame, moves once. `framed` is
+ * that of {@link framedElements}, and `positions` where everything was drawn before.
+ */
+export function movesOf(
+  moves: readonly CanvasMove[],
+  framed: ReadonlyMap<string, readonly string[]>,
+  positions: ReadonlyMap<string, CanvasPoint>,
+): readonly CanvasMove[] {
+  const all = new Map(moves.flatMap((move) => (framed.has(move.id) ? [] : [[move.id, move]])));
+  for (const { id, position } of moves) {
+    const from = positions.get(id);
+    for (const element of framed.get(id) ?? []) {
+      const at = positions.get(element);
+      if (!from || !at || all.has(element)) continue;
+      const to = { x: at.x + position.x - from.x, y: at.y + position.y - from.y };
+      all.set(element, { id: element, position: to });
+    }
+  }
+  return [...all.values()];
+}
+
+/**
+ * What f-flow has to take for the parent of a node or group while `moving` is dragged, where that is
+ * not its own one; `null` for none. f-flow keeps a drag inside the box of the parent, so what is
+ * dragged by itself has none, except what lies, however deep, in a group that is dragged along. It
+ * moves the children of a group with it, so the elements of a dragged frame become its children.
+ */
+export function dragParents(
+  moving: ReadonlySet<string>,
+  nodes: readonly CanvasNode[],
+  groups: readonly CanvasGroup[],
+  framed: ReadonlyMap<string, readonly string[]>,
+): ReadonlyMap<string, string | null> {
+  const held = new Map<string, string>();
+  for (const [frame, elements] of framed) {
+    if (!moving.has(frame)) continue;
+    for (const id of elements) if (!moving.has(id) && !held.has(id)) held.set(id, frame);
+  }
+  const parents = new Map([...groups, ...nodes].map((e) => [e.id, e.parentId]));
+  const isDragged = (id: string) => moving.has(id) || held.has(id);
+  const carried = (element: string) => {
+    for (let at = parents.get(element); at !== undefined; at = parents.get(at)) {
+      if (isDragged(at)) return true;
+    }
+    return false;
+  };
+  const changed = new Map<string, string | null>();
+  for (const { id, parentId } of [...nodes, ...groups.filter((group) => isDragged(group.id))]) {
+    if (carried(id)) continue;
+    const frame = held.get(id);
+    if (frame !== undefined) changed.set(id, frame);
+    else if (parentId !== undefined) changed.set(id, null);
+  }
+  return changed;
 }
 
 const placed = ({ x, y, width, height }: Rect) => ({

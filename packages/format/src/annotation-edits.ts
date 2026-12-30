@@ -1,10 +1,11 @@
 // Edits of notes and frames (ADR 0975) for a program that knows no kind: a model in, a model out.
-// Only types of the other files: the editor has this in its first bundle, without YAML and the layout.
+// Of the other files only types and `point`: the editor has this in its first bundle, without YAML and
+// the layout.
 
 import type { Annotated, Annotation, AnnotationSupport, NoteAnnotation } from './annotations';
 import type { NodeColor } from './color';
 import type { DiagramKind } from './kind';
-import type { Point } from './point';
+import { type Point, roundPoint } from './point';
 
 /** The model after adding, with the id of what was added; without an id nothing was, and it is the same. */
 export interface AnnotationAdded<T> {
@@ -58,24 +59,57 @@ export function addFrame<T>(
   return added(support, model, { id: newId(support, model, 'frame'), type: 'frame', around });
 }
 
-/** Moves a note to a place; the same model for an id that is no note, or where notes have no place. */
-export function placeNote<T>(
+/** Where a note goes. */
+export interface NoteMove {
+  readonly id: string;
+  readonly position: Point;
+}
+
+/**
+ * Moves notes to places, in whole pixels. Moves of anything else are ignored; the same model when no
+ * note gets another position, or where notes have no place.
+ */
+export function moveNotes<T>(
   support: AnnotationSupport<T>,
   model: T,
-  id: string,
-  { x, y }: Point,
+  moves: readonly NoteMove[],
+): T {
+  if (support.linkedNotesOnly) return model;
+  const places = new Map(moves.map(({ id, position }) => [id, roundPoint(position)]));
+  return withNotes(support, model, (note) => {
+    const to = places.get(note.id);
+    if (!to || (to.x === note.position?.x && to.y === note.position.y)) return note;
+    return { ...note, position: to };
+  });
+}
+
+/** Whether a note has a position. */
+export function hasPlacedNotes<T>(support: AnnotationSupport<T>, model: T): boolean {
+  return support
+    .list(model)
+    .some((annotation) => annotation.type === 'note' && annotation.position);
+}
+
+/** Removes the positions of all notes, so that the layout places them; the same model without any. */
+export function clearNotePositions<T>(support: AnnotationSupport<T>, model: T): T {
+  return withNotes(support, model, (note) => {
+    if (!note.position) return note;
+    const { position: _, ...rest } = note;
+    return rest;
+  });
+}
+
+/** The same model when `change` returns every note as it was. */
+function withNotes<T>(
+  support: AnnotationSupport<T>,
+  model: T,
+  change: (note: NoteAnnotation) => NoteAnnotation,
 ): T {
   const all = support.list(model);
-  const isNote = all.some((annotation) => annotation.id === id && annotation.type === 'note');
-  if (!isNote || support.linkedNotesOnly) return model;
-  return support.replace(
-    model,
-    all.map((annotation) =>
-      annotation.id === id && annotation.type === 'note'
-        ? { ...annotation, position: { x, y } }
-        : annotation,
-    ),
+  const next = all.map((annotation) =>
+    annotation.type === 'note' ? change(annotation) : annotation,
   );
+  return next.some((annotation, i) => annotation !== all[i]) ? support.replace(model, next) : model;
 }
 
 /** Removes the notes and frames among `ids`; the elements of a frame stay. */
@@ -206,7 +240,7 @@ function added<T>(
 }
 
 /** An id that no element, note or frame has, and none of the notes and frames names. */
-function newId<T>(support: AnnotationSupport<T>, model: T, prefix: string): string {
+export function newId<T>(support: AnnotationSupport<T>, model: T, prefix: string): string {
   const taken = new Set([
     ...support.targets(model),
     ...annotationIds({ annotations: support.list(model) }),

@@ -8,7 +8,7 @@ Choose **New…**, then **Empty** deployment diagram or one of the samples: a we
 
 ### From a Compose file
 
-**Open…** and dropping in the web app and the desktop app take a Compose file, when its name ends in `compose.yaml` or `compose.yml`, as that of `docker-compose.yml` does. It becomes a new, unsaved deployment diagram; the Compose file is not changed. A file with such a name that has the field `kind` at its top is a diagram of Cartouche and opens as that diagram, with its file. The [VS Code extension](vscode.md#import-files-of-other-tools) imports a Compose file with **Import as Diagram** in the Explorer or **Cartouche: Import Docker Compose…**.
+**Import…** → **Docker Compose** in the web app and the desktop app takes a Compose file, and so do **Open…** and dropping, when its name ends in `compose.yaml` or `compose.yml`, as that of `docker-compose.yml` does. It becomes a new, unsaved deployment diagram; the Compose file is not changed. A file with such a name that has the field `kind` at its top is a diagram of Cartouche and opens as that diagram, with its file. The [VS Code extension](vscode.md#import-files-of-other-tools) imports a Compose file with **Import as Diagram** in the Explorer or **Cartouche: Import Docker Compose…**.
 
 [The command line](command-line.md#docker-compose) makes the same diagram:
 
@@ -87,7 +87,7 @@ cartouche export shop.uml.yaml --to mermaid --out shop.mmd
 cartouche export shop.uml.yaml --to plantuml --out shop.puml
 ```
 
-With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected elements and those inside them, the nodes around them and the relations between the selected ones. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected elements and those inside them, the nodes around them and the relations between the selected ones. The notes and frames that a [copy](class-diagrams.md#copy-and-paste) would take are drawn too. Everything is where it is in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
 
 ### What Mermaid cannot show
 

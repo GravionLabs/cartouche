@@ -23,6 +23,7 @@ import {
 } from '@angular/core';
 import {
   EFMarkerType,
+  FA11yAnnouncer,
   F_CONNECTION_BUILDERS,
   FCanvasComponent,
   FChannelHub,
@@ -48,6 +49,7 @@ import { DocumentFindings } from '../documents/findings';
 import { DocumentView, SHOWN_ELEMENTS, Selection, Viewport } from '../documents/view-state';
 import { isTextEntry } from '../shortcuts/shortcuts';
 import { AnnotationInput } from './annotation-input';
+import { AnnotationMoves } from './annotation-moves';
 import type { ArrowKey } from './annotation-steps';
 import { CANVAS_A11Y, KeyboardGrab } from './canvas-a11y';
 import { annotationsOf, NO_ANNOTATIONS } from './canvas-annotations';
@@ -81,7 +83,6 @@ import { CanvasView, drawnSize, whenDrawn } from './canvas-view';
 import { DOUBLE_CLICK_TIME, Gesture, SelectingClick, SettledClick, WindowPoint } from './gesture';
 import { GridPreference } from './grid-preference';
 import { LineInsertButton } from './line-insert-button';
-import { snapped } from './snapped';
 import { holdOffSystemMenu } from './system-menu';
 import { ViewMode } from './view-mode';
 
@@ -109,13 +110,14 @@ import { ViewMode } from './view-mode';
  * A double click on a text of a line is reported, and `editedText` puts the field of the `cxLineField`
  * template in the place of one.
  *
- * Notes and frames stand where `annotations` says, with the texts of the document. They are selected
- * and stay where they are; a press inside a frame goes to what is below.
+ * Notes and frames stand where `annotations` says, with the texts of the document; a press inside a
+ * frame goes to what is below. They are selected and moved as nodes are, unless the kind places all
+ * notes itself. A frame that is moved takes its elements along, which are reported as moved instead.
  *
  * With `menu`, a right click, Shift+F10 or the menu key opens the context menu, on an element,
  * which gets selected unless it is, or on the empty canvas. Text fields keep that of the system.
  *
- * But for deleting notes and frames, the canvas changes nothing itself; it says what was moved and
+ * It deletes notes and frames and moves notes itself. Of all else it only says what was moved and
  * what is to be removed. The same with lines: on a `connectable` canvas, one drawn from the dot of a
  * node to another node (or with the key `c`), or an end of a selected one dragged elsewhere, is only
  * reported. Only there do Ctrl or Cmd with an arrow follow a line; an arrow with Alt is never a step
@@ -166,7 +168,10 @@ export class Canvas implements OnDestroy {
 
   /** The "+" of the line was pressed. */
   readonly insertRequested = output<CanvasLineInsert>();
-  /** Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. */
+  /**
+   * Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. The canvas
+   * moves notes itself, in the same undo step.
+   */
   readonly moved = output<readonly CanvasMove[]>();
   /** Nodes or groups are being dragged with the pointer; `undefined` once that is over. */
   readonly draggedOver = output<CanvasDrag | undefined>();
@@ -216,6 +221,8 @@ export class Canvas implements OnDestroy {
 
   /** The notes and frames as they are drawn, with their texts from the document. */
   protected readonly annotated = computed(() => {
+    // Anew, as the positions, after a drag given up.
+    this.restores();
     const [layout, store] = [this.annotations(), this.store];
     const support = store?.kind.annotations;
     if (!layout || !support) return NO_ANNOTATIONS;
@@ -261,6 +268,8 @@ export class Canvas implements OnDestroy {
     read: FCreateConnectionSession,
   });
   private readonly mediator = viewChild.required(FFlowComponent, { read: FMediator });
+  /** Tells a screen reader what f-flow does not tell itself. */
+  private readonly announcer = viewChild.required(FFlowComponent, { read: FA11yAnnouncer });
 
   private readonly view = inject(DocumentView, { optional: true });
   private readonly selection = inject(Selection, { optional: true });
@@ -287,10 +296,23 @@ export class Canvas implements OnDestroy {
     busy: () => this.grab.active || this.connecting(),
     doubleClicked: () => this.doubleClicked(),
   });
+  protected readonly annotationMoves = new AnnotationMoves({
+    store: this.store,
+    selection: this.selection,
+    annotations: () => this.annotated(),
+    nodes: () => this.nodes(),
+    groups: () => this.groups(),
+    boxes: () => this.boxes(),
+    places: () => this.places(),
+    heldStill: () => this.viewMode.readOnly() || this.grab.active,
+    gap: () => this.grid.gap(),
+    report: (moves) => this.moved.emit(moves),
+    putBack: () => this.putBack(),
+    reveal: (rect) => this.reveal(rect, false),
+    announce: (text) => this.announcer().announce(text),
+  });
   /** Ends what {@link holdOffSystemMenu} has begun for the last menu key. */
   private releaseSystemMenu: (() => void) | undefined;
-  /** What f-flow does not know to be in its group while a pointer is down on a node or group. */
-  protected readonly detached = signal<ReadonlySet<string>>(new Set());
   /** Set while a pointer is down on a group, whose focus is then not a choice by keyboard. */
   protected pointerOnGroup = false;
   /** Puts the center of a pressed handle back, see {@link onPointerDown}. */
@@ -397,6 +419,8 @@ export class Canvas implements OnDestroy {
     const elements = this.gesture.draggedElements;
     if (!elements || elements.givenUp) return;
     this.draggedTo = this.toCanvas(event.clientX, event.clientY);
+    // Only an element is dropped into another one, not a note or frame.
+    if (this.annotationMoves.isAnnotation(elements.pressed)) return;
     this.draggedOver.emit({ ids: elements.ids, at: this.draggedTo });
   }
 
@@ -797,32 +821,15 @@ export class Canvas implements OnDestroy {
   }
 
   /**
-   * f-flow keeps the drag of a node or group inside the box of its group, so a press takes out of
-   * their groups all nodes and the groups that are dragged, except what lies, however deep, in a
-   * group that is dragged along. A drag of a group finds the rest in it, so that moves with it.
+   * A press gives the nodes and groups the parents that a drag needs, see {@link AnnotationMoves.press}.
    *
    * f-flow reads the parent at `mousedown`, which follows at once: the change is drawn here.
    */
   protected onElementPointerDown(id: string, event: PointerEvent): void {
-    if (event.button === 2) return;
+    if (event.button === 2 || this.annotationMoves.isFixed(id)) return;
     const along = this.selected.includes(id) || event.ctrlKey || event.metaKey || event.shiftKey;
     const moving = new Set(along ? [...this.selected, id] : [id]);
-    this.gesture.grab(id, [...moving]);
-    const parents = new Map([...this.groups(), ...this.nodes()].map((e) => [e.id, e.parentId]));
-    const carried = (element: string) => {
-      for (let at = parents.get(element); at !== undefined; at = parents.get(at)) {
-        if (moving.has(at)) return true;
-      }
-      return false;
-    };
-    const dragged = this.groups().filter((group) => moving.has(group.id));
-    this.detached.set(
-      new Set(
-        [...this.nodes(), ...dragged]
-          .filter(({ id, parentId }) => parentId !== undefined && !carried(id))
-          .map((element) => element.id),
-      ),
-    );
+    this.gesture.grab(id, this.annotationMoves.press(moving));
     this.changes.detectChanges();
   }
 
@@ -867,30 +874,23 @@ export class Canvas implements OnDestroy {
       this.awaitSecond(release.click);
       this.uncoverClicked(release.settled);
     }
-    if (this.detached().size > 0) this.detached.set(new Set());
+    this.annotationMoves.release();
   }
 
   protected onMove(event: FMoveNodesEvent): void {
     const grabbed = this.gesture.draggedElements;
     // A read-only document puts back what was dragged.
-    if (grabbed?.givenUp || this.viewMode.readOnly()) {
-      this.restores.update((n) => n + 1);
-      return;
+    if (grabbed?.givenUp || this.viewMode.readOnly()) this.putBack();
+    else if (!grabbed) this.annotationMoves.byKey(event.nodes);
+    else {
+      const snaps = this.grid.snap() && !this.unsnapped() && !grabbed.alt;
+      this.annotationMoves.drop(event.nodes, grabbed.pressed, this.draggedTo, snaps);
     }
-    if (!grabbed) {
-      this.moved.emit(event.nodes);
-      return;
-    }
-    const snaps = this.grid.snap() && !this.unsnapped() && !grabbed.alt;
-    const nodes = snaps
-      ? snapped(event.nodes, grabbed.pressed, [...this.nodes(), ...this.groups()], this.grid.gap())
-      : event.nodes;
-    // f-flow has placed what was dragged; snapping may leave all of it where it was.
-    if (!nodes) {
-      this.restores.update((n) => n + 1);
-      return;
-    }
-    this.moved.emit(nodes.map((n) => ({ ...n, at: this.draggedTo })));
+  }
+
+  /** See {@link AnnotationMoves.step}. */
+  moveAnnotated(key: ArrowKey): boolean {
+    return this.annotationMoves.step(key);
   }
 
   /** The arrows of f-flow pass groups by, so each is a tab stop, and reaching one selects it. */

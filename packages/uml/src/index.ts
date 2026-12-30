@@ -47,6 +47,10 @@ export { formatAttribute, formatMethod, parseMemberLine, type MemberLine } from 
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
 export {
+  addBend,
+  moveBend,
+  moveBendsAlong,
+  removeBend,
   addAttribute,
   addValue,
   addClass,
@@ -106,6 +110,7 @@ export {
   pasteSequenceElements,
   selectedSequenceItems,
 } from './sequence/clipboard';
+export { framedSequenceIds } from './sequence/part';
 export { sequenceElements, type SequenceElement } from './sequence/elements';
 export {
   FRAGMENT_KINDS,

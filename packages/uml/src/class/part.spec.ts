@@ -71,7 +71,7 @@ describe('the part of a class diagram', () => {
     expect(part.relations).toEqual([]);
   });
 
-  it('takes the notes that lead into it where they are drawn, and what a frame has in it', () => {
+  it('takes the notes that lead into it where they are drawn, and the frames around it', () => {
     const annotated: ClassDiagram = {
       ...diagram,
       annotations: [
@@ -79,15 +79,22 @@ describe('the part of a class diagram', () => {
         { id: 'out', type: 'note', text: 'Out', to: 'store' },
         { id: 'loose', type: 'note', text: 'Loose' },
         { id: 'both', type: 'frame', around: ['order', 'store'] },
-        { id: 'other', type: 'frame', around: ['store'] },
+        { id: 'one', type: 'frame', around: ['order'] },
       ],
     };
     const { x, y } = layoutClassDiagram(annotated).elements.get('in')!;
 
     expect(classDiagramPart(annotated, ['order'])!.annotations).toEqual([
       { id: 'in', type: 'note', text: 'In', to: 'order', position: { x, y } },
-      { id: 'both', type: 'frame', around: ['order'] },
+      { id: 'one', type: 'frame', around: ['order'] },
     ]);
+    // Selected, it has its elements with it.
+    const framed = classDiagramPart(annotated, ['both', 'loose'])!;
+    expect(ids(framed.classes)).toEqual(
+      ids(classDiagramPart(diagram, ['order', 'store'])!.classes),
+    );
+    expect(ids(framed.annotations!)).toEqual(['in', 'out', 'loose', 'both', 'one']);
+    expect(ids(classDiagramPart(annotated, ['loose'])!.annotations!)).toEqual(['loose']);
     expect(classDiagramPart(annotated, ['clock'])).not.toHaveProperty('annotations');
   });
 

@@ -54,12 +54,16 @@ describe('copying a part of a component diagram', () => {
   });
 
   it('pastes under new ids, inside each other as they were', () => {
-    const { diagram: next, ids } = pasteComponentElements(
-      diagram,
-      copyComponentElements(diagram, ['shop'])!,
-    );
+    const {
+      diagram: next,
+      ids,
+      idOf,
+    } = pasteComponentElements(diagram, copyComponentElements(diagram, ['shop'])!);
 
     expect(ids).toEqual(['shop-2', 'orders-2', 'cart-2', 'orders-api', 'orders-orders-api']);
+    const line = copyComponentElements(diagram, ['shop'])!.relations[0]!;
+    expect(idOf.get('shop')).toBe('shop-2');
+    expect(idOf.get(line.id)).toBe('orders-orders-api');
     expect(element(next, 'orders-2')).toMatchObject({
       parent: 'shop-2',
       stereotype: 'service',

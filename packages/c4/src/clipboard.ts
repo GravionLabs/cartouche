@@ -3,6 +3,7 @@
 import {
   copyNested,
   type NestedPasting,
+  type PastedPart,
   pasteNested,
   type Point,
 } from '@gravionlabs/cartouche-format';
@@ -40,16 +41,16 @@ const pasting = (layout: C4Layout): NestedPasting<C4Diagram, C4Element> => ({
   setParent: setC4Parent,
   addLines: (diagram, copy, idOf) => {
     let next = diagram;
-    const ids: string[] = [];
-    for (const { id: _, from, to, ...fields } of copy.relations) {
+    const lineIds = new Map<string, string>();
+    for (const { id, from, to, ...fields } of copy.relations) {
       const ends = { from: idOf.get(from), to: idOf.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
       const added = addC4Relation(next, { ...fields, from: ends.from, to: ends.to });
       if (added === next) continue;
       next = added;
-      ids.push(next.relations.at(-1)!.id);
+      lineIds.set(id, next.relations.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, lineIds };
   },
 });
 
@@ -62,6 +63,6 @@ export function pasteC4Elements(
   copy: C4Diagram,
   layout: C4Layout,
   middle?: Point,
-): { diagram: C4Diagram; ids: readonly string[] } {
+): PastedPart<C4Diagram> {
   return pasteNested(pasting(layout), diagram, copy, middle);
 }

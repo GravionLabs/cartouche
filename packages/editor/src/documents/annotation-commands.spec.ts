@@ -1,5 +1,5 @@
 // The shared commands for notes and frames on a kind that exists only here: boxes in a row.
-import { inject } from '@angular/core';
+import { inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   type Annotated,
@@ -12,7 +12,7 @@ import {
 import type { Canvas } from '../canvas/canvas';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { ViewMode } from '../canvas/view-mode';
-import { deleteWithAnnotations } from './annotation-commands';
+import { deleteWithAnnotations, moveWithNotes } from './annotation-commands';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
 import { DocumentStore } from './document-store';
 import type { CommandContribution, DiagramEditorModule } from './editor-kind';
@@ -327,6 +327,87 @@ describe('deleting notes and frames', () => {
     deleteWithAnnotations(editing, ['a', 'n'], own);
     expect(asked).toEqual([['a', 'b'], ['a']]);
     expect(store.model().annotations).toBeUndefined();
+  });
+});
+
+describe('moving notes with elements', () => {
+  const moves = [{ id: 'n', position: { x: 30, y: 40 } }];
+  const placed = { ...NOTE, position: { x: 30, y: 40 } };
+
+  it('is one undo step, whether the kind moves something or not', () => {
+    for (const change of [(m: Model) => ({ ...m, boxes: ['b', 'a', 'c'] }), (m: Model) => m]) {
+      const { store, list } = open([NOTE, FRAME]);
+      const before = store.model();
+
+      moveWithNotes(store as unknown as DocumentStore, moves, () => store.apply(change));
+
+      expect(list()).toStrictEqual([placed, FRAME]);
+      expect(store.model().boxes).toEqual(change(before).boxes);
+      store.undo();
+      expect(store.model()).toBe(before);
+      expect(store.canUndo()).toBe(false);
+    }
+  });
+
+  it('changes nothing in a locked document', () => {
+    const { store } = open([NOTE]);
+    const before = store.model();
+    store.lock();
+    moveWithNotes(store as unknown as DocumentStore, moves, () => {});
+    expect(store.model()).toBe(before);
+  });
+});
+
+describe('laying out anew', () => {
+  const placed: Annotation = { ...NOTE, position: { x: 30, y: 40 } } as Annotation;
+
+  /** The kind has something to clear while there is a box `placed`. */
+  function openWithLayout(annotations: readonly Annotation[], boxes: string[]) {
+    const module: DiagramEditorModule<Model> = {
+      kind: kindWith(free),
+      canvas: BoxCanvas,
+      inspector: BoxInspector,
+      providers: [BoxListener],
+      layout: () => {
+        const store = inject<DocumentStore<Model>>(DocumentStore);
+        return {
+          direction: signal('top-bottom' as const),
+          spacing: signal('normal' as const),
+          arranged: signal(false),
+          setDirection: () => {},
+          setSpacing: () => {},
+          layOutAnew: () => store.apply((model) => without(model, ['placed'])),
+        };
+      },
+    };
+    const model = free.replace({ title: 'T', boxes }, annotations);
+    const document = TestBed.inject(DocumentRegistry).openLoaded(module, { model, name: 'T' });
+    return { ...tools(document), layout: document.layout! };
+  }
+
+  it.each([[['a']], [['a', 'placed']]])(
+    'clears the positions of notes too, in one step: %j',
+    (boxes) => {
+      const { store, list, layout } = openWithLayout([placed, FRAME], boxes);
+      const before = store.model();
+      expect(layout.arranged()).toBe(true);
+
+      layout.layOutAnew();
+
+      expect(list()).toStrictEqual([NOTE, FRAME]);
+      expect(store.model().boxes).toEqual(['a']);
+      expect(layout.arranged()).toBe(false);
+      store.undo();
+      expect(store.model()).toBe(before);
+    },
+  );
+
+  it('has nothing to clear without a position', () => {
+    const { store, layout } = openWithLayout([NOTE, FRAME], ['a']);
+    const before = store.model();
+    expect(layout.arranged()).toBe(false);
+    layout.layOutAnew();
+    expect(store.model()).toBe(before);
   });
 });
 

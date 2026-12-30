@@ -1,11 +1,11 @@
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
 import { sequenceDiagramAnnotations } from './annotations';
 import { carrySequenceElements } from './carry';
-import { copySequenceElements } from './clipboard';
 import { renderSequenceDiagramDiffSvg } from './compare';
 import { diffSequenceDiagrams } from './diff';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
+import { sequenceLinkedFiles } from './linked-files';
 import { renderSequenceDiagramMarkdown } from './markdown';
 import { renderSequenceDiagramMermaid } from './mermaid';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
@@ -15,7 +15,7 @@ import { serializeSequenceDiagram, serializeSequenceDiagramJson } from './serial
 import { renderSequenceDiagramSvg } from './svg';
 import { validateSequenceDiagram } from './validate';
 
-/** What sequence diagrams offer of their kind, without the reader of Mermaid. */
+/** What sequence diagrams offer of their kind, without `part` and the readers of other files. */
 export const sequenceDiagramViewKind: DiagramKind<SequenceDiagram, SequenceDiagramLayout> = {
   id: SEQUENCE_DIAGRAM_KIND,
   label: 'sequence diagram',
@@ -54,12 +54,11 @@ export const sequenceDiagramViewKind: DiagramKind<SequenceDiagram, SequenceDiagr
   },
 
   annotations: sequenceDiagramAnnotations,
+  linkedFiles: sequenceLinkedFiles,
 
   carry: carrySequenceElements,
   diff: diffSequenceDiagrams,
   diffSvg: renderSequenceDiagramDiffSvg,
-  // What a copy takes is what takes part.
-  part: copySequenceElements,
 
   svg: renderSequenceDiagramSvg,
   exporters: [

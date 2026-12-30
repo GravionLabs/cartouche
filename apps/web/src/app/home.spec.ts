@@ -4,7 +4,7 @@ import { appConfig } from './app.config';
 import { Home } from './home';
 
 describe('Home', () => {
-  it('starts with the icon, the name, New, Open and a sample of each kind', async () => {
+  it('starts with the icon, the name, New, Open, Import and a sample of each kind', async () => {
     TestBed.configureTestingModule({ providers: appConfig.providers });
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();
@@ -15,7 +15,11 @@ describe('Home', () => {
     // Those of the closed dialog of the shortcuts are not on the page.
     const buttons = [...element.querySelectorAll('button')].filter((b) => !b.closest('dialog'));
     const actions = buttons.filter((button) => !button.matches('[data-sample]'));
-    expect(actions.map((button) => button.textContent?.trim())).toEqual(['New…', 'Open…']);
+    expect(actions.map((button) => button.textContent?.trim())).toEqual([
+      'New…',
+      'Open…',
+      'Import…',
+    ]);
     expect(element.querySelector('h1')?.textContent).toBe('Cartouche');
     // One sample for each registered kind that has samples.
     const kinds = TestBed.inject(EDITOR_KINDS).filter((kind) => kind.samples?.length);

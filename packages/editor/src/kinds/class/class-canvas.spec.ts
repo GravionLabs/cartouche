@@ -136,9 +136,6 @@ describe('class diagram editor', () => {
     const { id, label, filePatterns } = module.kind;
     // What the editor knows before the chunk is loaded says the same as the kind.
     expect(classDiagramEditor).toMatchObject({ id, label, filePatterns });
-    expect(classDiagramEditor.importPatterns).toEqual(
-      module.kind.importers?.flatMap((importer) => importer.filePatterns),
-    );
     expect(id).toBe('class-diagram');
     expect(module.canvas.name).toContain('ClassCanvas');
   });
@@ -351,9 +348,8 @@ describe('class diagram editor', () => {
     expect(button().getAttribute('aria-disabled')).toBe('true');
 
     selection.set(['order', 'clock']);
-    await settle();
-    expect(node('Order').classList).toContain('f-selected');
-    expect(node('Clock').classList).toContain('f-selected');
+    await until(() => expect(node('Order').classList).toContain('f-selected'));
+    await until(() => expect(node('Clock').classList).toContain('f-selected'));
     await press('Delete');
     expect(model(document).classes.map((c) => c.id)).toEqual(['line']);
     expect(selection.ids()).toEqual([]);

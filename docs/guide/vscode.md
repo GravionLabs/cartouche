@@ -48,7 +48,7 @@ When the file is missing or refused, a message below the entry names the path an
 
 ## Problems
 
-The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. A file that cannot be read as a diagram is listed there too. The JSON form of a diagram, `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` and `*.dfd.json`, is listed in the same way while its text is open; it opens as text, not as a diagram.
+The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check) but for the two on [the file of a reference](command-line.md#the-file-of-a-reference), and they are checked while you type. A file that cannot be read as a diagram is listed there too. The JSON form of a diagram, `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` and `*.dfd.json`, is listed in the same way while its text is open; it opens as text, not as a diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-problems-dark.png">

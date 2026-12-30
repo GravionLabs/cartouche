@@ -184,17 +184,13 @@ describe('App', () => {
     log.mockRestore();
   });
 
-  it('offers New, Open, Export and the theme in the header without a document', async () => {
+  it('offers New, Open, Import, Export and the theme in the header without a document', async () => {
     const element = await render();
 
     const buttons = [...element.querySelectorAll<HTMLButtonElement>('hx-app-toolbar button')];
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-      'New…',
-      'Open…',
-      'Export',
-      'System theme',
-    ]);
-    expect(buttons[2]!.disabled).toBe(true);
+    const names = buttons.map((button) => button.textContent?.trim()).join(' ');
+    expect(names).toBe('New… Open… Import… Export System theme');
+    expect(buttons[3]!.disabled).toBe(true);
   });
 
   async function withDocument(editor: DiagramEditorKind) {
@@ -217,7 +213,7 @@ describe('App', () => {
   it('orders the bar of a class diagram, without a walkthrough', async () => {
     const element = await withDocument(classDiagramEditor);
 
-    expect(bar(element)).toEqual(['New…', 'Open…', 'Save', 'Save as…', 'Export', 'System theme']);
+    expect(bar(element).join(' ')).toBe('New… Open… Import… Save Save as… Export System theme');
   });
 
   it('adds Walkthrough to the bar of a sequence diagram', async () => {

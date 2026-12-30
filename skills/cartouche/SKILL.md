@@ -186,8 +186,7 @@ Compares two class, sequence, state, activity, component, use case, deployment, 
 diagrams, mind maps or flowcharts of the same kind. Says which elements were added, removed or changed, one line each;
 use it to tell the user what you changed, or to review a change of a diagram: `git show main:docs/order.uml.yaml |
 cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
-elements, as they are what is matched. Notes and frames in `annotations` are compared in state, component, use case,
-deployment, C4 and data flow diagrams and flowcharts only.
+elements, as they are what is matched. Notes and frames in `annotations` are compared in every kind.
 
 `cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force]` draws both states in one
 picture with added, removed and changed elements marked; use it to show the user a change. Same exit codes.
@@ -320,7 +319,9 @@ the layout.
   `kind`; a note may follow it. Mermaid export writes it as a note. Write `file` relative to the folder of the file
   that holds it, with the ending of a diagram, and inside the same project folder: the entry "Open diagram" of the
   editor opens nothing else. VS Code opens only the YAML form. The entry is missing in the web app, which cannot reach
-  the files beside the diagram. The command does not check that the file exists.
+  the files beside the diagram. `lint` warns when the
+  file does not exist (`file-not-found`) or is no sequence diagram (`file-not-a-sequence-diagram`), but not for a diagram
+  from standard input. The Problems list of the editor does not have these two.
 - A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on`, `text`, and may have `after` (a message). `on` is one participant id, or a list of ids for a

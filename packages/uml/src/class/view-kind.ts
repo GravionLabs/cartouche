@@ -8,14 +8,13 @@ import { renderClassDiagramMermaid } from './mermaid';
 import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
 import { parseClassDiagram } from './parse';
 import { renderClassDiagramPlantUml } from './plantuml';
-import { classDiagramPart } from './part';
 import { serializeClassDiagram, serializeClassDiagramJson } from './serialize';
 import { renderClassDiagramSvg } from './svg';
 import { validateClassDiagram } from './validate';
 
 const LISTS = ['packages', 'classes', 'relations', 'annotations'] as const;
 
-/** What class diagrams offer of their kind, without the readers of other files. */
+/** What class diagrams offer of their kind, without `part` and the readers of other files. */
 export const classDiagramViewKind: DiagramKind<ClassDiagram, ClassDiagramLayout> = {
   id: CLASS_DIAGRAM_KIND,
   label: 'class diagram',
@@ -50,7 +49,6 @@ export const classDiagramViewKind: DiagramKind<ClassDiagram, ClassDiagramLayout>
 
   diff: diffClassDiagrams,
   diffSvg: renderClassDiagramDiffSvg,
-  part: classDiagramPart,
 
   svg: renderClassDiagramSvg,
   exporters: [

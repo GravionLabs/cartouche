@@ -154,7 +154,7 @@ A reference to another interaction (UML's interaction use). It stands wherever a
 | `id` | yes | text |
 | `ref` | yes | text: what it refers to |
 | `over` | yes | list of `id`s of participants, at least one |
-| `file` | no | a path to another diagram, relative to the folder of this file; only an editor opens it, when the user asks for it |
+| `file` | no | a path to another diagram, relative to the folder of this file; an editor opens it when the user asks for it, and `cartouche lint` [checks it](#validation) |
 
 ```yaml
 kind: sequence-diagram
@@ -276,7 +276,7 @@ annotations:
 
 The picture shows a note as a small card with a line to its element, beside it or, without room there, below the diagram. It covers no head, message text, activation, name of a group, label of a fragment, reference or note. A frame is a colored border behind its elements, with its name above them, or below them where something stands above, and it moves along the border where both ends are taken; of a participant it encloses the head, not the lifeline. Notes and frames move no element, and the picture grows for them. A note whose `to` is unknown stands below the diagram without a line; an unknown `id` in `around` is left out, and a frame without a known element is not drawn.
 
-The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` does not list them yet. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
+The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
 
 ## Element ids
 
@@ -320,6 +320,8 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | a group names no participant | warning | `empty-group` | `groups[i]` |
 | an entry of `over` of a reference is no participant | error | `unknown-participant` | path of the reference, `.over[i]` |
 | the `file` of a reference is an absolute path or has a scheme, such as `https:` or a drive letter | warning | `file-not-relative` | path of the reference, `.file` |
+| the `file` of a reference does not exist | warning | `file-not-found` | path of the reference |
+| the `file` of a reference is there but is no sequence diagram | warning | `file-not-a-sequence-diagram` | path of the reference |
 | a message goes to a participant after a `destroy` message to it | error | `destroyed-participant` | path of the message, `.to` |
 | a `create` message goes to a participant that already took part, as sender or receiver | error | `created-participant-exists` | path of the message, `.to` |
 | `after` of a note is no message or reference | error | `unknown-message` | `notes[i].after` |
@@ -328,6 +330,8 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | `to` of a note in `annotations` is no participant, group, message or reference | error | `unknown-note-target` | `annotations[i].to` |
 | an entry of `around` of a frame is no participant, group, message or reference | error | `unknown-frame-element` | `annotations[i].around[j]` |
 | a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
+
+The last two rules on `file` need the files beside the diagram, so only `cartouche lint` has them, not the **Problems** list of the editor. The path is taken from the folder of the diagram, also with `../`. A folder, or a file that cannot be read as a diagram, is no sequence diagram. There is no such finding for a diagram from standard input, for a path that is not relative, and for a file that may not be read or is larger than the 5 MB of a diagram. A finding says nothing of the content of the named file, and the references in that file are not followed.
 
 A participant in `over` of a reference has taken part, so a later `create` message to it is an error.
 

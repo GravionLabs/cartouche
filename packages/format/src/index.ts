@@ -1,9 +1,21 @@
 export {
+  copiedAnnotations,
+  cutAnnotations,
+  framedIds,
+  partAnnotations,
+  pastedAnnotations,
+  type PastedElements,
+  type TakenElements,
+} from './annotation-clipboard';
+export {
   addFrame,
   addNote,
   annotationIds,
   changeAnnotation,
-  placeNote,
+  clearNotePositions,
+  hasPlacedNotes,
+  moveNotes,
+  type NoteMove,
   removeAnnotations,
   withoutDangling,
   type AnnotationAdded,
@@ -15,7 +27,6 @@ export {
   annotationEntries,
   annotationFindings,
   annotationSupport,
-  partAnnotations,
   readAnnotations,
   type Annotated,
   type Annotation,
@@ -35,6 +46,7 @@ export {
   placesFor,
   unionRects,
 } from './arrange';
+export { bendInserted, bendMoved, bendRemoved, bendsAfterMove, shiftedBends } from './bends';
 export { hasYamlComments } from './comments';
 export { NODE_COLORS, isNodeColor, type NodeColor } from './color';
 export {
@@ -70,6 +82,8 @@ export type {
   Imported,
   Importer,
   InputFile,
+  LinkedFile,
+  LinkedFileSupport,
   OutputFile,
   SvgOptions,
 } from './kind';
@@ -83,8 +97,8 @@ export {
 } from './layout';
 export { chooseImporter, importersOf, type KindImporter } from './importers';
 export { locatePath, pathAt } from './locate';
-export { copyNested, pasteNested, type NestedPasting } from './nested-clipboard';
-export { partNested } from './nested-part';
+export { copyNested, pasteNested, type NestedPasting, type PastedPart } from './nested-clipboard';
+export { partLinked } from './nested-part';
 export {
   ancestorsOf,
   nestingOf,

@@ -16,6 +16,7 @@ import { diffDocuments, DiffError, type DiffInput, diffLines, drawDocumentDiff }
 import { baseNameOf, FORMS, TARGETS } from './targets';
 import type { Exported } from './export';
 import { lintDocument, type LocatedFinding } from './lint';
+import { linkedFilesBeside } from './linked-files';
 import { checkJsonName, checkOutput, type CommandIO, exists, UsageError, write } from './output';
 import type { Reduction } from './png';
 import { RenderError } from './render-error';
@@ -61,7 +62,8 @@ read. --name sets the name of the diagram, else it is that of the first folder o
 types are no diagram; --max-types raises the limit. What is not read is named on standard error, one
 line each, "path:line: message". --force is as for export; --out takes no name for JSON.
 Exit codes: 0 written, 1 no type or too many types, 2 wrong use.
-lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
+lint checks diagram files, and whether the file that a reference of a sequence diagram names is there and
+a sequence diagram too; not for standard input. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 --max-warnings <n> also exits 1 when the files have more than n warnings in all; infos do not count. Without it
 warnings do not change the exit code. The option takes a whole number from 0.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
@@ -181,11 +183,16 @@ async function lint(
   // All files are read before the first line of output: a wrong use prints no findings.
   const inputs: { file: string; text: string }[] = [];
   for (const file of filesOf(patterns)) {
-    inputs.push({ file: nameOf(file), text: await readInput(file, io) });
+    inputs.push({ file, text: await readInput(file, io) });
   }
-  const findings: FileFinding[] = inputs.flatMap(({ file, text }) =>
-    lintDocument(text).map((finding) => ({ file, ...finding })),
-  );
+  const findings: FileFinding[] = inputs.flatMap(({ file, text }) => {
+    // Standard input has no folder to look from.
+    const look = file === STDIN ? undefined : linkedFilesBeside(file);
+    return lintDocument(text, undefined, look).map((finding) => ({
+      file: nameOf(file),
+      ...finding,
+    }));
+  });
 
   if (format === 'json') {
     io.stdout.print(JSON.stringify({ findings }, undefined, 2));

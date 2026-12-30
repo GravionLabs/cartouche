@@ -1,0 +1,48 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.arrow {
+  margin-inline-start: -4px;
+}
+
+/* Without a `top` the panel lies below the button, also where it takes the width of the window. */
+.panel {
+  position: absolute;
+  left: 0;
+  z-index: 10;
+  width: max-content;
+  min-width: 11rem;
+  max-width: 90vw;
+  max-height: 70vh;
+  margin-top: var(--h-space-1);
+  overflow: auto;
+  padding: var(--h-space-2);
+  text-align: left;
+  color: var(--h-text-color);
+  background: var(--h-surface-card);
+  border: 1px solid var(--h-content-border-color);
+  border-radius: var(--h-content-border-radius);
+  box-shadow: var(--h-overlay-popover-shadow);
+}
+
+.item {
+  min-height: 24px;
+  white-space: nowrap;
+}
+
+small {
+  color: var(--h-text-muted-color);
+}
+
+/* The button may be anywhere in a narrow window: the panel takes its width. */
+@media (width < 600px) {
+  .panel {
+    position: fixed;
+    left: var(--h-space-2);
+    right: var(--h-space-2);
+    width: auto;
+    max-width: none;
+  }
+}

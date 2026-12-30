@@ -7,7 +7,6 @@ import { renderErDiagramMarkdown } from './markdown';
 import { renderErDiagramMermaid } from './mermaid';
 import { renderErDiagramPlantUml } from './plantuml';
 import { ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
-import { erDiagramPart } from './part';
 import { parseErDiagram } from './parse';
 import { serializeErDiagram, serializeErDiagramJson } from './serialize';
 import { renderErDiagramSvg } from './svg';
@@ -16,8 +15,8 @@ import { validateErDiagram } from './validate';
 const LISTS = ['entities', 'relationships', 'annotations'] as const;
 
 /**
- * The kind without what reads files of other tools, for a program that only shows documents: its
- * bundle then does not carry the readers.
+ * The kind without `part` and what reads files of other tools, for a program that only shows
+ * documents: its bundle then does not carry them.
  */
 export const erDiagramViewKind: DiagramKind<ErDiagram, ErDiagramLayout> = {
   id: ER_DIAGRAM_KIND,
@@ -39,7 +38,6 @@ export const erDiagramViewKind: DiagramKind<ErDiagram, ErDiagramLayout> = {
   annotations: erDiagramAnnotations,
   diff: diffErDiagrams,
   diffSvg: renderErDiagramDiffSvg,
-  part: erDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

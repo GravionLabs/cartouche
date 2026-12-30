@@ -4,6 +4,7 @@ import {
   type Point,
   copyNested,
   type NestedPasting,
+  type PastedPart,
   pasteNested,
 } from '@gravionlabs/cartouche-format';
 import { addTransition, appendState, moveState, removeState, setStateParent } from './edits';
@@ -45,16 +46,16 @@ const PASTING: NestedPasting<StateDiagram, State> = {
   setParent: setStateParent,
   addLines: (diagram, copy, idOf) => {
     let next = diagram;
-    const ids: string[] = [];
-    for (const { id: _, from, to, ...fields } of copy.transitions) {
+    const lineIds = new Map<string, string>();
+    for (const { id, from, to, ...fields } of copy.transitions) {
       const ends = { from: idOf.get(from), to: idOf.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
       const added = addTransition(next, { ...fields, from: ends.from, to: ends.to });
       if (added === next) continue;
       next = added;
-      ids.push(next.transitions.at(-1)!.id);
+      lineIds.set(id, next.transitions.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, lineIds };
   },
 };
 
@@ -68,7 +69,7 @@ export function pasteStateElements(
   diagram: StateDiagram,
   copy: StateDiagram,
   middle?: Point,
-): { diagram: StateDiagram; ids: readonly string[]; added?: StateDiagram } {
+): PastedPart<StateDiagram> & { added: StateDiagram } {
   const pasted = pasteNested(PASTING, diagram, copy, middle);
   // The added states come in the order of the copied ones, before the transitions.
   const originals = new Map(copy.states.map((state, i) => [pasted.ids[i]!, state]));
@@ -90,7 +91,15 @@ export function pasteStateElements(
   const left = new Set([...next.states, ...next.transitions].map(({ id }) => id));
   const ids = pasted.ids.filter((id) => left.has(id));
   // Nothing added is no change.
-  if (ids.length === 0) return { diagram, ids };
+  if (ids.length === 0) {
+    return { diagram, ids, idOf: new Map(), added: { ...copy, states: [], transitions: [] } };
+  }
   const kept = new Set([...originals].flatMap(([id, state]) => (left.has(id) ? [state] : [])));
-  return { diagram: next, ids, added: { ...copy, states: copy.states.filter((s) => kept.has(s)) } };
+  const idOf = new Map([...pasted.idOf].filter(([, id]) => left.has(id)));
+  return {
+    diagram: next,
+    ids,
+    idOf,
+    added: { ...copy, states: copy.states.filter((s) => kept.has(s)) },
+  };
 }
