@@ -1,6 +1,6 @@
 # Format of data flow diagrams, version 1
 
-A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader, writer, findings, edits, [layout and drawing](#drawing) and [comparison](#comparing) are in `packages/dfd/`; no program opens these diagrams yet.
+A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader, writer, findings, edits, [layout and drawing](#drawing), [text exports](#text-exports) and [comparison](#comparing) are in `packages/dfd/`; no program opens these diagrams yet.
 
 ```yaml
 kind: data-flow-diagram
@@ -118,6 +118,46 @@ An external entity, a process and a store show their `name` and `description`, a
 A flow **crosses** each boundary that holds exactly one of its ends, directly or further in. A boundary does not hold itself: a flow from outside that ends at the boundary, and not at something in it, does not cross it. A flow that crosses a boundary has a thick line and a filled arrow, others a thin line and an open one. A legend below the diagram explains the shapes and lines that are drawn.
 
 The picture is a light or a dark SVG with the `name` as its title, and as its text alternative the `description`, how much there is, what lies in each boundary and a sentence for each flow, with the boundaries it crosses.
+
+## Text exports
+
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json) (`<name>.dfd.json`).
+
+### Mermaid
+
+A `flowchart` in the direction of the diagram, `TB` without one. The name is the `accTitle`; the description and sentences on what is shown are the `accDescr`. Elements are named `n0`, `n1`, … and labelled with their names. An external entity is a box, a process a box with round corners, a store a cylinder and a boundary a subgraph. A flow is an arrow labelled with its `text` and, in brackets, its `protocol`; one that crosses a trust boundary is a thick line (`==>`). The description of an element is a `%%` comment.
+
+A flowchart cannot show, or this text leaves out:
+
+- the ids of elements, positions, spacing and colors
+- a `parent` that names no element or one that is no boundary, or that leads in a circle back to the element itself: the element is shown outside, and a `%% parent of … not shown` comment says so
+- a flow whose `from` or `to` names no element, one whose ends lie in one another and one from a boundary with elements to itself: each is a `%% not shown` comment
+
+### PlantUML
+
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title, in the style of a deployment diagram. Elements are named `n0`, `n1`, … and labelled with their names:
+
+| Element | In the text |
+| :-- | :-- |
+| external entity | `rectangle "name" as n0 <<external entity>>` |
+| process | `component "name" as n0 <<process>>` |
+| data store | `database "name" as n0 <<data store>>` |
+| boundary | `rectangle "name" as n0 <<trust boundary>>`, a block around what lies in it |
+
+A flow is an arrow (`-->`) from `from` to `to`, labelled with its `text` and below it its `protocol` in brackets; one that crosses a trust boundary is thick (`-[thickness=3]->`). `direction` is written for the diagram.
+
+PlantUML cannot show the following. Each is written as a comment (`'`):
+
+- the description of the diagram and of an element
+- the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
+- a `parent` that names no element or one that is no boundary, or that leads in a circle back to the element itself; the element lies outside every block
+- a flow whose `from` or `to` names no element
+
+Left out without a comment are ids, positions, spacing and colors, and line breaks within a name or text, which become spaces. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
+
+### Markdown
+
+The name and the description; a table for each type (external entities, processes, data stores, trust boundaries) with the name, the boundary the element lies in and its description; a table of all flows with from, to, text and protocol; and the section "Flows across trust boundaries" with the same columns and the boundaries crossed, in the order the data passes them. Without such a flow the section says so. There is no picture. A `from`, `to` or `parent` that names no element shows the id marked as unknown.
 
 ## Comparing
 
