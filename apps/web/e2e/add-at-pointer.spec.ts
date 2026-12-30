@@ -38,10 +38,16 @@ test('the context menu adds a class where it was opened', async ({ page }) => {
     'cx-class-canvas .f-node[data-cx-id]:not([data-cx-id="a"]):not([data-cx-id="b"])',
   );
   // From the other class, as the view may have moved to show the new one beside the inspector.
-  await expect
-    .poll(async () => {
-      const [now, other] = [await middle(added), await middle(a)];
-      return Math.hypot(now.x - other.x - (point.x - from.x), now.y - other.y - (point.y - from.y));
-    })
-    .toBeLessThan(3);
+  const off = async () => {
+    const [now, other] = [await middle(added), await middle(a)];
+    return Math.hypot(now.x - other.x - (point.x - from.x), now.y - other.y - (point.y - from.y));
+  };
+  try {
+    await expect.poll(off).toBeLessThan(3);
+  } catch (error) {
+    // The test fails now and then in CI (#953): say where everything was.
+    const boxes = await Promise.all([a, b, added].map((node) => node.boundingBox()));
+    console.log(JSON.stringify({ from, point, a: boxes[0], b: boxes[1], added: boxes[2] }));
+    throw error;
+  }
 });
