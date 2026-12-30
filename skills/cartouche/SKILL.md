@@ -180,7 +180,8 @@ Compares two class, sequence, state, activity, component, use case, deployment, 
 diagrams, mind maps or flowcharts of the same kind. Says which elements were added, removed or changed, one line each;
 use it to tell the user what you changed, or to review a change of a diagram: `git show main:docs/order.uml.yaml |
 cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
-elements, as they are what is matched.
+elements, as they are what is matched. Notes and frames in `annotations` are compared in state, component, use case,
+deployment, C4 and data flow diagrams and flowcharts only.
 
 `cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force]` draws both states in one
 picture with added, removed and changed elements marked; use it to show the user a change. Same exit codes.

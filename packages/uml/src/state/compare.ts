@@ -18,7 +18,7 @@ export function renderStateDiagramDiffSvg(
   if (diff.changes.length === 0 && diff.positionsChanged === 0) {
     return renderStateDiagramSvg(to, options);
   }
-  const { elements, links, marks } = together(
+  const { elements, links, annotations, marks } = together(
     STATE_PARTS,
     {
       layout: layoutStateDiagram,
@@ -34,7 +34,7 @@ export function renderStateDiagramDiffSvg(
     to,
     diff.changes,
   );
-  return drawStateDiagram({ ...to, states: elements, transitions: links }, options, {
+  return drawStateDiagram({ ...to, states: elements, transitions: links, annotations }, options, {
     marks,
     now: to,
     summary: changeSummary(diff),

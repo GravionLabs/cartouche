@@ -127,7 +127,8 @@ Elements are matched by id; the attributes and methods of a class and the attrib
 their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
 fragments of a sequence diagram, of the lanes of an activity diagram and of the topics of a mind map among their siblings
 counts; no other order does. A topic that moved to another parent is one change, whatever is below it. A mind map has no
-positions. Changed positions, and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
+positions. The notes and frames in `annotations` are compared in state, component, use case, deployment, C4 and data flow
+diagrams and flowcharts only. Changed positions, and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
 
 With `--to` it draws the new diagram with what was removed put back, and marks what was added (green, plus), removed
 (red, minus, dashed) and changed (amber, wave); the rest is muted and a legend names the signs. Without a difference
@@ -157,7 +158,7 @@ it is the picture of `export`. The exit codes are the same. `drawDocumentDiff` d
 | `kind` | the kind of both diagrams |
 | `changes[].change` | `added`, `removed` or `changed` |
 | `changes[].element` | what changed; [by kind](#elements-and-fields-by-kind) |
-| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message, note or topic |
+| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message, note or topic; of a note in `annotations` the start of its text, of a frame its name or else its id |
 | `changes[].id` | the element id; of the class or entity for a member, of the old diagram for a removed element, none for `diagram`; a fragment or note has one made of its place, such as `@messages[2]` |
 | `changes[].fields` | for `changed`: `field`, `old` and `new`; `null` for a value that is not set |
 | `positionsChanged` | the number of elements whose position or size differs, listed or not |
@@ -212,6 +213,8 @@ package of a class diagram, are listed only with `--positions`.
 | `data-flow-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
 | | `external`, `process`, `store`, `boundary` | `type`, `name`, `description`, `color`, `parent`, `position` |
 | | `flow` | `from`, `to`, `text`, `protocol`, `crosses` |
+| state, component, use case, deployment, C4 and data flow diagrams, flowcharts | `note` | `text`, `to`, `color`, `position` |
+| | `frame` | `name`, `color`, `around` (sorted) |
 
 A field is one of the file, or `crosses` (the ids of the trust boundaries a flow of a data flow diagram crosses), `order` (for a lane that moved among the lanes, as `first` or `after <name>`; for a
 participant, message, reference or fragment that moved: what it follows among the participants, or in its list of

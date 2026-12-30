@@ -19,7 +19,7 @@ export function renderC4DiagramDiffSvg(
   if (diff.changes.length === 0 && diff.positionsChanged === 0) {
     return renderC4DiagramSvg(to, options);
   }
-  const { elements, links, marks } = together(
+  const { elements, links, annotations, marks } = together(
     C4_PARTS,
     {
       layout: layoutC4Diagram,
@@ -32,7 +32,7 @@ export function renderC4DiagramDiffSvg(
     to,
     diff.changes,
   );
-  return drawC4Diagram({ ...to, elements, relations: links }, options, {
+  return drawC4Diagram({ ...to, elements, relations: links, annotations }, options, {
     marks,
     now: to,
     summary: changeSummary(diff),
