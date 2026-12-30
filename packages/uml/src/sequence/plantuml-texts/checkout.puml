@@ -1,0 +1,16 @@
+@startuml
+autoactivate on
+participant Shop order 20
+actor Buyer order 10
+queue "Order queue" as Orders order 30
+
+== Checkout ==
+Buyer -> Shop : pay
+group loop for each item
+  Shop -> Stock : reserve
+  return reserved
+end
+Shop ->> Orders : order placed
+return
+return receipt
+@enduml

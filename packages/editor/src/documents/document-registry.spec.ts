@@ -1,5 +1,6 @@
-import { ApplicationRef, computed, DestroyRef } from '@angular/core';
+import { ApplicationRef, computed, DestroyRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { AnnotationSupport } from '@gravionlabs/cartouche-format';
 import { DocumentRegistry, type OpenDocument } from './document-registry';
 import { DocumentStore, HISTORY_LIMIT } from './document-store';
 import { addBox, boxEditor, BoxListener, type Boxes } from './testing-kind';
@@ -27,6 +28,33 @@ describe('DocumentRegistry', () => {
     expect(registry.documents()).toEqual([first, second]);
     expect(registry.active()).toBe(second);
     expect(registry.anyDirty()).toBe(false);
+  });
+
+  it('finds the notes and frames of a kind that has them, also of one without a search', async () => {
+    const module = await boxEditor.load();
+    const annotations: AnnotationSupport<Boxes> = {
+      list: () => [
+        { id: 'why', type: 'note', text: 'Because' },
+        { id: 'phase', type: 'frame', name: 'Phase 1', around: ['a'] },
+      ],
+      replace: (model) => model,
+      targets: ({ boxes }) => boxes,
+    };
+    const kind = { ...module.kind, annotations };
+    const found = [
+      { id: 'why', texts: ['Because'] },
+      { id: 'phase', texts: ['Phase 1'] },
+    ];
+    const model = kind.create('x');
+    const own = [{ id: 'a', texts: ['A'] }];
+
+    const without = registry.openLoaded({ ...module, kind }, { model, name: 'x' });
+    const searchable = () => signal(own);
+    const searched = registry.openLoaded({ ...module, kind, searchable }, { model, name: 'x' });
+
+    expect(without.searchable!()).toEqual(found);
+    expect(searched.searchable!()).toEqual([...own, ...found]);
+    expect((await create()).searchable).toBeUndefined();
   });
 
   it('loads the module of the kind before it makes a document', async () => {

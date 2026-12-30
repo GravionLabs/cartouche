@@ -43,7 +43,7 @@ import {
 import { DocumentStore } from '../../documents/document-store';
 import { ViewMode } from '../../canvas/view-mode';
 import { Selection } from '../../documents/view-state';
-import { accentOf } from '../accent';
+import { accentOf } from '../../canvas/accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineInsert } from '../line-insert';

@@ -1,0 +1,52 @@
+# Colors and other styles of arrows and activations are left out.
+# Crosses of lost messages are drawn as arrowheads.
+# Messages from or to outside the diagram are left out.
+# Notes left or right are read as notes on a participant.
+# Delays (...) are left out.
+# Extra space (|||) is left out.
+kind: sequence-diagram
+version: 1
+name: Untitled
+participants:
+  - id: Scheduler
+    name: Scheduler
+    kind: participant
+  - id: Worker
+    name: Worker
+    kind: participant
+  - id: Log
+    name: Log
+    kind: participant
+messages:
+  - id: m1
+    from: Scheduler
+    to: Worker
+    text: start
+    kind: create
+  - id: m2
+    from: Scheduler
+    to: Worker
+    text: run
+    kind: sync
+    activate: true
+  - id: m3
+    from: Worker
+    to: Log
+    text: warning
+    kind: async
+  - id: m4
+    from: Worker
+    to: Scheduler
+    text: result
+    kind: reply
+  - id: m5
+    from: Scheduler
+    to: Worker
+    text: stop
+    kind: destroy
+notes:
+  - on: Worker
+    after: m1
+    text: |-
+      One worker
+      for each job.
