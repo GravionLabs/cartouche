@@ -73,7 +73,7 @@ describe('the context menu of the Explorer', () => {
     const names = new RegExp(pattern!);
     const diagrams = kindRegistry
       .all()
-      .map(({ filePatterns }) => filePatterns[0]!.replace('*', 'shop'));
+      .map(({ filePatterns }) => filePatterns[0]!.replaceAll('*', 'shop'));
     for (const name of diagrams) expect(name).toMatch(names);
     for (const name of ['shop.yaml', 'shop.uml.json', 'shop.er.yaml.bak', 'shopuml.yaml']) {
       expect(name).not.toMatch(names);
