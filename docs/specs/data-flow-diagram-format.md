@@ -1,6 +1,6 @@
 # Format of data flow diagrams, version 1
 
-A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader and writer are in `packages/dfd/`; no program opens these diagrams yet.
+A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader, writer, and [layout and drawing](#drawing) are in `packages/dfd/`; no program opens these diagrams yet.
 
 ```yaml
 kind: data-flow-diagram
@@ -101,6 +101,23 @@ The list of elements is flat: an element that lies in a boundary names it in `pa
 | `protocol` | no | text: how the data is sent, such as `HTTPS` |
 
 Data flows from `from` to `to`; an answer is a flow of its own. Which trust boundaries a flow crosses is not written: it follows from where its ends lie.
+
+## Drawing
+
+Elements without a `position` are placed in layers in the `direction` and `spacing` of the diagram; a given position is kept, and a boundary with others inside takes its place and size from them. A `parent` that names nothing, or an element that is no boundary, is ignored.
+
+| Type | Drawn as |
+| :-- | :-- |
+| `external` | a rectangle |
+| `process` | a shape with round corners |
+| `store` | two parallel lines, above and below its text |
+| `boundary` | a dashed frame with its name at the top left |
+
+An external entity, a process and a store show their `name` and `description`, a boundary only its `name`. Long texts are wrapped. A flow is a line at right angles with an arrow at `to`, labelled with its `text` and below it its `protocol` in brackets. It goes around elements in its way where it can. One from an element to itself is a loop, and one that names an unknown element is left out.
+
+A flow **crosses** each boundary that holds exactly one of its ends, directly or further in. A boundary does not hold itself: a flow from outside that ends at the boundary, and not at something in it, does not cross it. A flow that crosses a boundary has a thick line and a filled arrow, others a thin line and an open one. A legend below the diagram explains the shapes and lines that are drawn.
+
+The picture is a light or a dark SVG with the `name` as its title, and as its text alternative the `description`, how much there is, what lies in each boundary and a sentence for each flow, with the boundaries it crosses.
 
 ## Reading
 

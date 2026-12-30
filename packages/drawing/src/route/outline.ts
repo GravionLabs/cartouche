@@ -35,3 +35,34 @@ export function leaving(shape: Outline, rect: Rect, inner: Point, outer: Point):
   }
   return { x: center.x + (u + t * du) * a, y: center.y + (v + t * dv) * b };
 }
+
+/**
+ * How far a round corner lies behind the side of its rectangle, `at` pixels along that side of this
+ * `length`.
+ */
+export function cornerDepth(radius: number, at: number, length: number): number {
+  const corner = Math.max(0, radius - Math.max(0, Math.min(at, length - at)));
+  return radius - Math.sqrt(radius * radius - corner * corner);
+}
+
+/**
+ * The end of a line, on a side of a rectangle, moved along its last piece, which comes from `next`,
+ * onto the outline of what is drawn there. `depth` is how far that lies behind an upper or lower
+ * (`level`) or another (`upright`) side, `at` pixels along the side.
+ */
+export function ontoSide(
+  point: Point,
+  next: Point,
+  { x, y, width, height }: Rect,
+  depth: (side: 'level' | 'upright', at: number, length: number) => number,
+): Point {
+  if (point.x === next.x && (point.y === y || point.y === y + height)) {
+    const by = depth('level', point.x - x, width);
+    return { x: point.x, y: point.y === y ? y + by : y + height - by };
+  }
+  if (point.y === next.y && (point.x === x || point.x === x + width)) {
+    const by = depth('upright', point.y - y, height);
+    return { x: point.x === x ? x + by : x + width - by, y: point.y };
+  }
+  return point;
+}

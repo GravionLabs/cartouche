@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cut } from './svg/frame';
-import { textSize } from './text';
+import { textSize, wrapText } from './text';
 
 describe('textSize', () => {
   it('takes the longest line in width and every line in height', () => {
@@ -68,5 +68,17 @@ describe('cut', () => {
 
   it('does not split a grapheme', () => {
     expect(cut('👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦', 24)).toBe('👨‍👩‍👧‍👦…');
+  });
+});
+
+describe('wrapText', () => {
+  it('breaks between words, keeps the line breaks and cuts a word longer than a row', () => {
+    expect(wrapText('one two three', 7)).toEqual(['one two', 'three']);
+    expect(wrapText('a\nb  c', 7)).toEqual(['a', 'b c']);
+    expect(wrapText('a abcdefgh i', 3)).toEqual(['a', 'abc', 'def', 'gh', 'i']);
+  });
+
+  it('gives no row for a text without words', () => {
+    expect(wrapText(' \n', 7)).toEqual([]);
   });
 });

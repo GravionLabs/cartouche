@@ -1,10 +1,7 @@
 import { nestingOf } from '@gravionlabs/cartouche-format';
-import { count, sentence } from '@gravionlabs/cartouche-drawing';
+import { count, listed, sentence } from '@gravionlabs/cartouche-drawing';
 import type { C4Diagram, C4ElementType, C4Relation } from './model';
 import type { C4Nesting } from './nesting';
-
-const listed = (names: readonly string[]): string =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 /** A relation as a sentence, on one line: `Customer uses Web app: Orders goods (HTTPS).` */
 export function relationSentence(
