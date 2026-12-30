@@ -14,6 +14,7 @@ import {
   isMap,
   isScalar,
   isSeq,
+  visit,
 } from 'yaml';
 import { DiagramFormatError, type SourceRange } from './errors';
 
@@ -105,7 +106,7 @@ export function parseYaml(text: string): YamlTree & { value: unknown } {
       throw new DiagramFormatError(`Not valid YAML: version ${version} is not read, only 1.2`);
     }
     checkNodes(document, lines, form);
-    const value: unknown = document.toJS({ maxAliasCount: YAML_LIMITS.maxAliases });
+    const value = valueOf(document, lines);
     heightOf(value, 0, new Map(), new Set());
     read.tree = { document, lines };
     return { value, document, lines };
@@ -285,6 +286,26 @@ function checkNodes(document: Document, lines: LineCounter, form: string): void 
         open.push(value);
       }
     }
+  }
+}
+
+/** The library names no place for an alias whose anchor does not stand before it. */
+function valueOf(document: Document, lines: LineCounter): unknown {
+  try {
+    return document.toJS({ maxAliasCount: YAML_LIMITS.maxAliases });
+  } catch (e) {
+    let unknown: unknown;
+    visit(document, {
+      Alias(_, alias) {
+        if (alias.resolve(document)) return undefined;
+        unknown = alias;
+        return visit.BREAK;
+      },
+    });
+    const range = rangeOfNode(lines, unknown);
+    if (!range) throw e;
+    const reason = (e as Error).message.split('\n')[0];
+    throw new DiagramFormatError(`Not valid YAML: ${reason}`, [], range);
   }
 }
 

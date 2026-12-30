@@ -55,6 +55,12 @@ describe('syntax errors', () => {
   ])('refuses %s', (_what, text, message) => {
     expect(refusal(text).message).toMatch(message);
   });
+
+  it('gives the place of an alias without an anchor before it', () => {
+    const text = 'a: &known 1\nb: *known\nc: [2, *later]\nd: &later 3\n';
+
+    expect(refusal(text).range).toEqual({ line: 3, column: 8, endLine: 3, endColumn: 14 });
+  });
 });
 
 describe('many syntax errors on one long line', () => {
