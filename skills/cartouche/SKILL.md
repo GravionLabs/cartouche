@@ -210,12 +210,15 @@ Lists: `packages`, `classes`, `relations` and `annotations`, all optional.
   `params` (one text, what stands between the parentheses) and `returns`.
 - Both may have `static: true` (drawn underlined), a method also `abstract: true` (drawn in italics). They stand after
   `visibility`, `static` first. An attribute has no `abstract`.
-- A relation has `id`, `kind`, `from`, `to`, and may have `navigable`, `label` and `multiplicity` (`from`, `to`). Kinds:
+- A relation has `id`, `kind`, `from`, `to`, and may have `navigable`, `label`, `multiplicity` (`from`, `to`) and `bends`. Kinds:
   `association`, `dependency`, `inheritance`, `aggregation`, `composition`, `realization`.
 - Direction: `from` of an `inheritance` is the subclass, of a `realization` the implementing class, and of an
   `aggregation` or `composition` the whole.
 - `navigable` (`to`, `from`, `both`) is for an `association` only and names the ends with an open arrowhead: `to` when
   `from` knows `to`. Leave it out when the direction is not meant to be said.
+- `bends` is a list of points (`x`, `y`, whole numbers in the coordinates of the diagram) that the line of a relation
+  passes, in the order from `from` to `to`, without its ends. Leave it out unless the user asks for a certain way: the
+  line finds its own. Keep the ones a file already has; Mermaid and PlantUML export leave them out.
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the package,
   class or relation it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of a
   package, class or relation), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one

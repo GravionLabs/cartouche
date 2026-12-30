@@ -216,6 +216,41 @@ describe('navigable', () => {
   });
 });
 
+describe('bends', () => {
+  const relation = (value: string) =>
+    `${HEAD}relations:\n  - { id: r, kind: association, from: a, to: b, bends: ${value} }\n`;
+
+  it('reads the points in their order, in whole numbers', () => {
+    const [read] = parseClassDiagram(relation('[{ x: 1.5, y: -0.4 }, { x: -20, y: 7 }]')).relations;
+    expect(read!.bends).toStrictEqual([
+      { x: 2, y: 0 },
+      { x: -20, y: 7 },
+    ]);
+  });
+
+  it('takes an empty list as none', () => {
+    expect(parseClassDiagram(relation('[]')).relations[0]).not.toHaveProperty('bends');
+  });
+
+  it.each<[string, (string | number)[], string]>([
+    ['{ x: 1, y: 2 }', [], 'relations[0].bends must be a list'],
+    ['null', [], 'relations[0].bends must be a list'],
+    ['[null]', [0], 'relations[0].bends[0] must be a mapping'],
+    ['[{ x: 1, y: 2 }, 3]', [1], 'relations[0].bends[1] must be a mapping'],
+    ['[{ x: 1 }]', [0, 'y'], 'relations[0].bends[0].y must be a number'],
+    ['[{ x: .inf, y: 2 }]', [0, 'x'], 'relations[0].bends[0].x must be a number'],
+    [
+      '[{ x: 1, y: 2, z: 3 }]',
+      [0, 'z'],
+      'relations[0].bends[0].z is not a known field; a newer Cartouche may know it',
+    ],
+  ])('refuses %s with its path', (value, path, message) => {
+    const error = refusal(relation(value));
+    expect(error.path).toEqual(['relations', 0, 'bends', ...path]);
+    expect(error.message).toBe(message);
+  });
+});
+
 describe('static and abstract members', () => {
   const file = (member: string) =>
     `kind: class-diagram\nversion: 1\nname: A\nclasses:\n  - id: a\n    name: A\n    ${member}\n`;

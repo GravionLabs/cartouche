@@ -51,8 +51,8 @@ const DIRECTIONS: Record<Direction, string> = {
  * The values of a class without the stereotype `enumeration` or `enum` are not shown apart from its
  * attributes.
  *
- * Left out without a comment are what only Cartouche uses: ids, positions, sizes and spacing, and the
- * colors, as the text has no styles. Line breaks within a name or text become spaces.
+ * Left out without a comment are what only Cartouche uses: ids, positions, sizes, the bends of
+ * relations and spacing, and the colors, as the text has no styles. Line breaks within a name or text become spaces.
  */
 export function renderClassDiagramPlantUml(diagram: ClassDiagram): string {
   const lines: string[] = [];

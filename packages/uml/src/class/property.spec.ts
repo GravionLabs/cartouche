@@ -18,6 +18,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   annotations,
+  bends,
   color,
   itRefusesBadInput,
   itRoundTrips,
@@ -96,6 +97,7 @@ const relation = (classes: readonly string[]) =>
       multiplicity: record({ from: nonEmpty, to: nonEmpty }, []).filter(
         (ends) => Object.keys(ends).length > 0,
       ),
+      bends,
     },
     ['id', 'kind', 'from', 'to'],
   );

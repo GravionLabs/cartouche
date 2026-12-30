@@ -82,7 +82,8 @@ function methodEntry(method: Method): object {
   });
 }
 
-function relationEntry({ id, kind, from, to, navigable, label, multiplicity }: Relation): object {
+function relationEntry(relation: Relation): object {
+  const { id, kind, from, to, navigable, label, multiplicity, bends } = relation;
   return omitUnset({
     id,
     kind,
@@ -91,6 +92,7 @@ function relationEntry({ id, kind, from, to, navigable, label, multiplicity }: R
     navigable,
     label,
     multiplicity: multiplicity && omitUnset({ from: multiplicity.from, to: multiplicity.to }),
+    bends: bends?.length ? bends.map(pointEntry) : undefined,
   });
 }
 

@@ -305,3 +305,16 @@ describe('class diagram PlantUML, property-based', () => {
     );
   });
 });
+
+describe('bends', () => {
+  it('are left out', () => {
+    const file = (bends: string) =>
+      parseClassDiagram(
+        'kind: class-diagram\nversion: 1\nname: A\nclasses: [{ id: a, name: A }, { id: b, name: B }]\n' +
+          `relations: [{ id: r, kind: association, from: a, to: b${bends} }]\n`,
+      );
+    expect(renderClassDiagramPlantUml(file(', bends: [{ x: 1, y: 2 }]'))).toBe(
+      renderClassDiagramPlantUml(file('')),
+    );
+  });
+});

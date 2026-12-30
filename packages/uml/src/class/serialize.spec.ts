@@ -105,3 +105,26 @@ describe('navigable', () => {
     expect(serializeClassDiagram(parseClassDiagram(text))).toBe(text);
   });
 });
+
+describe('bends', () => {
+  const head =
+    'kind: class-diagram\nversion: 1\nname: A\nrelations:\n  - id: r\n    kind: association\n';
+
+  it.each(['b', 'a'])('writes them after the multiplicity and reads them back, to %s', (to) => {
+    const text =
+      `${head}    from: a\n    to: ${to}\n    multiplicity:\n      to: "1"\n` +
+      '    bends:\n      - x: 420\n        y: 180\n      - x: 420\n        y: -40\n';
+    expect(serializeClassDiagram(parseClassDiagram(text))).toBe(text);
+  });
+
+  it('rounds them and leaves out an empty list', () => {
+    const written = (bends: { x: number; y: number }[]) =>
+      serializeClassDiagram({
+        ...classDiagramKind.create('A'),
+        relations: [{ id: 'r', kind: 'association', from: 'a', to: 'b', bends }],
+      });
+    const plain = `${head}    from: a\n    to: b\n`;
+    expect(written([{ x: 1.5, y: -0.4 }])).toBe(`${plain}    bends:\n      - x: 2\n        y: 0\n`);
+    expect(written([])).toBe(plain);
+  });
+});
