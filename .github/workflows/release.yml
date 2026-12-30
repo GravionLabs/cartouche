@@ -8,11 +8,11 @@
 # The release pull request itself builds nothing. The files of a run that does not publish are its artifacts for seven
 # days. All parts, for a release:
 #
-#   version -> checks (the gate) + vsix + cli + desktop + image-test -> image -> release -> marketplace + open-vsx
+#   version -> checks (the gate) + vsix + cli + desktop + image-test -> image -> release -> marketplace + open-vsx + check-release
 #
 # Nothing is public before everything is built: the image goes to ghcr.io/gravionlabs/cartouche, then the GitHub release
 # gets the files and is published, and only that creates the tag, on the commit that was built. Last, the extension of the
-# release goes to the Visual Studio Marketplace and to Open VSX. A failed run can be started again ("Re-run failed jobs").
+# release goes to the Visual Studio Marketplace and to Open VSX, and one job checks that users get the release. A failed run can be started again ("Re-run failed jobs").
 #
 # Secrets, all optional: APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_API_ISSUER,
 # APPLE_API_KEY, APPLE_API_KEY_CONTENT. With all six the macOS app is signed and notarized, without any it is not and the
@@ -471,3 +471,26 @@ jobs:
         run: pnpm --filter cartouche-vscode exec ovsx publish --skip-duplicate --packagePath "$RUNNER_TEMP"/vsix/*.vsix
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+  # What users get (scripts/check-release.sh): a red job says that the release, which is out already, cannot be installed.
+  check-release:
+    name: Check what users get
+    needs: [version, release]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The Node of the other jobs, for npm and the command.
+      - uses: GravionLabs/ci/node/setup@v1
+        with:
+          package-manager: pnpm
+      - run: scripts/check-release.sh "$VERSION"
+        env:
+          VERSION: ${{ needs.version.outputs.semver }}
+          GH_TOKEN: ${{ github.token }}

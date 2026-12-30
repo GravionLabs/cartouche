@@ -428,6 +428,8 @@ export { copyDeploymentElements, pasteDeploymentElements } from './deployment/cl
 export { renderDeploymentDiagramDiffSvg } from './deployment/compare';
 export { diffDeploymentDiagrams } from './deployment/diff';
 export { deploymentDiagramKind } from './deployment/kind';
+export { deploymentDiagramViewKind } from './deployment/view-kind';
+export { readDeploymentDiagramCompose } from './deployment/compose-read';
 export { renderDeploymentDiagramMarkdown } from './deployment/markdown';
 export { renderDeploymentDiagramMermaid } from './deployment/mermaid';
 export { renderDeploymentDiagramPlantUml } from './deployment/plantuml';

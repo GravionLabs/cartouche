@@ -161,7 +161,7 @@ A JSON document has the keys, values and version of the YAML one. It is read wit
 
 ## Exports
 
-Besides [JSON](#json), a deployment diagram is exported as Mermaid (`*.mmd`), as PlantUML (`*.puml`) and as Markdown (`*.md`). Cartouche reads a Mermaid `flowchart` as a [flowchart](flowchart-format.md#reading-mermaid), not as a deployment diagram, and does not read PlantUML.
+Besides [JSON](#json), a deployment diagram is exported as Mermaid (`*.mmd`), as PlantUML (`*.puml`) and as Markdown (`*.md`). Cartouche reads a Mermaid `flowchart` as a [flowchart](flowchart-format.md#reading-mermaid), not as a deployment diagram, and does not read PlantUML. `cartouche convert` makes a deployment diagram from a [Docker Compose file](../guide/deployment-diagrams.md#from-a-compose-file).
 
 ### Mermaid
 

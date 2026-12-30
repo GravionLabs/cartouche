@@ -38,11 +38,13 @@ deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.e
 context or container diagram (*.c4.yaml, *.c4.json), a mind map (*.mindmap.yaml, *.mindmap.json), a
 flowchart (*.flow.yaml, *.flow.json) or a data flow diagram (*.dfd.yaml, *.dfd.json).
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
-Mermaid or PlantUML text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
-the picture of the page. A file that is named "-" is given as ./-.
+Mermaid or PlantUML text or a Compose file needs a file name. Findings name it <stdin>. "export - --to md"
+needs --out, which names the picture of the page. A file that is named "-" is given as ./-.
 convert also reads a Mermaid class, sequence, state or entity-relationship diagram, mind map or
 flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file), and a PlantUML class or
-sequence diagram (*.puml, *.plantuml); what it leaves out is named on standard error.
+sequence diagram (*.puml, *.plantuml); what it leaves out is named on standard error. It reads a Docker Compose
+file (a name that ends in compose.yaml or compose.yml, without a field "kind" at its top) into a deployment
+diagram: services, images and dependencies, no other values.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 --max-warnings <n> also exits 1 when the files have more than n warnings in all; infos do not count. Without it
 warnings do not change the exit code. The option takes a whole number from 0.
@@ -388,7 +390,7 @@ async function writeDocument(
   let reduced: Reduction | undefined;
   if (command === 'convert') {
     const { importDocument, importProblem, isImported } = await import('./import');
-    if (isImported(file)) {
+    if (isImported(file, text)) {
       try {
         const imported = await importDocument(basename(file), text);
         for (const note of imported.notes) io.stderr.print(`cartouche: ${note}`);

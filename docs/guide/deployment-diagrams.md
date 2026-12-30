@@ -6,6 +6,20 @@ The deployment diagram editor draws where the parts of a system run: nodes, and 
 
 Choose **New…**, then **Empty** deployment diagram or one of the samples: a web application on servers with its database, services in containers on a cluster, or a device that talks to a cloud backend. **Open…** opens a file, and so does dropping it on the page.
 
+### From a Compose file
+
+[The command line](command-line.md#docker-compose) makes a deployment diagram from a Docker Compose file:
+
+```sh
+cartouche convert compose.yaml --to yaml --out services.uml.yaml
+```
+
+- Each service is a node with the stereotype `container`. Its `image` is an artifact in it, named as written, with variables such as `${TAG:-latest}`. A service with `build` and without `image` has no artifact; its description says `Built from source.`
+- Each entry of `depends_on` is a communication path. It has no arrow, so the description of the service says what it needs: `Depends on: db, cache.` Two services that need each other have one path. A dependency on the service itself, or on one that is not in the file, is left out.
+- The diagram has the `name` of the project, else that of the file. YAML anchors, aliases and merge keys (`<<`) are resolved.
+
+Everything else is left out, also networks, volumes and ports. Notices name `include` and `extends`, whose files are not read, `profiles`, `deploy` and other settings of services. **No value of `environment`, `env_file`, `secrets`, `configs`, `command`, `labels` or `build` gets into the diagram, a notice or an error.** Service names, the project name and images are copied as they are, so keep passwords out of those, also out of the default value of a variable.
+
 ## Nodes, artifacts and stereotypes
 
 - A **node** is something that runs software: a server, a device, a container, an execution environment. It is drawn as a three-dimensional box. Add it with **Add node** in the toolbar below the canvas, or `N` with a node selected for one beside it.
