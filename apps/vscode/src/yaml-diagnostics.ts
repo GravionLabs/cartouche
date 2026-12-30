@@ -1,13 +1,14 @@
 // Follows Ariadne (https://github.com/GravionLabs/ariadne): apps/vscode/src/yaml-diagnostics.ts at
 // commit 58d8016414153d1d95d87b334252690f5e75b6d6. Finds the same as `cartouche lint`, which the
-// extension may not import (ADR 0001), with the end of each place too, but not what is wrong with the
-// files that a document names (`linkedFiles` of a kind).
+// extension may not import (ADR 0001), with the end of each place too. It reads no file: what stands at
+// the paths that a document names (`linkedFiles` of a kind) is looked up by whoever asks.
 
 import {
   DiagramFormatError,
   type DocumentPath,
   type Finding,
   type KindRegistry,
+  type LinkedFile,
   locatePath,
   openDocument,
   type Severity,
@@ -30,8 +31,17 @@ export interface Problem {
   readonly range: ProblemRange;
 }
 
+export interface DiagramCheck {
+  /** What the text alone gives rise to. */
+  readonly problems: readonly Problem[];
+  /** The relative paths of the files that the document names, each once. */
+  readonly paths: readonly string[];
+  /** The problems with those files, by their paths; none for a path that `files` does not have. */
+  readonly about: (files: ReadonlyMap<string, LinkedFile>) => readonly Problem[];
+}
+
 /** Everything `format` and the kind of the text have to say about it, with where it is. */
-export function checkDiagramText(text: string, registry: KindRegistry): readonly Problem[] {
+export function checkDiagramText(text: string, registry: KindRegistry): DiagramCheck {
   let opened: ReturnType<typeof openDocument>;
   try {
     opened = openDocument(text, registry);
@@ -42,18 +52,29 @@ export function checkDiagramText(text: string, registry: KindRegistry): readonly
       error instanceof DiagramFormatError
         ? (error.range ?? locatePath(text, error.path))
         : undefined;
-    return [{ severity: 'error', code: 'format', message, range: problemRange(text, range) }];
+    const problem: Problem = {
+      severity: 'error',
+      code: 'format',
+      message,
+      range: problemRange(text, range),
+    };
+    return { problems: [problem], paths: [], about: () => [] };
   }
 
   const { kind, model } = opened;
-  return kind.validate(model).map((finding: Finding & { readonly path?: DocumentPath }) => {
+  const problem = (finding: Finding & { readonly path?: DocumentPath }): Problem => {
     const { severity, code, message, elementId } = finding;
     // A kind may name the exact value a finding is about, which is closer than its element.
     const path =
       finding.path ?? (elementId === undefined ? undefined : kind.pathOf(model, elementId));
     const range = locatePath(text, path ?? []);
     return { severity, code, message, range: problemRange(text, range) };
-  });
+  };
+  return {
+    problems: kind.validate(model).map(problem),
+    paths: kind.linkedFiles?.paths(model) ?? [],
+    about: (files) => kind.linkedFiles?.findings(model, files).map(problem) ?? [],
+  };
 }
 
 /** A range in one line: an element is often a whole block, which would all be underlined. */

@@ -331,7 +331,7 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | an entry of `around` of a frame is no participant, group, message or reference | error | `unknown-frame-element` | `annotations[i].around[j]` |
 | a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
-The last two rules on `file` need the files beside the diagram, so only `cartouche lint` has them, not the **Problems** list of the editor. The path is taken from the folder of the diagram, also with `../`. A folder, or a file that cannot be read as a diagram, is no sequence diagram. There is no such finding for a diagram from standard input, for a path that is not relative, and for a file that may not be read or is larger than the 5 MB of a diagram. A finding says nothing of the content of the named file, and the references in that file are not followed.
+The last two rules on `file` need the files beside the diagram, so only `cartouche lint` and the **Problems** list of VS Code have them, not that of the editor in the browser and the desktop app. The path is taken from the folder of the diagram, also with `../`. A folder, or a file that cannot be read as a diagram, is no sequence diagram. There is no such finding for a diagram from standard input or one that was never saved, for a path that is not relative, and for a file that may not be read or is larger than the 5 MB of a diagram. A finding says nothing of the content of the named file, and the references in that file are not followed.
 
 A participant in `over` of a reference has taken part, so a later `create` message to it is an error.
 
