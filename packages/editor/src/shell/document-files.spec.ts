@@ -226,6 +226,19 @@ describe('file actions of the shell', () => {
 
   const LINES = { label: 'Lines', patterns: ['*.mmd', '*.mermaid'] };
 
+  it('imports a file of another format than the chosen one, as Open does', async () => {
+    await setUp();
+    host.writeFile('a.mmd', 'a');
+    host.pickNext('a.mmd');
+
+    await files.importFiles({ label: 'Other', patterns: ['*stack.yaml'] });
+    await settle();
+
+    expect(files.messages()).toEqual([]);
+    expect(store().name()).toBe('a');
+    expect(store().file()).toBeNull();
+  });
+
   it('imports the files picked in a dialog for one format, as Open reads them', async () => {
     await setUp();
     host.writeFile('a.mmd', 'a');

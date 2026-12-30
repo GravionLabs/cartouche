@@ -263,7 +263,7 @@ export class DocumentFiles {
     const foreign = files.filter(
       ({ ref }) =>
         !this.tabOf(ref) &&
-        this.kinds.some((kind) => matches(ref.name, patternsFor(importPatterns(kind), format))),
+        this.kinds.some((kind) => imports(ref.name, importPatterns(kind), format)),
     );
     const groups = await this.importGroups(foreign, format);
     for (const file of files) {
@@ -321,7 +321,7 @@ export class DocumentFiles {
   ): Promise<readonly ImportGroup[]> {
     if (files.length === 0) return [];
     const editors = this.kinds.filter((kind) =>
-      files.some(({ ref }) => matches(ref.name, patternsFor(importPatterns(kind), format))),
+      files.some(({ ref }) => imports(ref.name, importPatterns(kind), format)),
     );
     try {
       const modules = await loadChunk(() => Promise.all(editors.map((editor) => editor.load())));
@@ -330,8 +330,8 @@ export class DocumentFiles {
           module,
           importer,
           reads: (name: string) =>
-            matches(name, patternsFor(importPatterns(editors[at]!), format)) &&
-            matches(name, patternsFor(importer.filePatterns, format)),
+            imports(name, importPatterns(editors[at]!), format) &&
+            imports(name, importer.filePatterns, format),
         })),
       );
       return groupImports(files, readers);
@@ -495,14 +495,17 @@ function inputFile({ ref, content }: OpenedFile): InputFile {
 }
 
 /**
- * The patterns that files have to match. Of a format the user chose, only its own count, each with
- * its last ending alone: `*compose.yml` → `*.yml`, so that `stack.yml` can be imported.
+ * Whether the name is one of the patterns. Of a format the user chose, only its own count, each with
+ * its last ending alone: `*compose.yml` → `*.yml`, so that `stack.yml` can be imported. A file with
+ * no ending of the format is read as if none was chosen.
  */
-function patternsFor(patterns: readonly string[], format?: ImportFormat): readonly string[] {
-  if (!format) return patterns;
-  return patterns
-    .filter((pattern) => format.patterns.includes(pattern))
-    .map((pattern) => `*${pattern.slice(pattern.lastIndexOf('.'))}`);
+function imports(name: string, patterns: readonly string[], format?: ImportFormat): boolean {
+  if (!format || !matches(name, lastEndings(format.patterns))) return matches(name, patterns);
+  return matches(name, lastEndings(patterns.filter((one) => format.patterns.includes(one))));
+}
+
+function lastEndings(patterns: readonly string[]): readonly string[] {
+  return patterns.map((pattern) => `*${pattern.slice(pattern.lastIndexOf('.'))}`);
 }
 
 /** Whether the name is one of the patterns, in which each `*` stands for any text. */
