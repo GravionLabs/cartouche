@@ -69,6 +69,11 @@ export interface Importer<T> {
   /** The files it reads, for dialogs. */
   readonly filePatterns: readonly string[];
   /**
+   * The files picked in one go are one document: `accepts` and `import` get all of them that the
+   * importer reads, in the order they were picked. Without it, each file is a document of its own.
+   */
+  readonly together?: boolean;
+  /**
    * Whether the content is what this importer reads; it tells apart importers with the same
    * `filePatterns`. Without it, only the name of a file counts.
    */
