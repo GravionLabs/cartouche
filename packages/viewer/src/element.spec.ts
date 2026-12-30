@@ -362,6 +362,26 @@ describe('selection', () => {
     expect(element.selection).toBe('sales');
   });
 
+  it('picks a class inside a frame, the frame beside it and a note', async () => {
+    const source = `${classes}annotations:
+  - { id: phase, type: frame, name: Phase 1, around: [order, item] }
+  - { id: why, type: note, text: Because., to: order }
+`;
+    const element = await loaded({ source });
+
+    // From back to front: the later one takes the click.
+    const ids = [...element.shadowRoot!.querySelectorAll('[data-element-id]')].map((e) =>
+      e.getAttribute('data-element-id'),
+    );
+    expect([ids[0], ids.at(-1)]).toEqual(['phase', 'why']);
+    click(hit(element, 'order').firstElementChild!);
+    expect(element.selection).toBe('order');
+    click(hit(element, 'phase').firstElementChild!);
+    expect(element.selection).toBe('phase');
+    expect(hit(element, 'phase').getAttribute('aria-label')).toBe('frame Phase 1');
+    expect(hit(element, 'why').getAttribute('aria-label')).toBe('note Because.');
+  });
+
   it('can be set from outside without an event', async () => {
     const element = await loaded({ source: sequence });
     const listener = vi.fn<(event: Event) => void>();

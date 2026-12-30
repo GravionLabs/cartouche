@@ -15,6 +15,12 @@ for (const file of readdirSync(new URL('../../docs/specs/', import.meta.url))) {
 // The stylesheet of the diagrams on a Markdown page.
 copy('../markdown/src/diagram.css', 'dist/markdown.css');
 
+// The grammar of `import`, with its license (MIT). The package of the grammar is no dependency: its install
+// script would build native code.
+const grammar = 'node_modules/tree-sitter-c-sharp';
+copy(`${grammar}/tree-sitter-c_sharp.wasm`, 'dist/tree-sitter-c_sharp.wasm');
+copy(`${grammar}/LICENSE`, 'dist/tree-sitter-c-sharp.LICENSE');
+
 // The fonts of the PNG export, with their license (OFL-1.1).
 const inter = 'node_modules/@expo-google-fonts/inter';
 mkdirSync(new URL('dist/fonts/', import.meta.url), { recursive: true });

@@ -1,8 +1,8 @@
 # Command line
 
-The command `cartouche` checks diagrams, draws, converts and compares them, without a browser. Use it in CI and in documentation builds.
+The command `cartouche` checks diagrams, draws, converts and compares them, and [imports C# code](#import-code) as a class diagram, without a browser. Use it in CI and in documentation builds.
 
-It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`), [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`), [flowcharts](../specs/flowchart-format.md) (`*.flow.yaml`) and [data flow diagrams](../specs/data-flow-diagram-format.md) (`*.dfd.yaml`). `diff` compares class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 and data flow diagrams, mind maps and flowcharts. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` or `*.dfd.json`. A folder is not searched: name files or a glob.
+It handles class, sequence, [state](../specs/state-diagram-format.md), [activity](../specs/activity-diagram-format.md), [component](../specs/component-diagram-format.md), [use case](../specs/use-case-diagram-format.md) and [deployment diagrams](../specs/deployment-diagram-format.md) (`*.uml.yaml`), [entity-relationship diagrams](../specs/er-diagram-format.md) (`*.er.yaml`), [C4 context and container diagrams](../specs/c4-diagram-format.md) (`*.c4.yaml`), [mind maps](../specs/mindmap-format.md) (`*.mindmap.yaml`), [flowcharts](../specs/flowchart-format.md) (`*.flow.yaml`) and [data flow diagrams](../specs/data-flow-diagram-format.md) (`*.dfd.yaml`). `diff` compares class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 and data flow diagrams, mind maps and flowcharts. Every command also takes the JSON form, `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` or `*.dfd.json`. Only [`import`](#import-code) searches a folder; the other commands take files or globs.
 
 ## Standard input
 
@@ -189,6 +189,28 @@ cartouche convert shop.puml --to yaml --out shop.uml.yaml
 ```
 
 What is left out is named on standard error; [class diagrams](class-diagrams.md#from-plantuml) lists what is read and what is left out. A statement that is not read is reported with its line and column and ends with `1`.
+
+## Import code
+
+```sh
+cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--force]
+cartouche import src/ --out domain.uml.yaml
+```
+
+Reads C# files and writes one [class diagram](../specs/class-diagram-format.md) in YAML, to `--out` or to standard output. The code is only read, as text: it is not run or built, needs no installed compiler and does not leave the machine.
+
+- The diagram has the classes, interfaces, structs, records and enums of the files, with namespaces as packages, enumerations with their values, and abstract classes. It has no attributes, methods or relations.
+- A folder is read with everything below it, without `bin/`, `obj/`, `node_modules/`, folders with a leading dot, `*.g.cs` and `*.Designer.cs`. Symbolic links are not followed. A file that is named is always read. After 2,000 files of folders the walk stops with a warning.
+- `--name` sets the name of the diagram; without it, it is the name of the first folder or file that is given.
+- A diagram takes at most 200 types; `--max-types <n>` raises the limit.
+- What is not read, or not drawn as the code says it, is one line on standard error, `path:line: message`, with `/` in paths on every system: for example a syntax error, a delegate, a second type of one name that is no partial part, or a file above 2 MB. The rest is read.
+- An existing file is replaced only with `--force`, and `--out` takes no name for JSON, as with [`convert`](#convert-to-json-and-back). The command writes the whole diagram anew: changes made to the file are lost.
+
+| Exit code | Meaning |
+| :-- | :-- |
+| `0` | the diagram was written, there may be warnings |
+| `1` | no type was found, or there are more types than the limit; nothing is written |
+| `2` | wrong use, such as a file that does not exist |
 
 ## Compare
 
