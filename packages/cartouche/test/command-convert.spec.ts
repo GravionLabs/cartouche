@@ -526,3 +526,24 @@ describe('cartouche convert of a PlantUML class diagram', () => {
     expect(readFileSync(join(project, 'puml.uml.yaml'), 'utf8')).toContain('name: Order');
   });
 });
+
+describe('cartouche convert of a PlantUML sequence diagram', () => {
+  it('picks the reader of sequence diagrams by the content of a *.puml file', async () => {
+    writeFileSync(
+      join(project, 'call.puml'),
+      '@startuml\nparticipant Shop\nShop -> Store : order\nnote right : n\n@enduml\n',
+    );
+
+    expect(
+      await cartouche('convert', 'call.puml', '--to', 'yaml', '--out', 'call.uml.yaml'),
+    ).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: 'cartouche: Notes left or right are read as notes on a participant.\n',
+    });
+    expect(readFileSync(join(project, 'call.uml.yaml'), 'utf8')).toContain(
+      'kind: sequence-diagram',
+    );
+    expect((await cartouche('lint', 'call.uml.yaml')).status).toBe(0);
+  });
+});
