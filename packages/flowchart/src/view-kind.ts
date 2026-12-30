@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { flowchartAnnotations } from './annotations';
 import { renderFlowchartDiffSvg } from './compare';
 import { diffFlowcharts } from './diff';
 import { type FlowchartLayout, layoutFlowchart } from './layout';
@@ -11,7 +12,7 @@ import { serializeFlowchart, serializeFlowchartJson } from './serialize';
 import { renderFlowchartSvg } from './svg';
 import { validateFlowchart } from './validate';
 
-const LISTS = ['nodes', 'lines'] as const;
+const LISTS = ['nodes', 'lines', 'annotations'] as const;
 
 /**
  * The kind without what reads files of other tools, for a program that only shows documents: its
@@ -39,15 +40,17 @@ export const flowchartViewKind: DiagramKind<Flowchart, FlowchartLayout> = {
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
-      const index = model[list].findIndex(({ id }) => id === elementId);
-      if (index >= 0) return [list, index];
+      const index = model[list]?.findIndex(({ id }) => id === elementId);
+      if (index !== undefined && index >= 0) return [list, index];
     }
     return undefined;
   },
   elementAt(model, [list, index]) {
     const known = LISTS.find((name) => name === list);
-    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+    return known && typeof index === 'number' ? model[known]?.[index]?.id : undefined;
   },
+
+  annotations: flowchartAnnotations,
 
   exporters: [
     {

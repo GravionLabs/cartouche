@@ -1,68 +1,108 @@
-// `lint` and `export --to svg` with notes and frames, for every kind that has them.
+// The notes and frames of every kind that has them, with the commands, without a process.
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { kindRegistry } from '../src/index';
+import { kindRegistry } from '../src/kinds';
 import { call } from './command-run';
 
-/** For each kind a diagram with one element, and the id of that element. */
-const EXAMPLES: Readonly<Record<string, readonly [string, string]>> = {
-  'class-diagram': ['classes:\n  - id: order\n    name: Order\n', 'order'],
-  'state-diagram': ['states:\n  - id: open\n    name: Open\n', 'open'],
-  'activity-diagram': ['nodes:\n  - id: order\n    name: Take order\n', 'order'],
-  'er-diagram': ['entities:\n  - id: order\n    name: Order\n', 'order'],
+/** A diagram of each kind with the elements `a` and `b` and the line `l` between them. */
+const DIAGRAMS: Readonly<Record<string, string>> = {
+  'class-diagram':
+    'classes:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'relations:\n  - id: l\n    kind: association\n    from: a\n    to: b\n',
+  'c4-diagram':
+    'elements:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'relations:\n  - id: l\n    from: a\n    to: b\n    text: calls\n',
+  flowchart:
+    'nodes:\n  - id: a\n    text: A\n  - id: b\n    text: B\n' +
+    'lines:\n  - id: l\n    from: a\n    to: b\n',
+  'data-flow-diagram':
+    'elements:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'flows:\n  - id: l\n    from: a\n    to: b\n    text: data\n',
+  'state-diagram':
+    'states:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'transitions:\n  - id: l\n    from: a\n    to: b\n',
+  'activity-diagram':
+    'nodes:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'flows:\n  - id: l\n    from: a\n    to: b\n',
+  'er-diagram':
+    'entities:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'relationships:\n  - id: l\n    from: a\n    to: b\n' +
+    '    cardinality:\n      from: one\n      to: zero-or-many\n',
 };
+const ANNOTATIONS =
+  'annotations:\n' +
+  '  - id: on-element\n    type: note\n    text: About A\n    to: a\n' +
+  '  - id: on-line\n    type: note\n    text: About the line\n    to: l\n' +
+  '  - id: both\n    type: frame\n    name: Phase 1\n    around:\n      - a\n      - b\n';
 
-const kinds = kindRegistry.all().filter((kind) => kind.annotations);
+const annotated = kindRegistry.all().filter((kind) => kind.annotations);
 
 let project: string;
+const cartouche = (...args: string[]) => call(args, { cwd: project });
+const save = (name: string, content: string) => writeFileSync(join(project, name), content);
 
 beforeAll(() => {
-  project = mkdtempSync(join(tmpdir(), 'cartouche-'));
-  for (const { id } of kinds) {
-    const [elements, target] = EXAMPLES[id] ?? ['', ''];
-    writeFileSync(
-      join(project, `${id}.yaml`),
-      `kind: ${id}
-version: 1
-name: Shop
-${elements}annotations:
-  - id: why
-    type: note
-    text: Kept for ten years.
-    to: ${target}
-  - id: phase
-    type: frame
-    name: Phase 1
-    around: [${target}, gone]
-`,
-    );
-  }
+  project = mkdtempSync(join(tmpdir(), 'cartouche-annotations-'));
 });
 
 afterAll(() => rmSync(project, { recursive: true, force: true }));
 
-describe('notes and frames on the command line', () => {
-  it('have an example of each kind that has them', () => {
-    expect(kinds.map(({ id }) => id).sort()).toEqual(Object.keys(EXAMPLES).sort());
+describe('cartouche and annotations', () => {
+  it('covers each kind that has them', () => {
+    expect(annotated.map(({ id }) => id).sort()).toEqual(Object.keys(DIAGRAMS).sort());
   });
 
-  it.each(kinds.map(({ id }) => id))('%s: lint reports an unknown element', async (id) => {
-    const { status, stdout } = await call(['lint', `${id}.yaml`], { cwd: project });
+  describe.each(annotated.map((kind) => [kind.id, kind] as const))('of a %s', (id, kind) => {
+    const pattern = kind.filePatterns[0]!.slice(1);
+    const file = `${id}${pattern}`;
+    const text = () => `kind: ${id}\nversion: 1\nname: A\n${DIAGRAMS[id]}${ANNOTATIONS}`;
 
-    expect(status).toBe(1);
-    expect(stdout).toContain('unknown-frame-element');
-  });
+    it('reads and writes them back the same, as YAML and JSON', async () => {
+      const { model } = kind.parse(text());
+      const json = kind.exporters.find((exporter) => exporter.id === 'json')!;
+      const [copy] = await json.export(model, { baseName: id });
 
-  it.each(kinds.map(({ id }) => id))('%s: the SVG shows the note and the frame', async (id) => {
-    const { status, stdout } = await call(['export', `${id}.yaml`, '--to', 'svg'], {
-      cwd: project,
+      expect(kind.serialize(model)).toBe(text());
+      expect(kind.parse(copy!.content as string).model).toStrictEqual(model);
     });
 
-    expect(status).toBe(0);
-    expect(stdout).toContain('>Kept for ten years.</text>');
-    expect(stdout).toContain('>Phase 1</text>');
+    it('knows their targets and places', () => {
+      const { model } = kind.parse(text());
+
+      expect(kind.annotations!.targets(model)).toEqual(['a', 'b', 'l']);
+      expect(kind.pathOf(model, 'both')).toEqual(['annotations', 2]);
+      expect(kind.elementAt(model, ['annotations', 2])).toBe('both');
+      expect(kind.annotations!.replace(model, [])).not.toHaveProperty('annotations');
+      expect([...kind.layout(model).elements.keys()]).toEqual(
+        expect.arrayContaining(['on-element', 'on-line', 'both']),
+      );
+    });
+
+    it('lints them', async () => {
+      const broken = text()
+        .replace('to: a\n  - id: on-line', 'to: gone\n  - id: on-line')
+        .replace('      - b\n', '      - b\n      - gone\n');
+      save(file, broken);
+
+      const { status, stdout } = await cartouche('lint', file);
+
+      expect(status).toBe(1);
+      expect(stdout).toContain(' error unknown-note-target: ');
+      expect(stdout).toContain(' unknown-frame-element: ');
+    });
+
+    it('draws them', async () => {
+      save(file, text());
+
+      const { status, stdout: svg } = await cartouche('export', file, '--to', 'svg');
+
+      expect(status).toBe(0);
+      for (const shown of ['About A', 'About the line', 'Phase 1']) {
+        expect(svg).toContain(`>${shown}<`);
+      }
+    });
   });
 });

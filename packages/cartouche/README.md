@@ -74,11 +74,13 @@ diagram, `2` wrong use. `png` is refused, since its bytes are not tested to be t
 not go with `--check`. A file in the folder that no diagram gives is not reported.
 
 ```sh
-cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--force]
+cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>]
+                 [--public-only] [--without-members] [--force]
 ```
 
 Writes one class diagram in YAML of the types in C# files and folders, with namespaces as packages, to `--out` or to
-standard output; no attributes, methods or relations. What is not read is named on standard error. Exit codes: `0`
+standard output; fields, properties and methods, but no
+relations. `--public-only` leaves out what is not public, `--without-members` the attributes and methods. What is not read is named on standard error. Exit codes: `0`
 written, `1` no type or more than the limit of 200 (`--max-types`), `2` wrong use. The
 [guide](https://github.com/GravionLabs/cartouche/blob/main/docs/guide/command-line.md#import-code) has the details.
 
@@ -98,7 +100,8 @@ What Cartouche has no place for is left out and named on standard error.
 
 It reads a Docker Compose file too, one whose name ends in `compose.yaml` or `compose.yml` and that has no field `kind`
 at its top, into a deployment diagram: a node per service with its image in it, and a communication path per
-dependency. No other values of the file, such as those of `environment`, get into the diagram, a notice or an error.
+dependency. The description of a node lists its networks, its named volumes with their paths in the container and its
+published ports. No other values of the file, such as those of `environment`, get into the diagram, a notice or an error.
 
 `lint`, `export` and `convert` read the diagram from standard input when the file is `-`, as in
 `cartouche export - --to svg < shop.uml.yaml`: YAML or JSON only, a Mermaid or PlantUML text or a Compose file needs a file name. A finding names it

@@ -1,0 +1,55 @@
+# The visibility marks of classes are left out.
+# Separators within classes are left out; their members are kept.
+# The second end of a two-way arrow is left out.
+# Headers and footers are left out.
+kind: class-diagram
+version: 1
+name: Untitled
+classes:
+  - id: sensor.v2
+    name: sensor.v2
+    attributes:
+      - visibility: "-"
+        name: offset
+        type: float
+    methods:
+      - visibility: "~"
+        name: raw
+        returns: byte[]
+  - id: Readable
+    name: Read out
+    stereotype: interface
+  - id: Wire
+    name: Wire
+    stereotype: protocol
+  - id: Timeout
+    name: Timeout
+    stereotype: exception
+  - id: Sample
+    name: Sample<T>
+    stereotype: struct
+    notes:
+      - A sample is never changed.
+relations:
+  - id: sensor.v2-Readable
+    kind: inheritance
+    from: sensor.v2
+    to: Readable
+  - id: sensor.v2-Wire
+    kind: aggregation
+    from: sensor.v2
+    to: Wire
+    label: |-
+      uses
+      over the bus
+    multiplicity:
+      from: "1"
+      to: 0..1
+  - id: sensor.v2-Timeout
+    kind: dependency
+    from: sensor.v2
+    to: Timeout
+  - id: sensor.v2-Sample
+    kind: composition
+    from: sensor.v2
+    to: Sample

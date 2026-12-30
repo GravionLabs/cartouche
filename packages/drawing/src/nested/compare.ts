@@ -3,8 +3,8 @@
 // there; then both are laid out together, and what an element grown around it would cover makes room.
 
 import {
-  ancestorsOf,
   type Annotated,
+  ancestorsOf,
   annotationIds,
   type DiagramLayout,
   type ElementChange,

@@ -248,3 +248,13 @@ describe('edits of lines', () => {
     expect(removeFlowchartLine(order, 'nothing')).toBe(order);
   });
 });
+
+describe('addFlowchartNode and annotations', () => {
+  it('gives a new element no id that a note or frame has or names', () => {
+    const model = parseFlowchart(
+      'kind: flowchart\nversion: 1\nname: A\nannotations:\n  - {id: note, type: note, text: T, to: note-2}\n',
+    );
+
+    expect(addFlowchartNode(model, { text: 'note' }).nodes.map(({ id }) => id)).toEqual(['note-3']);
+  });
+});

@@ -1,4 +1,4 @@
-import { DIRECTIONS, SPACINGS } from '@gravionlabs/cartouche-format';
+import { DIRECTIONS, readAnnotations, SPACINGS } from '@gravionlabs/cartouche-format';
 import {
   color,
   compact,
@@ -82,6 +82,7 @@ export function parseC4Diagram(text: string): C4Diagram {
         technology: optional(record['technology'], [...at, 'technology']),
       });
     }),
+    annotations: readAnnotations(file['annotations'], id),
   });
 
   // Only now are all elements known that others lie in.

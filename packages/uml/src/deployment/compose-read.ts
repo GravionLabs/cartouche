@@ -4,7 +4,6 @@
 import { ids } from '@gravionlabs/cartouche-drawing/mermaid-source';
 import {
   DiagramFormatError,
-  type DocumentPath,
   type Imported,
   type Importer,
   locatePath,
@@ -18,6 +17,17 @@ import {
   type DeploymentElement,
   type DeploymentRelation,
 } from './model';
+import {
+  type Field,
+  type Fields,
+  fieldsOf,
+  isMapping,
+  Misplaced,
+  networksOf,
+  portsOf,
+  textOf,
+  volumesOf,
+} from './compose-services';
 
 /** Compose files as an importer of the kind. It reads the first of the files it gets. */
 export const deploymentDiagramComposeImporter: Importer<DeploymentDiagram> = {
@@ -48,21 +58,32 @@ const NOTES = {
   extends: 'What "extends" adds to a service is left out: only this file is read.',
   profiles: 'Profiles are left out: the services of all of them are shown.',
   deploy: 'The "deploy" settings of services are left out.',
-  others: 'Other settings of services, such as ports, networks and volumes, are left out.',
+  networkMode: 'The "network_mode" of services is left out.',
+  volumes: 'Paths of the host, tmpfs and anonymous volumes are left out.',
+  expose: 'The "expose" settings of services are left out.',
+  others: 'Other settings of services, such as environment and restart, are left out.',
+  unusedNetworks: 'Networks that no service uses are left out.',
+  unusedVolumes: 'Volumes that no service uses are left out.',
   unknown: 'Dependencies on services that are not in the file are left out.',
   self: 'Dependencies of a service on itself are left out.',
 } as const;
 type Left = keyof typeof NOTES;
 
 /** The settings of a service that are shown, or have a note of their own. */
-const KNOWN = ['image', 'build', 'depends_on', 'extends', 'profiles', 'deploy'];
-
-/** A value and where it stands, which for a merged one is not where it is used. */
-interface Field {
-  readonly value: unknown;
-  readonly path: DocumentPath;
-}
-type Fields = ReadonlyMap<string, Field>;
+const KNOWN = [
+  'image',
+  'build',
+  'depends_on',
+  'networks',
+  'volumes',
+  'ports',
+  'extends',
+  'profiles',
+  'deploy',
+  'network_mode',
+  'expose',
+  'tmpfs',
+];
 
 interface Service {
   readonly name: string;
@@ -70,11 +91,16 @@ interface Service {
   readonly built: boolean;
   /** Only services of the file, each once and never the service itself. */
   readonly needs: readonly string[];
+  readonly networks: readonly string[];
+  /** Named volumes only, each with its path in the container. */
+  readonly volumes: readonly string[];
+  readonly ports: readonly string[];
 }
 
 /**
  * The deployment diagram of a Compose file: a node for each service with its image in it, and a
- * communication path for each dependency.
+ * communication path for each dependency. The description of a node names its networks, its named
+ * volumes and its published ports.
  *
  * @param options.name the name of the diagram when the file has none
  * @throws DiagramFormatError with a range in the text, and without a piece of it in the message
@@ -105,16 +131,6 @@ export function readDeploymentDiagramCompose(
 /** For an error of the file as a whole, such as its size. */
 const START: SourceRange = { line: 1, column: 1, endLine: 1, endColumn: 1 };
 
-/** A value of the wrong type. Its place is only searched for once it is known to be needed. */
-class Misplaced extends Error {
-  constructor(
-    message: string,
-    readonly path: DocumentPath,
-  ) {
-    super(message);
-  }
-}
-
 /** The messages of `readYaml` can hold a piece of the text; here one sentence stands for all. */
 function valueOf(text: string): unknown {
   try {
@@ -133,12 +149,16 @@ function servicesOf(file: Fields, left: Set<Left>): Service[] {
   const services = file.get('services');
   if (!services) throw new Misplaced('The file has no "services".', []);
   const all = fieldsOf(services, 'The "services" must be a mapping.');
-  return [...all].map(([name, service]) => {
+  const usedNetworks = new Set<string>();
+  const usedVolumes = new Set<string>();
+  const read = [...all].map(([name, service]) => {
     if (name === '') throw new Misplaced('A service has no name.', service.path);
     const fields = fieldsOf(service, 'A service must be a mapping.');
-    for (const key of ['extends', 'profiles', 'deploy'] as const) {
+    for (const key of ['extends', 'profiles', 'deploy', 'expose'] as const) {
       if (fields.has(key)) left.add(key);
     }
+    if (fields.has('network_mode')) left.add('networkMode');
+    if (fields.has('tmpfs')) left.add('volumes');
     if ([...fields.keys()].some((key) => !KNOWN.includes(key))) left.add('others');
 
     const image = textOf(fields.get('image'), 'The "image" of a service must be text.');
@@ -150,8 +170,32 @@ function servicesOf(file: Fields, left: Set<Left>): Service[] {
       left.add(need === name ? 'self' : 'unknown');
       return false;
     });
-    return { name, image, built, needs };
+    const networks = networksOf(fields.get('networks'), left);
+    for (const network of networks) usedNetworks.add(network);
+    // A service that says nothing about networks is in the one called "default".
+    if (!fields.has('networks') && !fields.has('network_mode')) usedNetworks.add('default');
+    const volumes = volumesOf(fields.get('volumes'), usedVolumes, left);
+    const ports = portsOf(fields.get('ports'), left);
+    return { name, image, built, needs, networks, volumes, ports };
   });
+  if (hasUnused(file.get('networks'), 'networks', usedNetworks)) left.add('unusedNetworks');
+  if (hasUnused(file.get('volumes'), 'volumes', usedVolumes)) left.add('unusedVolumes');
+  return read;
+}
+
+/**
+ * Whether the networks or volumes of the file have one that no service uses. Only their names are
+ * looked at, never their settings.
+ */
+function hasUnused(field: Field | undefined, key: string, used: ReadonlySet<string>): boolean {
+  if (!field) return false;
+  const entries = fieldsOf(field, `The "${key}" must be a mapping.`);
+  for (const { value, path } of entries.values()) {
+    if (value !== null && !isMapping(value)) {
+      throw new Misplaced(`An entry of "${key}" must be a mapping or empty.`, path);
+    }
+  }
+  return [...entries.keys()].some((name) => !used.has(name));
 }
 
 /** The names in a `depends_on`, each once: a list of them, or a mapping with conditions. */
@@ -173,16 +217,28 @@ function dependenciesOf(field: Field | undefined, left: Set<Left>): string[] {
   return [...entries.keys()];
 }
 
+/** One line for each thing that is known about a service, in this order. */
+function descriptionOf({ image, built, needs, networks, volumes, ports }: Service): string {
+  const facts = [
+    ['Depends on', needs],
+    ['Networks', networks],
+    ['Volumes', volumes],
+    ['Ports', ports],
+  ] as const;
+  return [
+    ...(built && !image ? ['Built from source.'] : []),
+    ...facts.flatMap(([label, all]) => (all.length > 0 ? [`${label}: ${all.join(', ')}.`] : [])),
+  ].join('\n');
+}
+
 function drawn(services: readonly Service[]): Pick<DeploymentDiagram, 'elements' | 'relations'> {
   const idFor = ids();
   // The names first, which are unique: no other id takes one of them.
   for (const { name } of services) idFor(name);
 
-  const elements = services.flatMap(({ name, image, built, needs }): DeploymentElement[] => {
-    const description = [
-      ...(built && !image ? ['Built from source.'] : []),
-      ...(needs.length > 0 ? [`Depends on: ${needs.join(', ')}.`] : []),
-    ].join(' ');
+  const elements = services.flatMap((service): DeploymentElement[] => {
+    const { name, image } = service;
+    const description = descriptionOf(service);
     const node: DeploymentElement = {
       id: name,
       type: 'node',
@@ -206,37 +262,4 @@ function drawn(services: readonly Service[]): Pick<DeploymentDiagram, 'elements'
     }
   }
   return { elements, relations };
-}
-
-/**
- * The fields of a mapping with those that its merge key (`<<`) takes from others: its own come
- * first and win, then the first of the merged mappings that has a field.
- */
-function fieldsOf({ value, path }: Field, problem: string): Fields {
-  if (!isMapping(value)) throw new Misplaced(problem, path);
-  const fields = new Map<string, Field>();
-  for (const [key, own] of Object.entries(value)) {
-    if (key !== '<<') fields.set(key, { value: own, path: [...path, key] });
-  }
-  if (!Object.hasOwn(value, '<<')) return fields;
-
-  const merged = value['<<'];
-  const at = [...path, '<<'];
-  const sources: Field[] = Array.isArray(merged)
-    ? merged.map((item: unknown, i) => ({ value: item, path: [...at, i] }))
-    : [{ value: merged, path: at }];
-  for (const source of sources) {
-    const others = fieldsOf(source, 'A merge key takes a mapping or a list of mappings.');
-    for (const [key, field] of others) if (!fields.has(key)) fields.set(key, field);
-  }
-  return fields;
-}
-
-function textOf(field: Field | undefined, problem: string): string | undefined {
-  if (!field || typeof field.value === 'string') return field?.value as string | undefined;
-  throw new Misplaced(problem, field.path);
-}
-
-function isMapping(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

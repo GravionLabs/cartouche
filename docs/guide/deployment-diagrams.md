@@ -8,7 +8,9 @@ Choose **New…**, then **Empty** deployment diagram or one of the samples: a we
 
 ### From a Compose file
 
-[The command line](command-line.md#docker-compose) makes a deployment diagram from a Docker Compose file:
+**Open…** and dropping in the web app and the desktop app take a Compose file, when its name ends in `compose.yaml` or `compose.yml`, as that of `docker-compose.yml` does. It becomes a new, unsaved deployment diagram; the Compose file is not changed. A file with such a name that has the field `kind` at its top is a diagram of Cartouche and opens as that diagram, with its file. The [VS Code extension](vscode.md) does not open Compose files.
+
+[The command line](command-line.md#docker-compose) makes the same diagram:
 
 ```sh
 cartouche convert compose.yaml --to yaml --out services.uml.yaml
@@ -16,9 +18,13 @@ cartouche convert compose.yaml --to yaml --out services.uml.yaml
 
 - Each service is a node with the stereotype `container`. Its `image` is an artifact in it, named as written, with variables such as `${TAG:-latest}`. A service with `build` and without `image` has no artifact; its description says `Built from source.`
 - Each entry of `depends_on` is a communication path. It has no arrow, so the description of the service says what it needs: `Depends on: db, cache.` Two services that need each other have one path. A dependency on the service itself, or on one that is not in the file, is left out.
+- The description has one line for each of these facts, after those above, and none for what a service does not have:
+  - `Networks: front, back.` from `networks`, written as a list or a mapping.
+  - `Volumes: data → /var/lib/postgresql/data.` from `volumes`, in the short and the long form: named volumes only, each with its path in the container. A source that starts with `/`, `\`, `.` or `~`, has a `$` in it or is a drive such as `C:\data` is a path of the host and is left out, as are `tmpfs` and anonymous volumes.
+  - `Ports: 8080:80.` from `ports`: the short form as written, also a number, and the long form as `published:target`, with `/protocol` when it has one. Variables stay as written.
 - The diagram has the `name` of the project, else that of the file. YAML anchors, aliases and merge keys (`<<`) are resolved.
 
-Everything else is left out, also networks, volumes and ports. Notices name `include` and `extends`, whose files are not read, `profiles`, `deploy` and other settings of services. **No value of `environment`, `env_file`, `secrets`, `configs`, `command`, `labels` or `build` gets into the diagram, a notice or an error.** Service names, the project name and images are copied as they are, so keep passwords out of those, also out of the default value of a variable.
+Everything else is left out, also the settings of networks and volumes, such as `driver_opts`: they are no elements of the diagram. Notices name `include` and `extends`, whose files are not read, `profiles`, `deploy`, `network_mode`, `expose`, the volumes that are not listed, networks and volumes that no service uses, and other settings of services. **No value of `environment`, `env_file`, `secrets`, `configs`, `command`, `labels` or `build` gets into the diagram, a notice or an error.** Service names, the project name and images are copied as they are, so keep passwords out of those, also out of the default value of a variable.
 
 ## Nodes, artifacts and stereotypes
 
