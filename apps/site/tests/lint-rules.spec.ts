@@ -22,6 +22,7 @@ describe('the lint rules page', () => {
       'docs/specs/deployment-diagram-format.md',
       'docs/specs/er-diagram-format.md',
       'docs/specs/c4-diagram-format.md',
+      'docs/specs/data-flow-diagram-format.md',
       'docs/specs/mindmap-format.md',
       'docs/specs/flowchart-format.md',
     ];
