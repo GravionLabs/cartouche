@@ -178,6 +178,27 @@ describe('readErDiagramSql: schemas', () => {
     expect(notes).toEqual(['Schemas before names are left out.']);
   });
 
+  it.each(['auth', '"Public"'])('takes no table without a schema for one of %s', (schema) => {
+    const { model, notes } = read(
+      'CREATE TABLE users (id int PRIMARY KEY);',
+      `CREATE TABLE p (u int REFERENCES ${schema}.users(id));`,
+    );
+
+    expect(model.relationships).toEqual([]);
+    expect(notes).toEqual([
+      'Foreign keys to tables that are not in the file give no relationship.',
+    ]);
+  });
+
+  it.each(['public', 'MAIN'])('takes a table without a schema for one of %s', (schema) => {
+    const { model } = read(
+      'CREATE TABLE users (id int PRIMARY KEY);',
+      `CREATE TABLE p (u int REFERENCES ${schema}.users);`,
+    );
+
+    expect(model.relationships.map(({ from, to }) => [from, to])).toEqual([['users', 'p']]);
+  });
+
   it('reads a table that is created twice once', () => {
     const { model, notes } = read(
       'CREATE TABLE a (x int);',
@@ -239,6 +260,17 @@ describe('readErDiagramSql: what is left out', () => {
     expect(JSON.stringify([model, notes])).not.toContain('secret');
   });
 
+  it.each([
+    'CREATE TEMP TABLE t ON COMMIT DROP AS SELECT 1;',
+    'CREATE TABLE t WITH (fillfactor=70) AS SELECT 1;',
+    'CREATE TABLE t USING heap TABLESPACE fast AS SELECT 1;',
+  ])('skips a table from a query with options: %s', (text) => {
+    const { model, notes } = read(text, 'CREATE TABLE a (x int);');
+
+    expect(names(model)).toEqual(['a']);
+    expect(notes).toEqual(['Tables made from a query, as a partition or of a type are left out.']);
+  });
+
   it('skips a trigger of SQLite with its body as one statement', () => {
     const { model, notes } = read(
       'CREATE TRIGGER t AFTER INSERT ON a BEGIN',
@@ -270,6 +302,7 @@ describe('readErDiagramSql: errors', () => {
     ['', 'The file has no CREATE TABLE that can be read', 1, 1],
     ['CREATE TABLE a AS SELECT 1;', 'The file has no CREATE TABLE that can be read', 1, 1],
     ['CREATE TABLE a', 'A "(" is expected here', 1, 15],
+    ['CREATE TABLE a\nCREATE TABLE b AS SELECT 1;', 'A "(" is expected here', 2, 1],
     ['CREATE TABLE a (\n  x int,\n);', 'A name is expected here', 3, 1],
     ['CREATE TABLE a (x int', 'A "," or a ")" is expected here', 1, 22],
     ['CREATE TABLE a (x int NOT);', 'This part of a column is not read', 1, 23],

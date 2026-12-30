@@ -328,15 +328,16 @@ class Reader {
   private table(statement: Statement): void {
     statement.take('IF', 'NOT', 'EXISTS');
     const name = statement.tableName();
-    if (['AS', 'PARTITION', 'OF'].includes(statement.keyword() ?? '')) {
+    if (['PARTITION', 'OF'].includes(statement.keyword() ?? '')) {
       this.found.add('derived');
       return;
     }
-    if (!statement.is('(')) statement.fail('A "(" is expected here');
-    if (isQuery(statement)) {
+    const columnsFollow = statement.is('(');
+    if (columnsFollow ? isQuery(statement) : asFollows(statement, 0)) {
       this.found.add('derived');
       return;
     }
+    if (!columnsFollow) statement.fail('A "(" is expected here');
     statement.expect('(');
     const draft: Draft = {
       name,
@@ -697,15 +698,25 @@ function isQuery(statement: Statement): boolean {
     if (!statement.is(',', ahead + 1)) return false;
     ahead += 2;
   }
-  // Options of the table may stand before `AS`.
-  for (ahead += 2; statement.peek(ahead); ahead++) {
-    if (statement.keyword(ahead) === 'AS') return true;
+  return asFollows(statement, ahead + 2);
+}
+
+/** Whether the `AS` of a query comes, possibly after options of the table. */
+function asFollows(statement: Statement, from: number): boolean {
+  for (let ahead = from; statement.peek(ahead); ahead++) {
+    const keyword = statement.keyword(ahead);
+    // Without the `;` this would reach into the next statement.
+    if (keyword === 'CREATE') return false;
+    if (keyword === 'AS') return true;
   }
   return false;
 }
 
 /** A name as SQL tells two apart: a plain one without regard to case. */
 const comparedAs = ({ value, quoted }: Name): string => (quoted ? value : value.toLowerCase());
+
+/** The schemas that a table without one is in: that of PostgreSQL and that of SQLite. */
+const DEFAULT_SCHEMAS = new Set(['public', 'main']);
 
 /** The tables of one name without the schema. */
 class SameName {
@@ -723,11 +734,14 @@ class SameName {
   }
 
   /**
-   * The table with `schema`. A name without one means the schema `from` of the table that says it,
+   * The table with `schema`; for a default schema also the one that says none. A name without one means the schema `from` of the table that says it,
    * then the table without a schema, then `public`, then the only one of this name.
    */
   find(schema: Name | undefined, from: Name | undefined): Draft | undefined {
-    if (schema) return this.bySchema.find(schema) ?? this.without;
+    if (schema) {
+      const byDefault = DEFAULT_SCHEMAS.has(comparedAs(schema));
+      return this.bySchema.find(schema) ?? (byDefault ? this.without : undefined);
+    }
     return (
       (from && this.bySchema.find(from)) ??
       this.without ??
