@@ -1,0 +1,61 @@
+kind: sequence-diagram
+version: 1
+name: Sign in
+participants:
+  - id: Member
+    name: Member
+    kind: actor
+  - id: Web
+    name: Web app
+    kind: participant
+  - id: Auth
+    name: Sign-in service
+    kind: participant
+  - id: Accounts
+    name: Accounts
+    kind: database
+messages:
+  - id: m1
+    from: Member
+    to: Web
+    text: open the page
+    kind: sync
+    activate: true
+  - id: m2
+    from: Web
+    to: Auth
+    text: check password
+    kind: sync
+    activate: true
+  - id: m3
+    from: Auth
+    to: Accounts
+    text: find account
+    kind: sync
+    activate: true
+  - id: m4
+    from: Accounts
+    to: Auth
+    text: account
+    kind: reply
+  - fragment: alt
+    label: password matches
+    messages:
+      - id: m5
+        from: Auth
+        to: Web
+        text: token
+        kind: reply
+    else:
+      - label: wrong password
+        messages:
+          - id: m6
+            from: Web
+            to: Member
+            text: try again
+            kind: reply
+  - id: m7
+    from: Web
+    to: Member
+    text: page
+    kind: reply

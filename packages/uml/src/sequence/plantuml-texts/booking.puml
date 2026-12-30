@@ -1,0 +1,20 @@
+@startuml
+mainframe Booking
+hide footbox
+participant Guest <<external>> #LightBlue
+collections Hotels
+boundary "Booking desk" as Desk
+
+{asked} Guest -> Desk : ask for a room
+ref over Desk, Hotels
+  Search for
+  free rooms
+end ref
+hnote over Desk : waits
+{answered} Desk --\ Guest : offers
+{asked} <-> {answered} : under a minute
+newpage
+group Confirmation [by mail]
+  Guest <-> Desk : confirm [[http://example.com/terms the terms]]
+end
+@enduml
