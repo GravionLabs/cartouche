@@ -66,11 +66,13 @@ export function renderStateDiagramMarkdown(
   return `${blocks.join('\n\n')}\n`;
 }
 
-function label(state: State): string {
-  return escape(plainLabel(state));
+/** The name; a pseudostate is marked with its type, and needs none. */
+function label({ type, name }: State): string {
+  if (type === 'state') return escape(name ?? '');
+  return name ? `${escape(name)} (${type})` : `(${type})`;
 }
 
-/** The name; a pseudostate is marked with its type, and needs none. */
+/** As `label`, unescaped: the section of the annotations escapes its names itself. */
 function plainLabel({ type, name }: State): string {
   if (type === 'state') return name ?? '';
   return name ? `${name} (${type})` : `(${type})`;
