@@ -1,4 +1,10 @@
-import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  heading,
+  table,
+  withLineNames,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeClassDiagram } from './describe';
 import type { Attribute, ClassDiagram, Method } from './model';
@@ -84,6 +90,8 @@ export function renderClassDiagramMarkdown(
       ]),
     ),
   );
+  const names = withLineNames([...packageNames, ...classNames], diagram.relations, (r) => r.label);
+  blocks.push(...annotationSection(diagram.annotations, names));
   return `${blocks.join('\n\n')}\n`;
 }
 

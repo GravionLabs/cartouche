@@ -105,3 +105,24 @@ describe('renderSequenceDiagramMarkdown', () => {
     ]);
   });
 });
+
+describe('renderSequenceDiagramMarkdown with notes and frames', () => {
+  it('names a reference by its text and a message without one by its number', () => {
+    const page = renderSequenceDiagramMarkdown(
+      {
+        ...sequenceDiagramKind.create('Shop'),
+        numbered: true,
+        participants: [{ id: 'a', name: 'A', kind: 'actor' }],
+        groups: [{ id: 'g', name: 'Front', participants: ['a'] }],
+        messages: [
+          { id: 'r', ref: 'Login', over: ['a'] },
+          { id: 'm', from: 'a', to: 'a', kind: 'sync' },
+        ],
+        annotations: [{ id: 'f', type: 'frame', around: ['r', 'm', 'g'] }],
+      },
+      { baseName: 'shop' },
+    );
+
+    expect(page).toContain('|  | Login, message 1, Front |');
+  });
+});

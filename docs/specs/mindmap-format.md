@@ -110,7 +110,7 @@ annotations:
 
 The picture shows a note as a small card with a line to its node, beside it or, without room there, below the map; it covers no node. A frame is a colored border behind its nodes, with its name above them, or below them where another text stands above; it encloses the nodes it names, not their branches. Notes and frames move no node, and the picture grows for them. A note whose `to` is unknown stands below the map without a line; an unknown `id` in `around` is left out, and a frame without a known node is not drawn. Where nodes are folded, a note of a hidden node and a frame around hidden nodes alone are not placed; a frame around some hidden nodes encloses the others.
 
-The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` does not list them yet. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. The Markdown page does not list them yet; saving a file keeps them.
+The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` does not list them yet. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
 
 ## Layout and drawing
 

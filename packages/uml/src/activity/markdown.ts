@@ -1,4 +1,10 @@
-import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  heading,
+  table,
+  withLineNames,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeActivityDiagram } from './describe';
 import type { ActivityDiagram } from './model';
@@ -57,5 +63,14 @@ export function renderActivityDiagramMarkdown(
       diagram.flows.map((flow) => [named(flow.from), named(flow.to), escape(flow.guard ?? '')]),
     ),
   );
+  const names = withLineNames(
+    [
+      ...(diagram.lanes ?? []).map((lane) => [lane.id, lane.name] as const),
+      // As the flows name them.
+      ...diagram.nodes.map((n) => [n.id, n.name || `(${n.type} ${n.id})`] as const),
+    ],
+    diagram.flows,
+  );
+  blocks.push(...annotationSection(diagram.annotations, names));
   return `${blocks.join('\n\n')}\n`;
 }
