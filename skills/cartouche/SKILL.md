@@ -133,10 +133,10 @@ container) and its published ports (`ports`, as written). Left out are paths of 
 `network_mode`, `expose`, the settings of networks and volumes, networks and volumes that no service uses and all other
 settings, so no value of `environment` or `secrets` gets out. `include` and `extends` are not followed.
 
-`convert` also reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL or SQLite into an
+`convert` also reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL, SQLite, MySQL or MariaDB into an
 entity-relationship diagram (`cartouche convert schema.sql --to yaml --out docs/shop.er.yaml`): columns with their
-types, keys, and a relationship per foreign key, also from a dump of `pg_dump` in the plain format: keys and columns that
-`ALTER TABLE` adds, `CREATE UNIQUE INDEX` and `COMMENT ON TABLE` are read and rows are skipped. Other statements,
+types, keys, and a relationship per foreign key, also from a dump of `mysqldump` or of `pg_dump` in the plain format: keys and columns that
+`ALTER TABLE` adds, `CREATE UNIQUE INDEX`, `COMMENT ON TABLE` and the `COMMENT` of a table are read and rows are skipped. Other statements,
 defaults, checks and the like are left out and named on standard error.
 
 `convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and

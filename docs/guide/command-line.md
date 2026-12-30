@@ -192,7 +192,7 @@ What is left out is named on standard error; the guides of [class diagrams](clas
 
 ### SQL
 
-`convert` reads the `CREATE TABLE` statements of a `*.sql` file of PostgreSQL or SQLite, and the later changes of these tables, into an entity-relationship diagram; a dump of `pg_dump` in the plain format is such a file.
+`convert` reads the `CREATE TABLE` statements of a `*.sql` file of PostgreSQL, SQLite, MySQL or MariaDB, and the later changes of these tables, into an entity-relationship diagram; a dump of `pg_dump` in the plain format or of `mysqldump` is such a file.
 
 ```sh
 cartouche convert schema.sql --to yaml --out shop.er.yaml

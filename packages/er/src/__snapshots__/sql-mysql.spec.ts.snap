@@ -1,0 +1,258 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`readErDiagramSql of MySQL: a dump of mysqldump > gives the expected diagram 1`] = `
+{
+  "entities": [
+    {
+      "attributes": [
+        {
+          "key": true,
+          "name": "id",
+          "type": "bigint unsigned",
+        },
+        {
+          "foreign": true,
+          "name": "customer_id",
+          "type": "bigint unsigned",
+        },
+        {
+          "name": "street",
+          "type": "varchar(200)",
+        },
+        {
+          "name": "city",
+          "optional": true,
+          "type": "varchar(80)",
+        },
+        {
+          "name": "location",
+          "type": "point",
+        },
+      ],
+      "id": "addresses",
+      "name": "addresses",
+    },
+    {
+      "attributes": [
+        {
+          "key": true,
+          "name": "id",
+          "type": "int unsigned",
+        },
+        {
+          "name": "name",
+          "type": "varchar(80)",
+          "unique": true,
+        },
+        {
+          "foreign": true,
+          "name": "parent_id",
+          "optional": true,
+          "type": "int unsigned",
+        },
+      ],
+      "id": "categories",
+      "name": "categories",
+    },
+    {
+      "attributes": [
+        {
+          "key": true,
+          "name": "id",
+          "type": "bigint unsigned",
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "unique": true,
+        },
+        {
+          "name": "nickname",
+          "optional": true,
+          "type": "varchar(40)",
+          "unique": true,
+        },
+        {
+          "name": "state",
+          "type": "enum('new','it\\'s ok','blocked')",
+        },
+        {
+          "name": "roles",
+          "optional": true,
+          "type": "set('buyer','seller')",
+        },
+        {
+          "name": "number",
+          "type": "int(8) unsigned zerofill",
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp(6)",
+        },
+        {
+          "name": "updated_at",
+          "optional": true,
+          "type": "timestamp",
+        },
+        {
+          "name": "secret_code",
+          "optional": true,
+          "type": "varchar(8)",
+        },
+      ],
+      "description": "Who has ordered; the 'account' of a person.",
+      "id": "customers",
+      "name": "customers",
+    },
+    {
+      "attributes": [
+        {
+          "foreign": true,
+          "key": true,
+          "name": "order_id",
+          "type": "bigint unsigned",
+        },
+        {
+          "foreign": true,
+          "key": true,
+          "name": "product_id",
+          "type": "bigint unsigned",
+        },
+        {
+          "name": "quantity",
+          "type": "int",
+        },
+        {
+          "name": "total",
+          "optional": true,
+          "type": "decimal(12,2)",
+        },
+      ],
+      "id": "order_lines",
+      "name": "order_lines",
+    },
+    {
+      "attributes": [
+        {
+          "key": true,
+          "name": "id",
+          "type": "bigint unsigned",
+        },
+        {
+          "foreign": true,
+          "name": "customer_id",
+          "type": "bigint unsigned",
+        },
+        {
+          "foreign": true,
+          "name": "address_id",
+          "optional": true,
+          "type": "bigint unsigned",
+        },
+        {
+          "name": "key",
+          "type": "varchar(20)",
+        },
+      ],
+      "id": "orders",
+      "name": "orders",
+    },
+    {
+      "attributes": [
+        {
+          "key": true,
+          "name": "id",
+          "type": "bigint unsigned",
+        },
+        {
+          "foreign": true,
+          "name": "category_id",
+          "optional": true,
+          "type": "int unsigned",
+        },
+        {
+          "name": "sku",
+          "type": "varchar(40)",
+          "unique": true,
+        },
+        {
+          "name": "price",
+          "type": "decimal(10,2)",
+        },
+      ],
+      "id": "products",
+      "name": "products",
+    },
+  ],
+  "kind": "er-diagram",
+  "name": "shop",
+  "relationships": [
+    {
+      "cardinality": {
+        "from": "one",
+        "to": "zero-or-many",
+      },
+      "from": "customers",
+      "id": "customers-addresses",
+      "to": "addresses",
+    },
+    {
+      "cardinality": {
+        "from": "zero-or-one",
+        "to": "zero-or-many",
+      },
+      "from": "categories",
+      "id": "categories-categories",
+      "to": "categories",
+    },
+    {
+      "cardinality": {
+        "from": "one",
+        "to": "zero-or-many",
+      },
+      "from": "orders",
+      "id": "orders-order_lines",
+      "identifying": true,
+      "to": "order_lines",
+    },
+    {
+      "cardinality": {
+        "from": "one",
+        "to": "zero-or-many",
+      },
+      "from": "products",
+      "id": "products-order_lines",
+      "identifying": true,
+      "to": "order_lines",
+    },
+    {
+      "cardinality": {
+        "from": "zero-or-one",
+        "to": "zero-or-many",
+      },
+      "from": "addresses",
+      "id": "addresses-orders",
+      "to": "orders",
+    },
+    {
+      "cardinality": {
+        "from": "one",
+        "to": "zero-or-many",
+      },
+      "from": "customers",
+      "id": "customers-orders",
+      "to": "orders",
+    },
+    {
+      "cardinality": {
+        "from": "zero-or-one",
+        "to": "zero-or-many",
+      },
+      "from": "categories",
+      "id": "categories-products",
+      "to": "products",
+    },
+  ],
+  "version": 1,
+}
+`;
