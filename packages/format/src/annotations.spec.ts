@@ -3,7 +3,6 @@ import {
   type Annotation,
   annotationEntries,
   annotationFindings,
-  annotationIds,
   readAnnotations,
 } from './annotations';
 import { idReader } from './checks';
@@ -174,20 +173,5 @@ describe('annotationFindings', () => {
         { id: 'f', type: 'frame', around: ['n'] },
       ]).map(([, code]) => code),
     ).toEqual(['unknown-note-target', 'unknown-frame-element']);
-  });
-});
-
-describe('annotationIds', () => {
-  it('gives the ids of the annotations and those they name', () => {
-    expect(
-      annotationIds({
-        annotations: [
-          { id: 'n', type: 'note', text: 'Why' },
-          { id: 'm', type: 'note', text: 'Why', to: 'a' },
-          { id: 'f', type: 'frame', around: ['b', 'c'] },
-        ],
-      }),
-    ).toEqual(['n', 'm', 'a', 'f', 'b', 'c']);
-    expect(annotationIds({})).toEqual([]);
   });
 });

@@ -39,7 +39,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 **Open…** in the web app and the desktop app also takes `*.cs` files. All that you pick together become one new, unsaved class diagram, named after the first; the C# files are not changed. A dropped file becomes a diagram of its own. The code is only read, as text, and does not leave your machine; the parser is loaded with the first C# file.
 
-[The command line](command-line.md#import-code) says what is read and how it is drawn. It also takes whole folders and has options, such as public types only. A diagram takes at most 200 types; above that, pick fewer files.
+[Class diagrams from code](class-diagrams-from-code.md) shows the three ways and what is read. [The command line](command-line.md#import-code) says what is read and how it is drawn. It also takes whole folders and has options, such as public types only. A diagram takes at most 200 types; above that, pick fewer files.
 
 A notice names what is missing from the diagram, with file and line: the first 20 places, and how many more there are.
 
@@ -107,9 +107,16 @@ An association can say which class knows the other: choose **Navigable** in the 
 
 ## Notes and frames
 
-The [source](#the-text-saving-and-exporting) can hold notes and colored frames around elements, in the list [`annotations`](../specs/class-diagram-format.md#notes-and-frames). The canvas shows them where the exported picture has them: a note as a small card with a line to its element, a frame as a border around its elements.
+A diagram can have notes and colored frames around elements, in the list [`annotations`](../specs/class-diagram-format.md#notes-and-frames) of its [source](#the-text-saving-and-exporting). The canvas shows them where the exported picture has them: a note as a small card with a line to its element, a frame as a border around its elements.
 
-A click on a note, or on the border or name of a frame, selects it; a press inside a frame goes to what lies there. The arrow keys reach both, the search finds a note by its text and a frame by its name, and a problem of one is marked on it. They are added, changed and deleted in the source.
+A click on a note, or on the border or name of a frame, selects it; a press inside a frame goes to what lies there. The arrow keys reach both, the search finds a note by its text and a frame by its name, and a problem of one is marked on it.
+
+- **Add note** in the toolbar, in the context menu or with `T` adds a note with a line to the selected element. Without one selected element the note is free: it lies where the menu was opened, or in the middle of the view.
+- **Add frame**, also in the menu of an element or with `Shift+F`, adds a frame around the selected elements and needs at least one.
+- `Delete` or **Delete** removes the selected notes and frames, alone or together with elements; the elements of a deleted frame stay.
+- When an element is deleted, its note stays without a line, a frame loses the element, and a frame without elements goes.
+
+Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Their texts, names and colors, and what a frame is around, are changed in the source. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way.
 
 ## Packages in packages
 

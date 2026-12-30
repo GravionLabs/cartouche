@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   addBranch,
   changeBranch,
@@ -31,6 +31,7 @@ import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
 import { Icon } from '../../shell/icon';
+import { LinkedFiles } from '../../shell/linked-files';
 import { entriesIn, fragmentsOf, notesOf, removeElements } from './edits';
 import { WalkthroughPanel } from './walkthrough-panel';
 import { WalkthroughStore } from './walkthrough-store';
@@ -83,6 +84,13 @@ type Shown =
 export class SequenceInspector {
   private readonly store = inject<DocumentStore<SequenceDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
+  private readonly linked = inject(LinkedFiles);
+  /** Why the file of a reference was not opened. */
+  private readonly unopened = signal<{
+    readonly ref: string;
+    readonly file: string;
+    readonly text: string;
+  } | null>(null);
   protected readonly walkthrough = inject(WalkthroughStore);
 
   protected readonly icons = ICONS;
@@ -154,6 +162,24 @@ export class SequenceInspector {
 
   protected setRefFile(id: string, value: string): void {
     this.store.apply((model) => changeInteractionRef(model, id, { file: value.trim() }));
+  }
+
+  protected canOpen({ file }: InteractionRef): boolean {
+    return this.linked.canOpen(this.store.file(), file);
+  }
+
+  protected async openFile({ id, file }: InteractionRef): Promise<void> {
+    const from = this.store.file();
+    if (!from || !file) return;
+    this.unopened.set(null);
+    const text = await this.linked.open(from, file);
+    if (text !== null) this.unopened.set({ ref: id, file, text });
+  }
+
+  /** Only while the reference names the file that was not opened. */
+  protected openError({ id, file }: InteractionRef): string | null {
+    const unopened = this.unopened();
+    return unopened?.ref === id && unopened.file === file ? unopened.text : null;
   }
 
   /** The last participant stays: a reference is over at least one. */

@@ -115,7 +115,7 @@ describe.each(KINDS)('context menu of $id', (editor, sample, node, forSelection)
     });
     await TestBed.inject(ApplicationRef).whenStable();
     const adds = opened.commands
-      .filter((c) => c.group === 'edit' && c.id !== 'delete' && !c.onSelection)
+      .filter((c) => c.group === 'edit' && c.id !== 'delete' && c.onSelection !== true)
       .map((c) => c.label);
 
     await rightClick(() => element.querySelector('f-flow'));
@@ -123,9 +123,13 @@ describe.each(KINDS)('context menu of $id', (editor, sample, node, forSelection)
 
     await rightClick(() => element.querySelector(node));
     await until(() => expect(labels()).toContain('Rename'));
+    const { annotations } = kind;
+    const note = annotations?.linkedNotesOnly ? 'Add linked note' : 'Add note';
+    const shared = annotations ? [note, 'Add frame'] : [];
     expect(labels()).toEqual([
       'Rename',
       ...forSelection,
+      ...shared,
       'Cut',
       'Copy',
       'Duplicate',
@@ -247,6 +251,8 @@ describe('context menu of a mind map', () => {
     await until(() => expect(labels()).toContain('Rename'));
     expect(labels()).toEqual([
       'Rename',
+      'Add linked note',
+      'Add frame',
       'Cut',
       'Copy',
       'Duplicate',

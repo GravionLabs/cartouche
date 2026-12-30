@@ -11,6 +11,7 @@ Cartouche keeps diagrams as small YAML files in git. Draw them in the editor in 
 ## Diagrams
 
 - [Class diagrams](class-diagrams.md): draw and edit them.
+- [Class diagrams from code](class-diagrams-from-code.md): the C# code of a project, on the command line, in the web app and in VS Code.
 - [Sequence diagrams](sequence-diagrams.md): participants, messages, fragments and notes.
 - [State diagrams](state-diagrams.md): states, also inside others, transitions and exports.
 - [Activity diagrams](activity-diagrams.md): actions, decisions, forks and joins, and exports.

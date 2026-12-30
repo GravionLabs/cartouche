@@ -15,6 +15,7 @@ import {
 import { annotationTexts } from '../canvas/canvas-annotations';
 import { CanvasControls } from '../canvas/canvas-controls';
 import type { FileRef } from '../host/host';
+import { withAnnotationCommands } from './annotation-commands';
 import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
 import type {
   CommandContribution,
@@ -34,7 +35,7 @@ export interface OpenDocument {
   readonly module: DiagramEditorModule;
   readonly injector: EnvironmentInjector;
   readonly store: DocumentStore;
-  /** What the kind adds to the toolbar. */
+  /** What the kind adds to the toolbar, with the commands for notes and frames where it has them. */
   readonly commands: readonly CommandContribution[];
   /** Set for a kind the user can arrange. */
   readonly layout?: LayoutContribution;
@@ -209,7 +210,9 @@ export class DocumentRegistry {
       ],
       this.parent,
     );
-    const commands = runInInjectionContext(injector, () => module.commands?.() ?? []);
+    const commands = runInInjectionContext(injector, () =>
+      withAnnotationCommands(module.commands?.() ?? []),
+    );
     const layout = runInInjectionContext(injector, () => module.layout?.());
     const details = runInInjectionContext(injector, () => module.details?.());
     const store = injector.get(DocumentStore);

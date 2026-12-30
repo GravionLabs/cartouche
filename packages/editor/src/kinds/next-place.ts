@@ -1,5 +1,7 @@
 // Where an element goes that is added where a line was let go, for whatever kind.
-import { overlaps, placesFor, type Point, type Rect } from '@gravionlabs/cartouche-format';
+import type { Point, Rect } from '@gravionlabs/cartouche-format';
+// Not the package as a whole, which brings YAML and the layout: the shell places notes with this.
+import { overlaps, placesFor } from '@gravionlabs/cartouche-format/arrange';
 import { onDot } from '../canvas/grid-preference';
 
 /** From where to where a new element may reach across the flow, as a lane allows. */
