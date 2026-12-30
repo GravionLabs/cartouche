@@ -1,3 +1,4 @@
+import { THEMES } from '@gravionlabs/cartouche-drawing';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { describe, expect, it } from 'vitest';
 import { addState } from './edits';
@@ -143,5 +144,122 @@ describe('notes and frames of a state diagram', () => {
     const next = addState(read(ANNOTATED), { name: 'why' });
 
     expect(next.states.at(-1)!.id).toBe('why-2');
+  });
+});
+
+describe('notes and frames in the picture of a comparison', () => {
+  const RED = '#c62828';
+  const card = (id: string, x: number, y: number) =>
+    `  - { id: ${id}, name: ${id}, position: { x: ${x}, y: ${y} } }\n`;
+  const chart = (states: string, annotations = '') =>
+    read(
+      `kind: state-diagram\nversion: 1\nname: A\nstates:\n${states}transitions: []\n` +
+        (annotations && `annotations:\n${annotations}`),
+    );
+  const draw = (from: ReturnType<typeof chart>, to: ReturnType<typeof chart>) =>
+    kind.diffSvg!(from, to, {});
+  /** The upper left corners of the borders with this mark. */
+  const cornersOf = (svg: string, mark: string) =>
+    [...svg.matchAll(new RegExp(`class="mark-${mark}" x="([^"]+)" y="([^"]+)"`, 'g'))].map(
+      ([, x, y]) => [Number(x), Number(y)],
+    );
+  /** The ends of the dashed line of the only removed note. */
+  const lineOf = (svg: string) => {
+    const line = new RegExp(
+      `<path d="M(\\S+) (\\S+)L(\\S+) (\\S+)" fill="none" stroke="${RED}" stroke-dasharray="3 3"`,
+    ).exec(svg);
+    return line?.slice(1).map(Number);
+  };
+  const NOTE = '  - { id: n, type: note, text: Hi, to: a, position: { x: 400, y: 0 } }\n';
+
+  it('have the signs of the other changes, and those that stayed none', () => {
+    const states = card('a', 0, 0) + card('b', 0, 200);
+    const svg = draw(
+      chart(
+        states,
+        '  - { id: same, type: note, text: Same }\n' +
+          '  - { id: n, type: note, text: Was }\n' +
+          '  - { id: old, type: frame, name: Old, around: [a] }\n',
+      ),
+      chart(
+        states,
+        '  - { id: same, type: note, text: Same }\n' +
+          '  - { id: n, type: note, text: Is }\n' +
+          '  - { id: new, type: frame, name: New, around: [b] }\n',
+      ),
+    );
+
+    for (const mark of ['added', 'removed', 'changed']) {
+      expect(cornersOf(svg, mark)).toHaveLength(1);
+      // With the one of the legend.
+      expect(svg.split(`class="sign-${mark}"`)).toHaveLength(3);
+    }
+    expect(svg).toContain('>Old</text>');
+    expect(svg).not.toContain('>Was</text>');
+    // Only the one that stayed keeps a border of its own; it would fill the dashes of a mark.
+    expect(svg.match(new RegExp(`stroke="${THEMES.light.primary}"`, 'g'))).toHaveLength(1);
+    expect(svg.match(/<g opacity="0.5">/g)).toHaveLength(1);
+    // The new state has no removed frame.
+    expect(svg).toContain('2 notes and 1 frame.');
+  });
+
+  it('lead from a removed note to its state, which is still there', () => {
+    const svg = draw(chart(card('a', 0, 0), NOTE), chart(card('a', 0, 0)));
+
+    expect(cornersOf(svg, 'removed')).toEqual([[400, 0]]);
+    const { x, width } = kind.layout(chart(card('a', 0, 0))).elements.get('a')!;
+    expect(lineOf(svg)).toMatchObject([400, expect.any(Number), x + width, expect.any(Number)]);
+  });
+
+  it('lead from a removed note to its removed state, also when its id is used otherwise', () => {
+    // The new `a` is a note far away from where the state was.
+    const svg = draw(
+      chart(card('a', 0, 0) + card('b', 0, 200), NOTE),
+      chart(
+        card('b', 0, 200),
+        '  - { id: a, type: note, text: Other, position: { x: 0, y: 900 } }\n',
+      ),
+    );
+
+    expect(cornersOf(svg, 'removed')).toEqual([
+      [0, 0],
+      [400, 0],
+    ]);
+    const [, , x, y] = lineOf(svg)!;
+    expect(x).toBeLessThan(400);
+    expect(y).toBeLessThan(200);
+  });
+
+  it('put a removed note elsewhere when something new stands where it was', () => {
+    const now = chart(card('a', 0, 0) + card('b', 390, 0));
+    const svg = draw(chart(card('a', 0, 0), NOTE), now);
+
+    const [[x, y]] = cornersOf(svg, 'removed') as [[number, number]];
+    const b = kind.layout(now).elements.get('b')!;
+    expect(overlap({ x, y, width: 36, height: 30 }, b)).toBe(false);
+  });
+
+  it('leave a removed note on the state that it covered before', () => {
+    const over = '  - { id: n, type: note, text: Hi, position: { x: 10, y: 10 } }\n';
+
+    expect(
+      cornersOf(draw(chart(card('a', 0, 0), over), chart(card('a', 0, 0))), 'removed'),
+    ).toEqual([[10, 10]]);
+  });
+
+  it('leave a removed note in a state that now holds others', () => {
+    const inner = '  - { id: i, name: I, parent: p, position: { x: 100, y: 100 } }\n';
+    const wide = '  - { id: j, name: J, parent: p, position: { x: 600, y: 300 } }\n';
+    const now = chart(`  - { id: p, name: P }\n${inner}${wide}`);
+    const was = chart(inner.replace(' parent: p,', ''), NOTE.replace('y: 0', 'y: 200'));
+
+    expect(cornersOf(draw(was, now), 'removed')).toEqual([[400, 200]]);
+  });
+
+  it('do not change with the same notes and frames in both', () => {
+    const model = read(ANNOTATED);
+
+    expect(kind.diff!(model, read(ANNOTATED))).toEqual({ changes: [], positionsChanged: 0 });
+    expect(kind.diffSvg!(model, read(ANNOTATED), {})).toBe(kind.svg(model, {}));
   });
 });

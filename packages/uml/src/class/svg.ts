@@ -83,7 +83,7 @@ export function drawClassDiagram(
 
   const { annotations } = layout;
   const { behind = [], front = [] } = annotations
-    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint)
     : {};
 
   const drawn: Drawn[] = [
@@ -109,7 +109,7 @@ export function drawClassDiagram(
       alternative: [
         comparison?.summary,
         alternative,
-        annotations && annotationSentence(annotations),
+        annotations && annotationSentence(diagram.annotations ?? [], annotations, paint),
       ]
         .filter(Boolean)
         .join(' '),

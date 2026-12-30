@@ -90,7 +90,7 @@ export function drawMindMap(
 
   const { annotations } = layout;
   const { behind = [], front = [] } = annotations
-    ? drawAnnotations(map.annotations ?? [], annotations, theme, paint !== undefined)
+    ? drawAnnotations(map.annotations ?? [], annotations, theme, paint)
     : {};
 
   let view = viewOf([layout.bounds]);
@@ -107,7 +107,7 @@ export function drawMindMap(
       alternative: [
         comparison?.summary,
         alternative,
-        annotations && annotationSentence(annotations),
+        annotations && annotationSentence(map.annotations ?? [], annotations, paint),
       ]
         .filter(Boolean)
         .join(' '),
