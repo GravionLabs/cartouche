@@ -11,6 +11,8 @@
   (connectRequested)="onConnect($event)"
   (lineLetGo)="onLineLetGo($event)"
   (relinked)="onRelinked($event)"
+  (bendsDragged)="bending.set($event)"
+  (bendsChanged)="onBendsChanged($event)"
   (moved)="onMoved($event)"
   (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"

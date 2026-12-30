@@ -53,6 +53,7 @@ import { CANVAS_A11Y, KeyboardGrab } from './canvas-a11y';
 import { annotationsOf, NO_ANNOTATIONS } from './canvas-annotations';
 import { CanvasControls, ZOOM_LIMITS } from './canvas-controls';
 import {
+  CanvasBends,
   CanvasConnection,
   CanvasDrag,
   CanvasGroup,
@@ -75,11 +76,12 @@ import {
   CanvasLineFieldTemplate,
   CanvasNodeTemplate,
 } from './canvas-node-template';
-import { CORNER, drawnLines, lineAnchors } from './canvas-lines';
+import { CORNER, dotId, drawnLines, lineAnchors } from './canvas-lines';
 import { ROUTED, routedBuilder } from './connection-lines';
-import { CanvasView, drawnSize, whenDrawn } from './canvas-view';
-import { DOUBLE_CLICK_TIME, Gesture, SelectingClick, SettledClick, WindowPoint } from './gesture';
+import { CanvasView, drawnSize, isFreeAt, whenDrawn } from './canvas-view';
+import { DOUBLE_CLICK_TIME, Gesture, pointOf, SelectingClick, SettledClick } from './gesture';
 import { GridPreference } from './grid-preference';
+import { LineBendHandles } from './line-bend-handles';
 import { LineInsertButton } from './line-insert-button';
 import { snapped } from './snapped';
 import { holdOffSystemMenu } from './system-menu';
@@ -104,7 +106,7 @@ import { ViewMode } from './view-mode';
  * A drag of nodes and groups is reported while it goes on, and Escape ends it without a move. Escape
  * also gives up a line that is being drawn or an end that is being moved with the pointer.
  *
- * The line `insertable` names has a "+" beside its texts, and a press on it is reported.
+ * The "+" of the line `insertable` names and the handles of the `bends` of a selected one report.
  *
  * A double click on a text of a line is reported, and `editedText` puts the field of the `cxLineField`
  * template in the place of one.
@@ -123,7 +125,14 @@ import { ViewMode } from './view-mode';
  */
 @Component({
   selector: 'cx-canvas',
-  imports: [CoversCanvas, FarZoom, FFlowModule, LineInsertButton, NgTemplateOutlet],
+  imports: [
+    CoversCanvas,
+    FarZoom,
+    FFlowModule,
+    LineBendHandles,
+    LineInsertButton,
+    NgTemplateOutlet,
+  ],
   templateUrl: './canvas.html',
   styleUrls: ['./canvas.css', './canvas-lines.css', './canvas-annotations.css'],
   host: {
@@ -174,6 +183,10 @@ export class Canvas implements OnDestroy {
   readonly connectRequested = output<CanvasLink>();
   /** A line was drawn from a node and let go on the canvas, over no node and no panel. */
   readonly lineLetGo = output<CanvasOpenLine>();
+  /** What the bends of a line would be, while one is dragged; `undefined` once that is over. */
+  readonly bendsDragged = output<CanvasBends | undefined>();
+  /** A bend of a line was added, moved or removed. */
+  readonly bendsChanged = output<CanvasBends>();
   /** An end of a connection was dragged to another node. */
   readonly relinked = output<CanvasRelink>();
   /**
@@ -914,15 +927,8 @@ export class Canvas implements OnDestroy {
     }
     // f-flow gives the place in the window.
     const { x, y } = event.dropPosition;
-    if (!this.gesture.lineLetGo || !this.isFreeAt(x, y)) return;
+    if (!this.gesture.lineLetGo || !isFreeAt(this.element.nativeElement, x, y)) return;
     this.lineLetGo.emit({ sourceId: source, at: this.toCanvas(x, y), point: { x, y } });
-  }
-
-  /** Whether the canvas itself is at this point of the window: no node and no panel over it. */
-  private isFreeAt(x: number, y: number): boolean {
-    const element = this.element.nativeElement;
-    const hit = element.ownerDocument.elementFromPoint(x, y);
-    return !!hit && element.contains(hit) && !hit.closest('.f-node, .cx-minimap');
   }
 
   /** An end dropped on nothing stays where it was. */
@@ -948,9 +954,7 @@ export class Canvas implements OnDestroy {
     return this.ends().find(({ id }) => holds(id))?.id;
   }
 
-  protected dotId(id: string): string {
-    return dotId(id);
-  }
+  protected readonly dotId = dotId;
 
   protected onDelete(event: FDeleteSelectedEvent): void {
     const ids = [...event.nodeIds, ...event.groupIds, ...event.connectionIds];
@@ -1021,7 +1025,3 @@ export class Canvas implements OnDestroy {
     this.mediator().execute(new SelectRequest(...this.flowSelection(), false));
   }
 }
-
-const pointOf = ({ clientX, clientY }: MouseEvent): WindowPoint => ({ x: clientX, y: clientY });
-
-const dotId = (nodeId: string): string => `${nodeId}~dot`;

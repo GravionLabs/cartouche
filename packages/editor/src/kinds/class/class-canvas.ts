@@ -23,6 +23,7 @@ import {
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type {
+  CanvasBends,
   CanvasDrag,
   CanvasLink,
   CanvasMove,
@@ -47,6 +48,7 @@ import {
   addLine,
   addNewClass,
   type CardLine,
+  changeBends,
   changeLine,
   changeLabel,
   lineText,
@@ -205,9 +207,22 @@ export class ClassCanvas {
 
   protected readonly groups = computed(() => packageGroups(this.store.model(), this.layout()));
   protected readonly nodes = computed(() => classNodes(this.store.model(), this.layout()));
-  protected readonly connections = computed(() =>
-    relationConnections(this.store.model(), this.layout()),
-  );
+
+  /** The bends of a relation while one is dragged: shown, but no part of the document yet. */
+  protected readonly bending = signal<CanvasBends | undefined>(undefined);
+  private readonly bendingId = computed(() => this.bending()?.id);
+  /** The document as the first bend changes it, so that not every movement places the classes. */
+  private readonly bendable = computed(() => {
+    const id = this.bendingId();
+    const model = this.store.model();
+    return id === undefined ? model : changeBends(model, { id, bends: [{ x: 0, y: 0 }] });
+  });
+  protected readonly connections = computed(() => {
+    const bending = this.bending();
+    if (!bending) return relationConnections(this.store.model(), this.layout());
+    const model = changeBends(this.bendable(), bending);
+    return relationConnections(model, layoutClassDiagram(model));
+  });
 
   protected readonly markers = CLASS_MARKERS;
   protected readonly relationOptions = RELATION_OPTIONS;
@@ -664,6 +679,15 @@ export class ClassCanvas {
       return moveElements(model, moves);
     });
     if (message && !this.store.locked()) this.announce(message);
+  }
+
+  protected onBendsChanged(change: CanvasBends): void {
+    const before = this.store.model();
+    const count = before.relations.find((r) => r.id === change.id)?.bends?.length ?? 0;
+    this.store.apply((model) => changeBends(model, change));
+    if (this.store.model() === before) return;
+    const more = change.bends.length - count;
+    this.announce(`Bend ${more > 0 ? 'added' : more < 0 ? 'removed' : 'moved'}`);
   }
 
   protected onDelete(ids: readonly string[]): void {
