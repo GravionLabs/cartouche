@@ -1,3 +1,4 @@
+export { crossingsOf } from './crossings';
 export { copyDataFlowElements, pasteDataFlowElements } from './clipboard';
 export {
   addDataFlow,
@@ -21,6 +22,7 @@ export {
   type NewDataFlowElement,
 } from './edits';
 export { dataFlowDiagramKind } from './kind';
+export { type DataFlowDiagramLayout, layoutDataFlowDiagram } from './layout';
 export {
   DATA_FLOW_DIAGRAM_KIND,
   DATA_FLOW_DIAGRAM_VERSION,
@@ -33,6 +35,7 @@ export {
 export { parseDataFlowDiagram } from './parse';
 export { hasProcess, holdsElements, mayFlow } from './rules';
 export { serializeDataFlowDiagram, serializeDataFlowDiagramJson } from './serialize';
+export { renderDataFlowDiagramSvg } from './svg';
 export {
   validateDataFlowDiagram,
   type DataFlowFinding,

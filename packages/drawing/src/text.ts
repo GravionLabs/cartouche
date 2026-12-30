@@ -43,3 +43,26 @@ export function textSize(text: string): Size {
     height: lines.length * LINE,
   };
 }
+
+/** The lines of a text, broken between words so that no row is longer than `length` characters. */
+export function wrapText(text: string, length: number): string[] {
+  const rows: string[] = [];
+  for (const line of text.split('\n')) {
+    let row: string[] = [];
+    for (const word of line.split(/\s+/).filter(Boolean)) {
+      const characters = Array.from(word);
+      if (row.length > 0 && row.length + 1 + characters.length <= length) {
+        row.push(' ', ...characters);
+        continue;
+      }
+      if (row.length > 0) rows.push(row.join(''));
+      // A word longer than a row is cut into rows.
+      while (characters.length > length) {
+        rows.push(characters.splice(0, length).join(''));
+      }
+      row = characters;
+    }
+    if (row.length > 0) rows.push(row.join(''));
+  }
+  return rows;
+}

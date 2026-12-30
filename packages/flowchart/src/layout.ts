@@ -1,22 +1,13 @@
-import {
-  drawNestedLines,
-  layoutNested,
-  linkLabels,
-  type LinkLabel,
-  moveApart,
-  obstacleIndex,
-} from '@gravionlabs/cartouche-drawing';
+import { drawDetouredLines, layoutNested, type LinkLabel } from '@gravionlabs/cartouche-drawing';
 import {
   type DiagramLayout,
-  ancestorsOf,
   isHorizontal,
   nestingOf,
   type Point,
   type Rect,
   unionRects,
 } from '@gravionlabs/cartouche-format';
-import { around } from './detour';
-import type { Flowchart, FlowchartLine, FlowchartNode } from './model';
+import type { Flowchart, FlowchartLine } from './model';
 import { ontoShape } from './outline';
 import { flowchartLabel, flowchartSize, shapeOf } from './size';
 
@@ -64,36 +55,19 @@ export function layoutFlowchart(flowchart: Flowchart): FlowchartLayout {
       .filter(({ id, type }) => type === 'group' || nesting.childrenOf.has(id))
       .map(({ id }) => id),
   );
-  const geometry = {
-    elements: nodes,
-    nesting,
-    rects: elements,
-    isDot: () => false,
-    headingOf: (node: FlowchartNode) => flowchartSize(node, true).height,
-  };
-  const obstaclesFor = obstacleIndex(geometry);
-  const sideways = isHorizontal(direction ?? 'top-bottom');
-  const movable = drawNestedLines({
-    ...geometry,
-    links: lines,
-    routes: placed.routes,
-    labelOf: flowchartLabel,
-    ends: ENDS,
-  }).lines.map(({ link, points }) => {
-    const { from, to } = link;
-    const above = [ancestorsOf(nesting, from), ancestorsOf(nesting, to)] as const;
-    const obstacles = obstaclesFor(new Set(above.flat()));
-    // A loop, and a line between a node and one that holds it, stay as they are.
-    const within = from === to || above[0].includes(to) || above[1].includes(from);
-    return {
-      link,
-      obstacles,
-      points: within
-        ? points
-        : around(points, elements.get(from)!, elements.get(to)!, obstacles, sideways),
-    };
-  });
-  const apart = moveApart(movable, elements, ENDS);
+  const { lines: drawn, labels } = drawDetouredLines(
+    {
+      elements: nodes,
+      links: lines,
+      rects: elements,
+      routes: placed.routes,
+      isDot: () => false,
+      headingOf: (node) => flowchartSize(node, true).height,
+      labelOf: flowchartLabel,
+      ends: ENDS,
+    },
+    { sideways: isHorizontal(direction ?? 'top-bottom') },
+  );
 
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const onto = ({ from, to }: FlowchartLine, points: readonly Point[]): Point[] => {
@@ -105,10 +79,8 @@ export function layoutFlowchart(flowchart: Flowchart): FlowchartLayout {
     line[last] = at(to, points[last]!, points[last - 1]!);
     return line;
   };
-  const moved = movable.map(({ link }, i) => ({ link, points: apart[i]! }));
-  const labels = linkLabels(moved, flowchartLabel, geometry);
   const routes = new Map<string, readonly Point[]>(
-    moved.map(({ link, points }) => [link.id, onto(link, points)]),
+    drawn.map(({ link, points }) => [link.id, onto(link, points)]),
   );
 
   for (const [id, points] of routes) elements.set(id, unionRects(points.map(dot)));

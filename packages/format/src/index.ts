@@ -57,6 +57,7 @@ export { partNested } from './nested-part';
 export {
   ancestorsOf,
   nestingOf,
+  onlyInHolders,
   parentCyclesOf,
   type Nestable,
   type Nesting,

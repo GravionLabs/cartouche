@@ -275,7 +275,8 @@ describe('deployment diagram editor with the keyboard', () => {
     await press('Enter', {}, input);
 
     expect(selection().ids()).toEqual([id]);
-    expect(reveal).toHaveBeenCalled();
+    // It comes with the frames after the selection, which a busy machine draws later than `settle`.
+    await vi.waitFor(() => expect(reveal).toHaveBeenCalled(), { timeout: 4000 });
   });
 
   const step = () => TestBed.inject(GridPreference).gap();

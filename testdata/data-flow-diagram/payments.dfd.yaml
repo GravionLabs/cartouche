@@ -1,0 +1,72 @@
+kind: data-flow-diagram
+version: 1
+name: Payments
+elements:
+  - id: shopper
+    type: external
+    name: Shopper
+  - id: internet
+    type: boundary
+    name: Internet zone
+  - id: gateway
+    name: Accept the payment
+    description: Checks the signature and the limits of the card.
+    parent: internet
+  - id: network
+    type: boundary
+    name: Card network
+  - id: vault
+    type: boundary
+    name: Vault
+    color: red
+    parent: network
+  - id: tokenize
+    name: Replace the card number
+    parent: vault
+  - id: cards
+    type: store
+    name: Card numbers
+    description: Encrypted at rest.
+    parent: vault
+  - id: settle
+    name: Settle
+    parent: network
+  - id: bank
+    type: external
+    name: Bank
+  - id: audit
+    type: boundary
+    name: Audit
+flows:
+  - id: pay
+    from: shopper
+    to: gateway
+    text: card number, amount
+    protocol: HTTPS
+  - id: token
+    from: gateway
+    to: tokenize
+    text: card number
+    protocol: mTLS
+  - id: keep
+    from: tokenize
+    to: cards
+    text: card number
+  - id: charge
+    from: tokenize
+    to: settle
+    text: token, amount
+  - id: booking
+    from: settle
+    to: bank
+    protocol: ISO 20022
+  - id: retry
+    from: settle
+    to: settle
+    text: failed bookings
+  - id: receipt
+    from: gateway
+    to: shopper
+  - id: lost
+    from: settle
+    to: nobody

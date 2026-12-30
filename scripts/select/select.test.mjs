@@ -45,6 +45,7 @@ const DRAWING_DEPENDENTS = [
   'apps/web',
   'packages/c4',
   'packages/cartouche',
+  'packages/dfd',
   'packages/editor',
   'packages/er',
   'packages/flowchart',

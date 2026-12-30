@@ -1,15 +1,17 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { type DataFlowDiagramLayout, layoutDataFlowDiagram } from './layout';
 import { DATA_FLOW_DIAGRAM_KIND, DATA_FLOW_DIAGRAM_VERSION, type DataFlowDiagram } from './model';
 import { parseDataFlowDiagram } from './parse';
 import { serializeDataFlowDiagram } from './serialize';
+import { renderDataFlowDiagramSvg } from './svg';
 import { validateDataFlowDiagram } from './validate';
 
 const LISTS = ['elements', 'flows'] as const;
 
 /** Data flow diagrams, as a kind of diagram that no program can register: what it omits is missing. */
 export const dataFlowDiagramKind: Omit<
-  DiagramKind<DataFlowDiagram>,
-  'layout' | 'svg' | 'exporters'
+  DiagramKind<DataFlowDiagram, DataFlowDiagramLayout>,
+  'exporters'
 > = {
   id: DATA_FLOW_DIAGRAM_KIND,
   label: 'Data flow diagram',
@@ -24,6 +26,8 @@ export const dataFlowDiagramKind: Omit<
   }),
   parse: (text) => ({ model: parseDataFlowDiagram(text), notes: [] }),
   serialize: serializeDataFlowDiagram,
+  layout: layoutDataFlowDiagram,
+  svg: renderDataFlowDiagramSvg,
   validate: validateDataFlowDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {

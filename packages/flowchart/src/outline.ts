@@ -1,11 +1,9 @@
 // Where lines meet the shapes that do not fill their rectangle.
 
+import { cornerDepth, ontoSide, type Side } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
 import type { FlowchartShape } from './model';
 import { FLOWCHART_CARD } from './size';
-
-/** A side of the rectangle of a node. */
-type Side = 'top' | 'bottom' | 'left' | 'right';
 
 /** How far the outline lies behind a side of the rectangle, `at` pixels along that side. */
 function depth(shape: FlowchartShape, side: Side, at: number, { width, height }: Rect): number {
@@ -23,11 +21,8 @@ function depth(shape: FlowchartShape, side: Side, at: number, { width, height }:
       return arc(across / 2);
     case 'database':
       return level ? arc(FLOWCHART_CARD.lid) : 0;
-    case 'terminator': {
-      const radius = height / 2;
-      const corner = Math.max(0, radius - Math.max(0, Math.min(at, length - at)));
-      return radius - Math.sqrt(radius * radius - corner * corner);
-    }
+    case 'terminator':
+      return cornerDepth(height / 2, at, length);
     case 'input-output': {
       const slant = Math.min(FLOWCHART_CARD.slant, width / 2);
       if (side === 'left') return slant * (1 - at / height);
@@ -42,21 +37,6 @@ function depth(shape: FlowchartShape, side: Side, at: number, { width, height }:
   }
 }
 
-/**
- * The end of a line, on a side of the rectangle of a node, moved along its last piece, which comes
- * from `next`, onto the outline of the shape that is drawn there.
- */
-export function ontoShape(point: Point, next: Point, rect: Rect, shape: FlowchartShape): Point {
-  const { x, y, width, height } = rect;
-  if (point.x === next.x && (point.y === y || point.y === y + height)) {
-    const top = point.y === y;
-    const by = depth(shape, top ? 'top' : 'bottom', point.x - x, rect);
-    return { x: point.x, y: top ? y + by : y + height - by };
-  }
-  if (point.y === next.y && (point.x === x || point.x === x + width)) {
-    const left = point.x === x;
-    const by = depth(shape, left ? 'left' : 'right', point.y - y, rect);
-    return { x: left ? x + by : x + width - by, y: point.y };
-  }
-  return point;
-}
+/** The end of a line on the outline of the shape of a node, as of `ontoSide`. */
+export const ontoShape = (point: Point, next: Point, rect: Rect, shape: FlowchartShape): Point =>
+  ontoSide(point, next, rect, (side, at) => depth(shape, side, at, rect));
