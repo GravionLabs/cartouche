@@ -22,11 +22,11 @@ To remove it, uninstall "Cartouche" in the Extensions view.
 
 ## Restricted Mode and virtual workspaces
 
-The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
+The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open, the C# files you make a [class diagram](#class-diagram-from-code) from, and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
 
 In a [virtual workspace](https://code.visualstudio.com/api/extension-guides/virtual-workspaces), whose files are not on a disk, as a repository opened from GitHub without a clone, the support is limited:
 
-- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Export Diagram…**, and fenced diagrams in the Markdown preview.
+- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Class Diagram from Code…** (the files are read through VS Code), **Export Diagram…**, and fenced diagrams in the Markdown preview.
 - **Does not work:** the Markdown preview draws no linked diagram file, and the [Problems](#problems) panel lists nothing for the files of the workspace.
 
 ## Edit beside the text
@@ -53,11 +53,24 @@ All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.
 | Command | Does |
 | :-- | :-- |
 | **New Diagram…** | asks for the kind and the file, writes an empty diagram and opens it |
+| **Class Diagram from Code…** | opens the class diagram of C# code as a new document, see [Class diagram from code](#class-diagram-from-code) |
 | **Show as Text** | replaces the diagram with the text |
 | **Show as Diagram** | replaces the text with the diagram |
 | **Open Text to the Side** | opens the text beside the diagram |
 | **Open Diagram to the Side** | opens the diagram beside the text |
 | **Export Diagram…** | writes the diagram in another format, see [Exports](#exports) |
+
+## Class diagram from code
+
+**Cartouche: Class Diagram from Code…** draws the types of C# code. Choose it in the context menu of a folder or of one or more `*.cs` files in the Explorer, or in the Command Palette, which asks for a folder.
+
+- A folder is read with its subfolders, without `bin/`, `obj/`, `node_modules/`, folders with a leading dot, generated files (`*.g.cs`, `*.designer.cs`) and symbolic links, up to 2,000 files; a file above 2 MB is left out. These are the limits of [`cartouche import`](command-line.md).
+- The diagram opens as an untitled `<name>.uml.yaml`, named after the folder or the first file. Nothing is written until you save it; saving writes it into that folder, or beside that file. If a file or an open document of that name exists there, the name gets a number, as `shop-2.uml.yaml`.
+- What is missing from the diagram is listed in the **Output** panel under "Cartouche", as `path:line: message`.
+- With no type, or more than 200 types, no document opens. Choose fewer files or folders.
+- The progress notification can cancel the reading.
+
+The code is only read, never run, and stays on your machine.
 
 ## Settings
 

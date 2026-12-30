@@ -22,6 +22,7 @@ files inside the workspace and draws a changed file once it is saved.
 | Problems panel: the findings of the open files, YAML and JSON form, as `cartouche lint` has them | `src/yaml-diagnostics.ts`, `src/yaml-problems.ts` |
 | Schemas for `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` and `*.dfd.yaml` (`yamlValidation`) and `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` and `*.dfd.json` (`jsonValidation`), copied from `docs/specs/` by `build.mjs` without their `$id`, so that the `$ref`s stay between these files | `dist/schema/` |
 | New Diagram… | `src/new-diagram.ts` |
+| Class Diagram from Code… | `src/code-diagram.ts`, `src/code-diagram-command.ts`, `src/code-parser.ts` |
 | Show as Text or Diagram, open one beside the other, `cartouche.defaultView` | `src/views.ts` |
 | Export Diagram…: SVG, PNG and what the kind offers; a file is written whole or not at all | `src/export-*.ts`, `src/png.ts`, `src/write-file.ts` |
 
@@ -41,7 +42,7 @@ complete only in a full clone) just before packing. [`.vscodeignore`](.vscodeign
 The extension ships without `node_modules`: what it needs is bundled into `dist/`. A new file that it reads at run time
 belongs there.
 
-The file may have at most 3,300,000 bytes: the script removes a larger one and fails, also in the release workflow. The
+The file may have at most 4,300,000 bytes: the script removes a larger one and fails, also in the release workflow. The
 number and its reason stand in [`scripts/package.mjs`](scripts/package.mjs).
 
 `test/installed.e2e.ts`, one of the tests in VS Code, packs the built extension, installs the file into a clean VS Code

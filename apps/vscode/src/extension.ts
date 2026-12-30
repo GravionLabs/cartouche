@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import * as vscode from 'vscode';
+import { codeDiagramCommand } from './code-diagram-command';
 import { DiagramEditorProvider } from './diagram-editor-provider';
 import { exportCommand } from './export-command';
 import { type MarkdownIt, umlPlugin } from './markdown-uml';
@@ -19,6 +20,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('cartouche.newDiagram', (folder: unknown) =>
       newDiagramCommand(folder, views),
     ),
+    codeDiagramCommand(views),
     vscode.commands.registerCommand('cartouche.export', (uri: unknown) =>
       exportCommand(uri, rasterise),
     ),

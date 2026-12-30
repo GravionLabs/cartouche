@@ -94,6 +94,21 @@ describe('importCode with the sample files', () => {
 });
 
 describe('importCode', () => {
+  it('awaits beforeFile before each file and ends with what it throws', async () => {
+    const files = [
+      { path: 'a.cs', content: 'class A {}' },
+      { path: 'b.cs', content: 'class B {}' },
+    ];
+    let count = 0;
+    const beforeFile = async () => {
+      if (++count === 2) throw new Error('stop');
+    };
+    await expect(importCode(files, { name: 'x', beforeFile }, loadTestParser)).rejects.toThrow(
+      'stop',
+    );
+    expect(count).toBe(2);
+  });
+
   it('reads every branch of a condition, also of one in another', async () => {
     const result = await run([
       cs(`#if A

@@ -10,6 +10,7 @@ C4 context and container diagrams (`*.c4.yaml`), mind maps (`*.mindmap.yaml`), f
 - A `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file opens as a diagram. The file stays a text document of VS Code, so undo, redo and saving work as
   usual, and you can show the text instead or beside the diagram.
 - **Cartouche: New Diagram…** starts a diagram.
+- **Cartouche: Class Diagram from Code…** draws the types of a folder or of `*.cs` files.
 - **Cartouche: Export Diagram…** writes SVG, PNG and the other formats of the kind of diagram.
 - The context menu of a diagram file in the Explorer shows it as a diagram or as text and exports it.
 - Findings of the open files show in the Problems panel; this needs nothing else.
