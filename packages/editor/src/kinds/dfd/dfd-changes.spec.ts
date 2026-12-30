@@ -142,11 +142,17 @@ describe('dropping elements of a data flow diagram', () => {
     expect(back.message).toBe('Process moved into Zone');
   });
 
-  it('takes a boundary with its content out of another one', () => {
-    const { diagram: next } = drop(diagram, 'zone', OUTSIDE);
+  it('takes a boundary with its content out of another one, and puts it back', () => {
+    const { diagram: out } = drop(diagram, 'zone', OUTSIDE);
 
-    expect(elementOf(next, 'zone')).not.toHaveProperty('parent');
-    expect(elementOf(next, 'web')?.parent).toBe('zone');
+    expect(elementOf(out, 'zone')).not.toHaveProperty('parent');
+    expect(elementOf(out, 'web')?.parent).toBe('zone');
+
+    const { x, y, width, height } = DFD_NESTING.rects(out).get('cloud')!;
+    const back = drop(out, 'zone', { x: x + width / 2, y: y + height / 2 });
+    expect(elementOf(back.diagram, 'zone')?.parent).toBe('cloud');
+    expect(elementOf(back.diagram, 'web')?.parent).toBe('zone');
+    expect(back.message).toBe('Zone moved into Cloud');
   });
 
   it.each(['cloud', 'zone', 'web'])('refuses to drop the boundary cloud on %s', (over) => {
