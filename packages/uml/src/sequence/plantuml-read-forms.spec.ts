@@ -67,6 +67,20 @@ describe('readSequenceDiagramPlantUml, lifelines after a message', () => {
     expect(notes).toEqual([STYLES, DEACTIVATIONS]);
   });
 
+  it.each([
+    ['A->B--++: hi', 'A>B sync +'],
+    ['A -> B--++ : hi', 'A>B sync +'],
+    ['A->B++--', 'A>B sync +'],
+    ['A->"B"--++ #gold: hi', 'A>B sync +'],
+    ['A->B++: hi', 'A>B sync +'],
+    ['A->B--: hi', 'A>B sync'],
+    ['A->o--: hi', 'A>o sync'],
+    ['A->x--++: hi', 'A>x sync +'],
+  ])('reads %s, with the marks directly after the name', (line, message) => {
+    expect(messagesOf(read(line).model.messages)).toEqual([message]);
+    expect(messagesOf(read('A -> B', line).model.messages)).toEqual(['A>B sync', message]);
+  });
+
   it('leaves out a -- that closes nothing, with a notice', () => {
     const { model, notes } = read('A --> B --');
 
@@ -293,6 +307,33 @@ describe('readSequenceDiagramPlantUml, arrows', () => {
     expect(notes).toEqual(expected);
   });
 
+  it.each([
+    ['A->x: hi', 'A>x sync'],
+    ['A->o : hi', 'A>o sync'],
+    ['A->o', 'A>o sync'],
+    ['x->o: hi', 'x>o sync'],
+    ['o<-x: hi', 'x>o sync'],
+    ['A-->>x ++ : hi', 'A>x reply +'],
+    ['A->x.y: hi', 'A>x.y sync'],
+    ['A-\\\\o: hi', 'A>o async'],
+  ])('reads the x or o of %s as a participant', (line, message) => {
+    const { model, notes } = read(line);
+
+    expect(messagesOf(model.messages)).toEqual([message]);
+    expect(notes).not.toContain('Crosses of lost messages are drawn as arrowheads.');
+    expect(notes).not.toContain('Circles at the ends of arrows are left out.');
+  });
+
+  it.each(['A->x B', 'A ->x "B"', 'A ->x"B"', 'A ->x {tip} B'])(
+    'reads the x of %s as a cross',
+    (line) => {
+      const { model, notes } = read(line);
+
+      expect(messagesOf(model.messages)).toEqual(['A>B async']);
+      expect(notes).toContain('Crosses of lost messages are drawn as arrowheads.');
+    },
+  );
+
   it.each(['[-> A', '[o-> A', '[x<- A', 'A ->]', 'A ->o]', '?-> A', 'A ->?', 'A <-]'])(
     'leaves out %s, which goes from or to outside',
     (line) => {
@@ -367,6 +408,7 @@ describe('readSequenceDiagramPlantUml, what is left out', () => {
     ['A -- B', ' --++'],
     ['A -> B', ' ++--'],
     ['A -', '['],
+    ['A ->x', ' '],
     ['[', '['],
     ['participant A ', '<<'],
     ['participant A ', '#a '],

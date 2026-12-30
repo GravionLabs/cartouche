@@ -16,11 +16,21 @@ export interface PlantUmlArrow {
 }
 
 /**
+ * A circle or cross at the right end. Without an end of the message after it, the `x` or `o` is the
+ * name of the participant itself, as in `A->x: text`.
+ */
+const MARK = String.raw`[ox](?=[ \t]*["\]?{]|[ \t]+[\p{L}\p{M}\p{N}_.])`;
+
+/**
  * The end at the left, the line with its style, and the end at the right. Sticky, and it cannot
  * backtrack far: a `[` separates the two runs of dashes.
  */
-const ARROW =
-  /((?:[ox]|\(\d+\))?<<?_?|[ox]?\/\/?|[ox]?\\\\?|[ox])?(-*)(?:\[([^[\]]*)\](-*))?(_?>>?(?:[ox](?![\p{L}\p{N}_])|\(\d+\))?|\/\/?(?:[ox](?![\p{L}\p{N}_]))?|\\\\?(?:[ox](?![\p{L}\p{N}_]))?|[ox](?![\p{L}\p{N}_]))?/uy;
+const ARROW = new RegExp(
+  String.raw`((?:[ox]|\(\d+\))?<<?_?|[ox]?\/\/?|[ox]?\\\\?|[ox])?` +
+    String.raw`(-*)(?:\[([^[\]]*)\](-*))?` +
+    String.raw`(_?>>?(?:${MARK}|\(\d+\))?|\/\/?(?:${MARK})?|\\\\?(?:${MARK})?|${MARK})?`,
+  'uy',
+);
 
 /** The arrow at the cursor, which is moved past it; nothing when there is none. */
 export function readPlantUmlArrow(cursor: Cursor): PlantUmlArrow | undefined {

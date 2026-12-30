@@ -115,8 +115,8 @@ const BLOCK =
   /^(?:(?:left|right|center)[ \t]+)?(header|footer|caption)$|^(legend)(?:[ \t]+(?:top|bottom|left|right|center))*$/;
 
 /**
- * A statement without what a message does to lifelines, after its arrow; `--++` would look like a
- * relation of classes. Only the end of the statement is looked at, so that this takes linear time.
+ * A statement without what a message does to lifelines, after its arrow; `--++`, or the `--` of
+ * `A->o--`, would look like a relation of classes. Only the end of the statement is looked at, so that this takes linear time.
  */
 function withoutLifelines(statement: string): string {
   let rest = statement.trimEnd();
@@ -124,9 +124,11 @@ function withoutLifelines(statement: string): string {
   if (COLOR.lastIndex >= 0 && COLOR.test(rest)) {
     rest = rest.slice(0, rest.lastIndexOf('#')).trimEnd();
   }
-  if (!rest.endsWith('--++') && !rest.endsWith('++--')) return statement;
-  const before = rest.slice(0, -4);
-  return /[ \t]$/.test(before) && /[<>\\/]/.test(before) ? before : statement;
+  const mark = ['--++', '++--', '--'].find((end) => rest.endsWith(end));
+  if (!mark) return statement;
+  const before = rest.slice(0, -mark.length);
+  // The marks may stand directly after the end of the message, as in `A->B--++`.
+  return /[ \t\p{L}\p{M}\p{N}_"\]?]$/u.test(before) && /[<>\\/]/.test(before) ? before : statement;
 }
 
 export function plantUmlKind(text: string): PlantUmlKind {
