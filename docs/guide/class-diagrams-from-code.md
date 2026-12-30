@@ -172,7 +172,7 @@ Then check it, as with any diagram: `cartouche lint docs/shop.uml.yaml`. This ex
 
 ### In the web app
 
-In the web app and the desktop app, choose **Open…** or drop the files, and pick the `*.cs` files you want together. All of them become one new, unsaved class diagram, named after the first file; the C# files are not changed. A file that is dropped on its own becomes a diagram of its own. The notice names what is missing, with file and line, and the first 20 places are listed. The [class diagram guide](class-diagrams.md#from-c) describes the editor side.
+In the web app and the desktop app, choose **Open…** and pick the `*.cs` files you want together. All that you pick together become one new, unsaved class diagram, named after the first file; the C# files are not changed. A dropped file becomes a diagram of its own, also when several are dropped at once, and dropped files have no relations between them. The notice names what is missing, with file and line, and the first 20 places are listed. The [class diagram guide](class-diagrams.md#from-c) describes the editor side.
 
 ### In VS Code
 
