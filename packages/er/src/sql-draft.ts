@@ -71,6 +71,11 @@ export interface Draft {
   readonly uniqueKeys: string[][];
   readonly references: Reference[];
   keyed: boolean;
+  /**
+   * Whether columns or keys may be missing or out of date: the table inherits or copies some, or a
+   * change of them was left out. A change that does not fit such a table is left out too.
+   */
+  incomplete?: boolean;
   /** What `COMMENT ON TABLE` says. */
   description?: string | undefined;
 }

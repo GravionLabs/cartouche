@@ -3,13 +3,7 @@
 
 import { DiagramFormatError } from '@gravionlabs/cartouche-format';
 import { type Draft, type Note, resolver } from './sql-draft';
-import {
-  atElementEnd,
-  comparedAs,
-  type Name,
-  type Statement,
-  type TableName,
-} from './sql-statement';
+import { comparedAs, type Name, type Statement, type TableName } from './sql-statement';
 import type { TableParts } from './sql-table';
 
 /** What the statements share while they are read. */
@@ -76,7 +70,12 @@ function alterTable(statement: Statement, changes: Changes): void {
   do {
     if (statement.take('ADD')) add(statement, draft, changes);
     else if (statement.take('ALTER')) alterColumn(statement, draft, changes);
-    else leaveOut(statement, changes, 'changes');
+    else {
+      // Such as `OWNER TO`, which leaves the columns and keys as they are, is not among these.
+      if (['DROP', 'RENAME', 'INHERIT'].includes(statement.keyword() ?? ''))
+        draft.incomplete = true;
+      leaveOut(statement, changes, 'changes');
+    }
   } while (statement.takeSign(','));
   if (!statement.done()) statement.fail('A "," or a ";" is expected here');
 }
@@ -116,18 +115,20 @@ function add(statement: Statement, draft: Draft, changes: Changes): void {
         statement.keyword(kind + ahead + 2) !== 'TABLESPACE',
     );
     if (!CONSTRAINTS.has(statement.keyword(kind) ?? '') || byIndex) {
+      draft.incomplete = true;
       leaveOut(statement, changes, 'changes');
     } else changes.parts.element(statement, draft, changes.later);
     return;
   }
-  if (statement.take('IF', 'NOT', 'EXISTS')) {
-    const word = statement.peek();
-    const name = word && { value: word.value, quoted: word.kind === 'quoted' };
-    // The same names that `column` refuses as said twice.
-    if (name && (draft.written.has(name.value) || draft.compared.has(comparedAs(name)))) {
-      skipChange(statement);
-      return;
-    }
+  const ifNotExists = statement.take('IF', 'NOT', 'EXISTS');
+  const word = statement.peek();
+  const name = word && { value: word.value, quoted: word.kind === 'quoted' };
+  // The same names that `column` refuses as said twice.
+  if (name && (draft.written.has(name.value) || draft.compared.has(comparedAs(name)))) {
+    // Such a column may be gone by a change that was left out.
+    if (ifNotExists) skipChange(statement);
+    else if (draft.incomplete) leaveOut(statement, changes, 'changes');
+    if (ifNotExists || draft.incomplete) return;
   }
   changes.parts.column(statement, draft);
 }
@@ -140,15 +141,15 @@ function alterColumn(statement: Statement, draft: Draft, changes: Changes): void
   if (notNull || statement.take('DROP', 'NOT', 'NULL')) {
     changes.later.push(() => {
       const column = draft.byName.find(name);
-      if (!column) {
+      if (!column && draft.incomplete) changes.found.add('changes');
+      else if (!column) {
         throw new DiagramFormatError('The table has no column of this name', [], {
           line: word!.line,
           column: word!.column,
           endLine: word!.line,
           endColumn: word!.column + word!.raw.length,
         });
-      }
-      column.notNull = notNull;
+      } else column.notNull = notNull;
     });
   } else if (statement.take('SET', 'DEFAULT') || statement.take('DROP', 'DEFAULT')) {
     leaveOut(statement, changes, 'defaults');
@@ -192,14 +193,32 @@ function indexedColumn(statement: Statement): { table: TableName; name: Name } |
   const name = statement.name();
   // A call, such as `lower(email)`, is no column.
   if (statement.is('(') || statement.is('.')) return undefined;
-  // Such as `COLLATE "C" DESC NULLS LAST` or a class of operators.
-  while (!atElementEnd(statement)) statement.skip();
+  skipColumnOptions(statement);
+  // What else follows, such as an operator, makes an expression of the column.
   if (!statement.takeSign(')')) return undefined;
   while (!statement.done()) {
     if (statement.keyword() === 'WHERE') return undefined;
     statement.skip();
   }
   return { table, name };
+}
+
+/** What is no class of operators: the words of the order, and the tests written after a value. */
+const NO_OPERATOR_CLASS = new Set(['ASC', 'DESC', 'NULLS', 'ISNULL', 'NOTNULL']);
+
+/** What may follow a column of an index: collation, class of operators with options, and order. */
+function skipColumnOptions(statement: Statement): void {
+  const isName = () => ['name', 'quoted'].includes(statement.peek()?.kind ?? '');
+  if (statement.take('COLLATE')) {
+    if (statement.peek()?.kind === 'string') statement.next();
+    else if (isName()) statement.tableName();
+  }
+  if (isName() && !NO_OPERATOR_CLASS.has(statement.keyword() ?? '')) {
+    statement.tableName();
+    if (statement.is('(')) statement.skip();
+  }
+  if (!statement.take('ASC')) statement.take('DESC');
+  if (!statement.take('NULLS', 'FIRST')) statement.take('NULLS', 'LAST');
 }
 
 function comment(statement: Statement, changes: Changes): void {

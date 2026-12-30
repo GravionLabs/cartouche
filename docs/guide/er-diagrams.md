@@ -48,7 +48,7 @@ A notice names each kind of thing that was left out, without any text of the fil
 - tables made from a query, as a partition or of a type, tables without columns, and a second `CREATE TABLE` of a table
 - foreign keys to tables that are not in the file; their columns stay marked as foreign keys
 - other indexes, comments on columns, and changes of tables that are not in the file
-- other changes of a table, such as `DROP COLUMN`, `RENAME` and `OWNER TO`: the diagram may then differ from the schema
+- other changes of a table, such as `DROP COLUMN`, `RENAME` and `OWNER TO`: the diagram may then differ from the schema. The same holds for a key, a column or `NOT NULL` that does not fit a table that inherits or copies columns, or whose columns or keys such a change left out of date
 - all other statements: those on data such as `INSERT` and `COPY`, views, triggers, functions and the rest
 
 MySQL, MariaDB, SQL Server and Oracle are not supported. Strings, dollar quotes and comments are skipped as a whole. A file without a table that can be read, and a `CREATE TABLE` or a change of a table that cannot be followed, are not opened; the message gives line and column.

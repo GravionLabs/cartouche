@@ -76,6 +76,7 @@ export class TableParts {
       return;
     } else if (first === 'LIKE') {
       this.found.add('copied');
+      draft.incomplete = true;
       while (!atElementEnd(statement)) statement.skip();
       return;
     } else if (named) {
@@ -242,17 +243,23 @@ export class TableParts {
     statement.expect(')');
     return {
       resolve: (draft: Draft, then: (columns: Column[]) => void) => () => {
-        const columns = names.map(({ name, word }) => {
+        const columns = new Set<Column>();
+        for (const { name, word } of names) {
           const column = draft.byName.find(name);
-          if (column) return column;
-          throw new DiagramFormatError('The table has no column of this name', [], {
-            line: word.line,
-            column: word.column,
-            endLine: word.line,
-            endColumn: word.column + word.raw.length,
-          });
-        });
-        then([...new Set(columns)]);
+          if (column) columns.add(column);
+          else if (draft.incomplete) {
+            this.found.add('changes');
+            return;
+          } else {
+            throw new DiagramFormatError('The table has no column of this name', [], {
+              line: word.line,
+              column: word.column,
+              endLine: word.line,
+              endColumn: word.column + word.raw.length,
+            });
+          }
+        }
+        then([...columns]);
       },
     };
   }
@@ -265,7 +272,12 @@ export class TableParts {
   }
 
   private primaryKey(statement: Statement, draft: Draft, columns: readonly Column[]): void {
-    if (draft.keyed) statement.fail('A table has one primary key');
+    if (draft.keyed) {
+      if (!draft.incomplete) statement.fail('A table has one primary key');
+      // The first one may be gone by a change that was left out.
+      this.found.add('changes');
+      return;
+    }
     draft.keyed = true;
     for (const column of columns) column.key = true;
   }

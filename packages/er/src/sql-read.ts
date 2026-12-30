@@ -119,7 +119,7 @@ class Reader {
       while (statement.takeSign(','));
       if (!statement.takeSign(')')) statement.fail('A "," or a ")" is expected here');
     }
-    this.tableOptions(statement);
+    this.tableOptions(statement, draft);
     for (const constraint of constraints) constraint();
 
     const key = JSON.stringify([name.schema && comparedAs(name.schema), comparedAs(name.name)]);
@@ -132,13 +132,14 @@ class Reader {
     else this.found.add('empty');
   }
 
-  private tableOptions(statement: Statement): void {
+  private tableOptions(statement: Statement, draft: Draft): void {
     while (!statement.done()) {
       // Without the `;` the next table would be taken for an option of this one.
       if (statement.keyword() === 'CREATE') statement.fail('A ";" is expected before this');
       if (statement.take('INHERITS')) {
         statement.group();
         this.found.add('copied');
+        draft.incomplete = true;
       } else {
         statement.skip();
         this.found.add('storage');

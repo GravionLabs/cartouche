@@ -153,7 +153,8 @@ export function sqlWords(text: string): SqlSource {
   const psql = (): void => {
     const command = match(LINE)!;
     skip(at + command.length);
-    const [first, ...rest] = command.split(/\s+/);
+    // `psql` also takes `stdin;` and `stdin(format csv)`.
+    const [first, ...rest] = command.split(/[\s;(]+/);
     if (first!.toLowerCase() === '\\copy' && asksForData(rest)) {
       skipData();
     }

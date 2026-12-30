@@ -149,11 +149,63 @@ describe('readErDiagramSql: other changes', () => {
   });
 });
 
+describe('readErDiagramSql: changes of a table that is not known in full', () => {
+  it.each([
+    'ADD CONSTRAINT k PRIMARY KEY (id)',
+    'ADD UNIQUE (id)',
+    'ADD FOREIGN KEY (id) REFERENCES p',
+    'ALTER COLUMN id SET NOT NULL',
+  ])('leaves out %s for a column that is inherited or copied', (change) => {
+    for (const child of [
+      'CREATE TABLE c (note text) INHERITS (p);',
+      'CREATE TABLE c () INHERITS (p);',
+      'CREATE TABLE c (LIKE p, note text);',
+    ]) {
+      const { model, notes } = read(
+        'CREATE TABLE p (id int);',
+        child,
+        `ALTER TABLE ONLY c ${change};`,
+      );
+
+      expect(model.relationships).toEqual([]);
+      expect(notes).toContain(CHANGED);
+    }
+  });
+
+  it.each([
+    ['RENAME COLUMN x TO y;', 'ADD PRIMARY KEY (y)'],
+    ['RENAME COLUMN x TO y;', 'ALTER COLUMN y SET NOT NULL'],
+    ['DROP COLUMN x;', 'ADD COLUMN x bigint'],
+    ['DROP CONSTRAINT a_pkey;', 'ADD PRIMARY KEY (z)'],
+    ['DROP CONSTRAINT a_pkey;', 'ADD COLUMN w int PRIMARY KEY'],
+    ['ADD CONSTRAINT k PRIMARY KEY USING INDEX i;', 'ADD PRIMARY KEY (z)'],
+  ])('leaves out what does not fit after %s %s', (first, then) => {
+    const { model, notes } = read(
+      'CREATE TABLE a (x int PRIMARY KEY, z int);',
+      `ALTER TABLE a ${first}`,
+      `ALTER TABLE a ${then};`,
+    );
+
+    expect(model.entities[0]!.attributes.slice(0, 2)).toEqual([
+      { name: 'x', type: 'int', key: true },
+      { name: 'z', type: 'int', optional: true },
+    ]);
+    expect(notes).toEqual([CHANGED]);
+  });
+
+  it('still refuses a column that is not there after a change of the owner', () => {
+    expect(
+      problem('CREATE TABLE a (x int);\nALTER TABLE a OWNER TO o;\nALTER TABLE a ADD UNIQUE (y);'),
+    ).toEqual(['The table has no column of this name', 3, 27]);
+  });
+});
+
 describe('readErDiagramSql: CREATE UNIQUE INDEX', () => {
   it.each([
     'CREATE UNIQUE INDEX i ON a (x);',
     'CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS i ON ONLY public.a USING btree (x);',
     'CREATE UNIQUE INDEX main.i ON a ("x" COLLATE "C" text_pattern_ops DESC NULLS LAST) INCLUDE (y);',
+    'CREATE UNIQUE INDEX i ON a (x public.gist_trgm_ops (siglen = 32) ASC NULLS FIRST);',
   ])('makes the column unique: %s', (index) => {
     const { model, notes } = read(index, 'CREATE TABLE a (x int, y int);');
 
@@ -165,6 +217,11 @@ describe('readErDiagramSql: CREATE UNIQUE INDEX', () => {
     'CREATE UNIQUE INDEX i ON a (x, y);',
     'CREATE UNIQUE INDEX i ON a (lower(x));',
     'CREATE UNIQUE INDEX i ON a ((x + 1));',
+    'CREATE UNIQUE INDEX i ON a (x + y);',
+    "CREATE UNIQUE INDEX i ON a (x ->> '$.email');",
+    'CREATE UNIQUE INDEX i ON a (x IS NULL);',
+    'CREATE UNIQUE INDEX i ON a (x ISNULL);',
+    'CREATE UNIQUE INDEX i ON a (x COLLATE nocase || y);',
     'CREATE UNIQUE INDEX i ON a (x) WHERE y > 0;',
     'CREATE UNIQUE INDEX i ON a (gone);',
     'CREATE UNIQUE INDEX i ON gone (x);',
@@ -211,6 +268,8 @@ describe('readErDiagramSql: rows and lines of psql', () => {
     'COPY a (x) FROM stdin;',
     "copy public.a from STDIN with (format csv, delimiter ';');",
     '\\copy a from stdin',
+    '\\copy a from stdin;',
+    '\\copy a from stdin(format csv);',
   ])('skips the rows after %s', (copy) => {
     const { model, notes } = read(
       'CREATE TABLE a (x int);',
