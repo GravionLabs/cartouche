@@ -23,14 +23,19 @@ export interface ImportValues {
   readonly out?: string | undefined;
   readonly name?: string | undefined;
   readonly 'max-types'?: string | undefined;
+  readonly 'public-only'?: boolean | undefined;
+  readonly 'without-members'?: boolean | undefined;
   readonly force?: boolean | undefined;
 }
 
 export async function importCommand(
   inputs: readonly string[],
-  { out, name, 'max-types': maxTypes, force = false }: ImportValues,
+  values: ImportValues,
   io: CommandIO,
 ): Promise<number> {
+  const { out, name, 'max-types': maxTypes, force = false } = values;
+  const publicOnly = values['public-only'] ?? false;
+  const withoutMembers = values['without-members'] ?? false;
   if (inputs.length === 0) throw new UsageError('No files or folders.');
   const limit = maxTypes === undefined ? CODE_LIMITS.maxTypes : typeLimitOf(maxTypes);
   if (name === '') throw new UsageError('--name is empty.');
@@ -38,7 +43,12 @@ export async function importCommand(
   checkOutput('yaml', out, force, io);
 
   const { files, warnings } = await readSources(inputs);
-  const options = { name: name ?? nameOfInput(inputs[0]!), maxTypes: limit };
+  const options = {
+    name: name ?? nameOfInput(inputs[0]!),
+    maxTypes: limit,
+    publicOnly,
+    withoutMembers,
+  };
   let imported;
   try {
     imported = await importCode(files, options, loadParser);
@@ -50,7 +60,8 @@ export async function importCommand(
   }
   report([...warnings, ...imported.warnings], io);
   if (imported.diagram.classes.length === 0) {
-    io.stderr.print('cartouche: No type was found; nothing is written.');
+    const what = publicOnly ? 'public type' : 'type';
+    io.stderr.print(`cartouche: No ${what} was found; nothing is written.`);
     return 1;
   }
   const yaml = serializeClassDiagram(imported.diagram);
