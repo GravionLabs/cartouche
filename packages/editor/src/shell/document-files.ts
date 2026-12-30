@@ -1,9 +1,14 @@
 import { inject, Injectable, signal } from '@angular/core';
 import type { Importer, InputFile } from '@gravionlabs/cartouche-format';
+import { importPatterns } from './import-formats';
 import { RecentFiles } from './recent-files';
 import { DocumentRegistry, type OpenDocument } from '../documents/document-registry';
 import { DraftStore } from '../documents/draft-store';
-import { type DiagramEditorModule, EDITOR_KINDS } from '../documents/editor-kind';
+import {
+  type DiagramEditorModule,
+  EDITOR_KINDS,
+  type ImportFormat,
+} from '../documents/editor-kind';
 import { FileWatch } from '../documents/file-watch';
 import { ChunkError, loadChunk, loadReader } from '../documents/load-reader';
 import {
@@ -93,20 +98,24 @@ export class DocumentFiles {
    * of an importer that reads them `together` share one.
    */
   async open(): Promise<void> {
+    const patterns = [
+      ...new Set(this.kinds.flatMap((kind) => [...kind.filePatterns, ...importPatterns(kind)])),
+    ];
+    await this.pick('Diagrams', patterns);
+  }
+
+  /** Like `open`, but the dialog offers the files of one format of another tool only. */
+  async importFiles({ label, patterns }: ImportFormat): Promise<void> {
+    await this.pick(label, patterns);
+  }
+
+  private async pick(description: string, patterns: readonly string[]): Promise<void> {
     if (!this.available) return;
     this.dismiss();
-    const patterns = [
-      ...new Set(
-        this.kinds.flatMap(({ filePatterns, importPatterns = [] }) => [
-          ...filePatterns,
-          ...importPatterns,
-        ]),
-      ),
-    ];
     let files: readonly OpenedFile[] | null;
     try {
       files = await this.host.open({
-        filters: patterns.length > 0 ? [{ description: 'Diagrams', patterns }] : [],
+        filters: patterns.length > 0 ? [{ description, patterns }] : [],
         multiple: true,
         failed: (error) => this.report(error.message),
       });
@@ -242,8 +251,7 @@ export class DocumentFiles {
     await this.drafts.loaded;
     const foreign = files.filter(
       ({ ref }) =>
-        !this.tabOf(ref) &&
-        this.kinds.some(({ importPatterns }) => matches(ref.name, importPatterns)),
+        !this.tabOf(ref) && this.kinds.some((kind) => matches(ref.name, importPatterns(kind))),
     );
     const groups = await this.importGroups(foreign);
     for (const file of files) {
@@ -297,8 +305,8 @@ export class DocumentFiles {
    */
   private async importGroups(files: readonly OpenedFile[]): Promise<readonly ImportGroup[]> {
     if (files.length === 0) return [];
-    const editors = this.kinds.filter(({ importPatterns }) =>
-      files.some(({ ref }) => matches(ref.name, importPatterns)),
+    const editors = this.kinds.filter((kind) =>
+      files.some(({ ref }) => matches(ref.name, importPatterns(kind))),
     );
     try {
       const modules = await loadChunk(() => Promise.all(editors.map((editor) => editor.load())));
@@ -307,7 +315,7 @@ export class DocumentFiles {
           module,
           importer,
           reads: (name: string) =>
-            matches(name, editors[at]!.importPatterns) && matches(name, importer.filePatterns),
+            matches(name, importPatterns(editors[at]!)) && matches(name, importer.filePatterns),
         })),
       );
       return groupImports(files, readers);

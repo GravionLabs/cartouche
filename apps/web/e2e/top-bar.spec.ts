@@ -10,11 +10,12 @@ const SAMPLE = join(import.meta.dirname, '../../../docs/examples/order-domain.um
 // The app as it starts: with the sidebar docked where the window is wide enough.
 test.use({ sidebar: true });
 const NAME = 'a-diagram-with-a-name-that-is-far-too-long-for-its-tab.uml.yaml';
-const ACTIONS = ['new', 'open', 'save', 'save-as'];
+const ACTIONS = ['new', 'open', 'import', 'save', 'save-as'];
 /** In the order of the bar; the diagram of `open` has no walkthrough. */
 const BAR = [
   '[data-file=new]',
   '[data-file=open]',
+  '[data-file=import]',
   '[data-file=save]',
   '[data-file=save-as]',
   '[data-action=export]',
@@ -54,7 +55,8 @@ test('the top bar and the tabs have their sizes', async ({ page }) => {
     expect(await style(target, 'padding-left'), id).toBe('10px');
     expect(await style(target, 'padding-right'), id).toBe('10px');
     expect(await style(target, 'column-gap'), id).toBe('6px');
-    expect((await target.locator('cx-icon').boundingBox())!.width, id).toBe(18);
+    // The first: the button of a menu has its arrow behind the label.
+    expect((await target.locator('cx-icon').first().boundingBox())!.width, id).toBe(18);
   }
 
   // The icon is muted, and takes the color of the text under the pointer.
@@ -75,6 +77,22 @@ test('the top bar and the tabs have their sizes', async ({ page }) => {
   const close = (await page.locator('cx-document-tabs .hx-tab-bar-close').first().boundingBox())!;
   expect([close.width, close.height]).toEqual([24, 24]);
   expect((await page.locator('[data-action=export]').boundingBox())!.height).toBe(32);
+});
+
+test('Import opens a Mermaid file as a new diagram in a tab', async ({ page }) => {
+  await button(page, 'import').click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('menuitem', { name: /^Mermaid/ }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: 'shop.mmd',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('classDiagram\n  class Order\n'),
+  });
+
+  await expect(page.locator('cx-document-tabs [role=tab]')).toHaveText(/shop/);
+  await expect(page.locator('cx-class-canvas')).toBeVisible();
 });
 
 test('the dot of unsaved changes is amber and leaves the width of the tab', async ({ page }) => {

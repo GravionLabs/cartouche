@@ -22,7 +22,7 @@ With the keyboard: the arrow keys change the kind, `Tab` goes to the right side,
 
 ## From Mermaid
 
-**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+**Import…** → **Mermaid** takes a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`; **Open…** and dropping take it too. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
 Classes, their members with the marks of static (`$`) and abstract (`*`) members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility and without `$`), namespaces as packages, with a namespace in another one as a package inside it under its own short name, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
 
@@ -37,7 +37,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 ## From C#
 
-**Open…** in the web app and the desktop app also takes `*.cs` files. All that you pick together become one new, unsaved class diagram, named after the first; the C# files are not changed. A dropped file becomes a diagram of its own. The code is only read, as text, and does not leave your machine; the parser is loaded with the first C# file.
+**Import…** → **C#** in the web app and the desktop app takes `*.cs` files, and so does **Open…**. All that you pick together become one new, unsaved class diagram, named after the first; the C# files are not changed. A dropped file becomes a diagram of its own. The code is only read, as text, and does not leave your machine; the parser is loaded with the first C# file.
 
 [Class diagrams from code](class-diagrams-from-code.md) shows the three ways and what is read. [The command line](command-line.md#import-code) says what is read and how it is drawn. It also takes whole folders and has options, such as public types only. A diagram takes at most 200 types; above that, pick fewer files.
 
@@ -45,7 +45,7 @@ A notice names what is missing from the diagram, with file and line: the first 2
 
 ## From PlantUML
 
-**Open…** and dropping also take a `*.puml` or `*.plantuml` file with a PlantUML class diagram. It becomes a new, unsaved class diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
+**Import…** → **PlantUML** takes a `*.puml` or `*.plantuml` file with a PlantUML class diagram; **Open…** and dropping take it too. It becomes a new, unsaved class diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
 
 The text stands between `@startuml` and `@enduml`, one diagram in a file. These are read:
 

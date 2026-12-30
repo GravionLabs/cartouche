@@ -71,6 +71,35 @@ describe('the commands of the editor', () => {
     fixture.destroy();
   });
 
+  it('have Import per format under File, after Open', async () => {
+    const host = new MemoryHost();
+    const editor = {
+      ...boxEditor,
+      imports: [
+        { label: 'Zed', patterns: ['*.zed'] },
+        { label: 'Further', patterns: ['*.further'] },
+      ],
+    };
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
+    });
+    const commands = TestBed.inject(MenuCommands);
+    const fixture = TestBed.createComponent(Shell);
+    await TestBed.inject(ApplicationRef).whenStable();
+    const open = vi.spyOn(host, 'open');
+
+    const file = commands.commands().filter(({ group }) => group === 'File');
+    const at = file.findIndex(({ id }) => id === 'open');
+    const after = file.slice(at + 1).filter(({ id }) => id !== 'open-folder');
+    expect(after.slice(0, 2).map(({ label }) => label)).toEqual(['Import Further…', 'Import Zed…']);
+    after[1]!.run();
+
+    expect(open).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: [{ description: 'Zed', patterns: ['*.zed'] }] }),
+    );
+    fixture.destroy();
+  });
+
   it('have no settings, nor their keys, where the program has none', async () => {
     const { commands, fixture } = await setUp();
 

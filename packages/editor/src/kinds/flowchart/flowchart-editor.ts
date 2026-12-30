@@ -10,7 +10,7 @@ export const flowchartEditor: DiagramEditorKind<Flowchart> = {
   id: 'flowchart',
   label: 'flowchart',
   filePatterns: ['*.flow.yaml', '*.flow.json'],
-  importPatterns: ['*.mmd', '*.mermaid'],
+  imports: [{ label: 'Mermaid', patterns: ['*.mmd', '*.mermaid'] }],
   load: () => import('./flowchart-module').then((m) => m.flowchartModule),
   description: 'Steps, decisions and the ways between them.',
   samples: FLOWCHART_SAMPLES,

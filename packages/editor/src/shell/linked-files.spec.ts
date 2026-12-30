@@ -19,7 +19,7 @@ describe('LinkedFiles', () => {
       files: { 'b.boxes': 'kind: boxes\nb: 1', 'empty.boxes': '', 'c.lines': 'C' },
     });
     // What an importer reads can be opened by the user, but is no diagram to name.
-    const editor = { ...boxEditor, importPatterns: ['*.lines'] };
+    const editor = { ...boxEditor, imports: [{ label: 'Lines', patterns: ['*.lines'] }] };
     TestBed.configureTestingModule({
       providers: [{ provide: HOST, useValue: host }, provideEditorKinds(editor)],
     });

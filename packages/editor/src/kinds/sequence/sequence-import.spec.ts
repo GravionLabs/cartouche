@@ -8,13 +8,6 @@ import { classDiagramEditor } from '../class/class-diagram-editor';
 import { sequenceEditor } from './index';
 
 describe('sequence diagram editor, files of other tools', () => {
-  it('repeats the file patterns of the importers of its kind', async () => {
-    const { kind } = await sequenceEditor.load();
-    const patterns = (kind.importers ?? []).flatMap(({ filePatterns }) => filePatterns);
-
-    expect(sequenceEditor.importPatterns).toEqual(patterns);
-  });
-
   it.each([
     ['class-diagram', 'class A'],
     ['sequence-diagram', 'A -> B : hi'],

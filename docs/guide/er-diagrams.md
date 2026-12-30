@@ -8,7 +8,7 @@ Choose **New…**, then **Empty** entity-relationship diagram or one of the samp
 
 ## From Mermaid
 
-**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `erDiagram`. It becomes a new, unsaved entity-relationship diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+**Import…** → **Mermaid** takes a `*.mmd` or `*.mermaid` file with a Mermaid `erDiagram`; **Open…** and dropping take it too. It becomes a new, unsaved entity-relationship diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
 Entities with their aliases, attributes with their types (also generic ones such as `List~int~`), the keys `PK`, `FK` and `UK` and a `?` for an optional one, relationships with their cardinalities, in signs or in words, their labels and whether they are identifying, the direction, the title and `accDescr` are read. A notice says what was left out or read differently:
 
@@ -23,7 +23,7 @@ A direction within a subgraph and comments (`%%`) are not kept, and no notice na
 
 ## From SQL
 
-**Open…** and dropping also take a `*.sql` file of PostgreSQL, SQLite, MySQL or MariaDB. Its `CREATE TABLE` statements and the later changes of these tables, as a dump of `pg_dump --schema-only`, a plain dump with data or a dump of `mysqldump` has them, become a new, unsaved entity-relationship diagram; the SQL file is not changed. [The command line](command-line.md#sql) converts such files.
+**Import…** → **SQL** takes a `*.sql` file of PostgreSQL, SQLite, MySQL or MariaDB; **Open…** and dropping take it too. Its `CREATE TABLE` statements and the later changes of these tables, as a dump of `pg_dump --schema-only`, a plain dump with data or a dump of `mysqldump` has them, become a new, unsaved entity-relationship diagram; the SQL file is not changed. [The command line](command-line.md#sql) converts such files.
 
 Read are:
 
@@ -64,7 +64,7 @@ SQL Server and Oracle are not supported. Strings, dollar quotes and comments are
 
 ## From DBML
 
-**Open…** and dropping also take a `*.dbml` file of [DBML](https://dbml.dbdiagram.io/docs), the language of dbdiagram.io. Its tables and references become a new, unsaved entity-relationship diagram; the DBML file is not changed. [The command line](command-line.md#dbml) converts such files.
+**Import…** → **DBML** takes a `*.dbml` file of [DBML](https://dbml.dbdiagram.io/docs), the language of dbdiagram.io; **Open…** and dropping take it too. Its tables and references become a new, unsaved entity-relationship diagram; the DBML file is not changed. [The command line](command-line.md#dbml) converts such files.
 
 Read are:
 

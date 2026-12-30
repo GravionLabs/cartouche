@@ -21,14 +21,22 @@ export interface DiagramEditorKind<T = unknown> {
   readonly id: string;
   readonly label: string;
   readonly filePatterns: readonly string[];
-  /** Those of the importers of the kind: the files it reads that are not documents of its own. */
-  readonly importPatterns?: readonly string[];
+  /**
+   * The formats of the importers of the kind: the files it reads that are not documents of its own.
+   */
+  readonly imports?: readonly ImportFormat[];
   /** A lazy chunk; loaded before the first document of the kind is made or a file is read. */
   load(): Promise<DiagramEditorModule<T>>;
   /** What the kind is for, on its card in the dialog for new documents. */
   readonly description?: string;
   /** Documents to start from; the dialog offers them beside the empty one. */
   readonly samples?: readonly DiagramSample[];
+}
+
+/** A format of other tools, with the label and the file patterns of its importer. */
+export interface ImportFormat {
+  readonly label: string;
+  readonly patterns: readonly string[];
 }
 
 export interface DiagramSample {

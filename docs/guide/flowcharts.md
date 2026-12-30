@@ -57,7 +57,7 @@ Select nodes and choose **Group**, or press `Ctrl+G`; `Ctrl+Shift+G` takes a gro
 
 ## From Mermaid
 
-**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `flowchart` or `graph`. It becomes a new, unsaved flowchart; the Mermaid file is not changed. Subgraphs become groups. What Cartouche has no place for, such as styles, classes and clicks, is left out or changed, and a notice names it once; the details are in [the format](../specs/flowchart-format.md#reading-mermaid). [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+**Import…** → **Mermaid** takes a `*.mmd` or `*.mermaid` file with a Mermaid `flowchart` or `graph`; **Open…** and dropping take it too. It becomes a new, unsaved flowchart; the Mermaid file is not changed. Subgraphs become groups. What Cartouche has no place for, such as styles, classes and clicks, is left out or changed, and a notice names it once; the details are in [the format](../specs/flowchart-format.md#reading-mermaid). [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/flowchart-mermaid-dark.png">

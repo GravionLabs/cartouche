@@ -28,7 +28,7 @@ export function classCodeImporter(loadParser: LoadParser = fetchParser): Importe
   };
   return {
     id: 'code',
-    label: 'Source code',
+    label: 'C#',
     filePatterns: CODE_PATTERNS,
     together: true,
     import: async (files) => {

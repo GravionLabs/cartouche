@@ -22,7 +22,7 @@ const mermaid = importer('mermaid', { filePatterns: ['*.mmd'] });
 
 const editorOf = (...importers: Importer<Boxes>[]): DiagramEditorKind => ({
   ...boxEditor,
-  importPatterns: importers.flatMap(({ filePatterns }) => filePatterns),
+  imports: importers.map(({ label, filePatterns }) => ({ label, patterns: filePatterns })),
   load: async () => ({
     ...(await boxEditor.load()),
     kind: {
