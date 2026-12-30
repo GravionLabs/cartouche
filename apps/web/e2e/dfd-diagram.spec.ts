@@ -71,7 +71,7 @@ flows:
   );
   // The labels go on with the problems found.
   const web = canvas.locator('.f-node[aria-label^="Process Web"]');
-  const boundary = canvas.locator('.f-node[aria-label^="Trust boundary Cloud"]');
+  const boundary = canvas.locator('.f-group[aria-label^="Trust boundary Cloud"]');
   const crossing = canvas.locator(
     '.f-connection.cx-thick[aria-label*="across the trust boundary"]',
   );
