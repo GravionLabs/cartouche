@@ -114,11 +114,19 @@ name: Shop
 entities:
   - id: customer
     name: Customer
+    attributes:
+      - name: id
+        type: uuid
+        key: true
     position:
       x: 0
       y: 0
   - id: order
     name: Order
+    attributes:
+      - name: id
+        type: uuid
+        key: true
     position:
       x: 0
       y: 300
@@ -131,9 +139,9 @@ relationships:
       to: zero-or-many
     bends:
       - x: 300
-        y: 100
+        y: 50
       - x: 300
-        y: 250
+        y: 350
 ```
 
 The bends follow the changes of the diagram as [ADR 1011](../adr/1011-bends-of-lines.md) says: they move with the two entities when both move by the same distance, and stay when only one end moves. Putting an end on another entity removes them, and so does **Lay out anew**. Pasted relationships have them moved with the pasted block, and none when the block has no place. `cartouche diff` counts changed `bends` as a changed position, not as changed content, and its picture draws the bends of both versions.
