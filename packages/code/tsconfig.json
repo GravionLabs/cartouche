@@ -7,6 +7,11 @@
     "noEmit": true
   },
   "include": ["src/**/*.ts"],
-  // The tests, which load the grammar and the samples through Node, checked by tsconfig.node.json.
-  "exclude": ["src/**/*.spec.ts", "src/testing-parser.ts", "src/testing-samples.ts"]
+  // The tests and benchmarks, which load the grammar and the samples through Node, checked by tsconfig.node.json.
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/**/*.perf.ts",
+    "src/testing-parser.ts",
+    "src/testing-samples.ts"
+  ]
 }
