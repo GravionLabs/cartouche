@@ -206,6 +206,28 @@ The list `annotations` holds notes and colored frames around a group of elements
 A frame has no position and no size: both follow from its elements. A note or frame cannot name another one.
 
 ```yaml
+kind: activity-diagram
+version: 1
+name: Handle order
+nodes:
+  - id: start
+    type: initial
+  - id: pack
+    name: Pack goods
+  - id: bill
+    name: Send invoice
+  - id: end
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: pack
+  - id: packed
+    from: pack
+    to: bill
+  - id: done
+    from: bill
+    to: end
 annotations:
   - id: why-first
     type: note

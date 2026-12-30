@@ -149,6 +149,29 @@ The list `annotations` holds notes and colored frames around a group of elements
 A frame has no position and no size: both follow from its elements. A note or frame cannot name another one.
 
 ```yaml
+kind: state-diagram
+version: 1
+name: Order
+states:
+  - id: start
+    type: initial
+  - id: unpaid
+    name: Unpaid
+  - id: paid
+    name: Paid
+  - id: end
+    type: final
+transitions:
+  - id: create
+    from: start
+    to: unpaid
+  - id: pay
+    from: unpaid
+    to: paid
+    trigger: payment received
+  - id: close
+    from: paid
+    to: end
 annotations:
   - id: why-events
     type: note

@@ -134,6 +134,30 @@ The list `annotations` holds notes and colored frames around a group of elements
 A frame has no position and no size: both follow from its elements. A note or frame cannot name another one.
 
 ```yaml
+kind: er-diagram
+version: 1
+name: Shop
+entities:
+  - id: customer
+    name: Customer
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+  - id: order
+    name: Order
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+relationships:
+  - id: customer-orders
+    from: customer
+    to: order
+    label: places
+    cardinality:
+      from: one
+      to: zero-or-many
 annotations:
   - id: why-kept
     type: note
