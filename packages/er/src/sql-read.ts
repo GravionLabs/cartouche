@@ -30,6 +30,8 @@ const DATA = new Set(['INSERT', 'UPDATE', 'DELETE', 'COPY', 'REPLACE', 'SELECT',
 class Reader {
   /** The tables with their schemas, as SQL compares the two names. */
   private readonly defined = new Map<string, Draft>();
+  /** The names of all tables that are created, also of those that are left out. */
+  private readonly created = new Set<string>();
   private drafts: Draft[] = [];
   /** The statements that change a table, read when all tables are known. */
   private readonly changes: Statement[] = [];
@@ -91,6 +93,13 @@ class Reader {
   private table(statement: Statement): void {
     statement.take('IF', 'NOT', 'EXISTS');
     const name = statement.tableName();
+    const key = JSON.stringify([name.schema && comparedAs(name.schema), comparedAs(name.name)]);
+    const before = this.defined.get(key);
+    // Only one table of a name is kept. Later changes may be meant for another one, such as that of
+    // another schema.
+    const again = this.created.has(key);
+    this.created.add(key);
+    if (before) before.incomplete = true;
     if (['PARTITION', 'OF'].includes(statement.keyword() ?? '')) {
       this.found.add('derived');
       return;
@@ -121,18 +130,14 @@ class Reader {
     }
     this.tableOptions(statement, draft);
     for (const constraint of constraints) constraint();
+    // Only now: a mistake within the statement itself is still refused.
+    if (again) draft.incomplete = true;
 
-    const key = JSON.stringify([name.schema && comparedAs(name.schema), comparedAs(name.name)]);
-    const before = this.defined.get(key);
     // A table without columns may get them later, or from a second statement.
     if (!before || (before.columns.length === 0 && draft.columns.length > 0)) {
       if (before) this.found.add('empty');
       this.defined.set(key, draft);
-    } else if (draft.columns.length > 0) {
-      this.found.add('twice');
-      // Later changes may be meant for the table that is left out, such as one of another schema.
-      before.incomplete = true;
-    } else this.found.add('empty');
+    } else this.found.add(draft.columns.length > 0 ? 'twice' : 'empty');
   }
 
   private tableOptions(statement: Statement, draft: Draft): void {

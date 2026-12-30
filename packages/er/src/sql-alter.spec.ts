@@ -422,4 +422,101 @@ describe('readErDiagramSql: changes of a table that is created twice', () => {
     expect(notes).toContain(TWICE);
     expect(notes).toContain(CHANGED);
   });
+
+  it.each([
+    ['CREATE TABLE u (id int);', 'CREATE TABLE u () INHERITS (p);'],
+    ['CREATE TABLE u () INHERITS (p);', 'CREATE TABLE u (id int);'],
+    ['CREATE TABLE u ();', 'CREATE TABLE u (id int);'],
+    ['CREATE TABLE u (id int);', 'CREATE TABLE u PARTITION OF p DEFAULT;'],
+    ['CREATE TABLE u PARTITION OF p DEFAULT;', 'CREATE TABLE u (id int);'],
+    ['CREATE TABLE u AS SELECT 1;', 'CREATE TABLE u (id int);'],
+  ])('leaves out a second key after %s %s', (first, second) => {
+    const { model, notes } = read(
+      first,
+      second,
+      'ALTER TABLE ONLY u ADD PRIMARY KEY (id);',
+      'ALTER TABLE ONLY u ADD PRIMARY KEY (id);',
+    );
+
+    expect(model.entities.map((entity) => entity.attributes)).toEqual([
+      [{ name: 'id', type: 'int', key: true }],
+    ]);
+    expect(notes).toContain(CHANGED);
+  });
+
+  it('still refuses a key of the second table that names none of its columns', () => {
+    expect(problem('CREATE TABLE u (id int);\nCREATE TABLE u (x int, UNIQUE (y));')).toEqual([
+      'The table has no column of this name',
+      2,
+      32,
+    ]);
+  });
+});
+
+describe('readErDiagramSql: names that differ only in case', () => {
+  /** The names of the key columns of every entity. */
+  const keys = (...lines: string[]) =>
+    read(...lines).model.entities.map(({ attributes }) =>
+      attributes.filter(({ key }) => key).map(({ name }) => name),
+    );
+
+  it('gives each of two tables its own key', () => {
+    expect(
+      keys(
+        'CREATE TABLE public."Orders" (id int NOT NULL);',
+        'CREATE TABLE public.orders (id int NOT NULL);',
+        'ALTER TABLE ONLY public."Orders" ADD CONSTRAINT "Orders_pkey" PRIMARY KEY (id);',
+        'ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_pkey PRIMARY KEY (id);',
+      ),
+    ).toEqual([['id'], ['id']]);
+  });
+
+  it.each(['public.orders', 'orders', 'public.ORDERS', 'public."orders"'])(
+    'finds the table without quotes by %s',
+    (name) => {
+      expect(
+        keys(
+          'CREATE TABLE public."Orders" (a int);',
+          'CREATE TABLE public.orders (b int);',
+          `ALTER TABLE ONLY ${name} ADD PRIMARY KEY (b);`,
+        ),
+      ).toEqual([[], ['b']]);
+    },
+  );
+
+  it('tells schemas and columns apart the same way', () => {
+    expect(
+      keys(
+        'CREATE TABLE "App".t (a int);',
+        'CREATE TABLE app.t ("Id" int, id int);',
+        'ALTER TABLE ONLY app.t ADD PRIMARY KEY (id);',
+      ),
+    ).toEqual([[], ['id']]);
+  });
+
+  it('still finds the only table with the schema that differs in case', () => {
+    expect(
+      keys(
+        'CREATE TABLE a."Orders" (x int);',
+        'CREATE TABLE b.orders (y int);',
+        'ALTER TABLE a.orders ADD PRIMARY KEY (x);',
+      ),
+    ).toEqual([['x'], []]);
+  });
+
+  it('takes a name that two schemas have for no table of another case', () => {
+    const { model, notes } = read(
+      'CREATE TABLE "Orders" (x int);',
+      'CREATE TABLE a.orders (x int);',
+      'CREATE TABLE b.orders (x int);',
+      'ALTER TABLE orders ADD PRIMARY KEY (x);',
+    );
+
+    expect(model.entities.flatMap(({ attributes }) => attributes.map(({ key }) => key))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(notes).toContain(ABSENT);
+  });
 });

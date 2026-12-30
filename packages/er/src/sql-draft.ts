@@ -31,19 +31,29 @@ export const NOTES = {
 } as const;
 export type Note = keyof typeof NOTES;
 
-/** Finds what a name stands for: a plain one without regard to case, a quoted one first as it is. */
+/**
+ * Finds what a name stands for: first what SQL takes for the same name, then for a quoted one what is
+ * written like it, then without regard to case.
+ */
 export class Names<T> {
+  private readonly compared = new Map<string, T>();
   private readonly exact = new Map<string, T>();
   private readonly folded = new Map<string, T>();
 
-  add(name: string, value: T): void {
-    if (!this.exact.has(name)) this.exact.set(name, value);
-    const lower = name.toLowerCase();
+  add(name: Name, value: T): void {
+    const same = comparedAs(name);
+    if (!this.compared.has(same)) this.compared.set(same, value);
+    if (!this.exact.has(name.value)) this.exact.set(name.value, value);
+    const lower = name.value.toLowerCase();
     if (!this.folded.has(lower)) this.folded.set(lower, value);
   }
 
-  find({ value, quoted }: Name): T | undefined {
-    return (quoted ? this.exact.get(value) : undefined) ?? this.folded.get(value.toLowerCase());
+  find(name: Name): T | undefined {
+    return (
+      this.compared.get(comparedAs(name)) ??
+      (name.quoted ? this.exact.get(name.value) : undefined) ??
+      this.folded.get(name.value.toLowerCase())
+    );
   }
 }
 
@@ -92,7 +102,7 @@ class SameName {
 
   add(draft: Draft): void {
     const { schema } = draft.name;
-    if (schema) this.bySchema.add(schema.value, draft);
+    if (schema) this.bySchema.add(schema, draft);
     else this.without ??= draft;
     this.first ??= draft;
     this.count++;
@@ -118,6 +128,7 @@ class SameName {
 
 /** The table that a name stands for, said by a table of the schema `from`. */
 export function resolver(drafts: readonly Draft[]) {
+  const compared = new Map<string, SameName>();
   const exact = new Map<string, SameName>();
   const folded = new Map<string, SameName>();
   const add = (map: Map<string, SameName>, key: string, draft: Draft): void => {
@@ -127,10 +138,15 @@ export function resolver(drafts: readonly Draft[]) {
   };
   for (const draft of drafts) {
     const { value } = draft.name.name;
+    add(compared, comparedAs(draft.name.name), draft);
     add(exact, value, draft);
     add(folded, value.toLowerCase(), draft);
   }
   return ({ schema, name }: TableName, from: Name | undefined): Draft | undefined => {
+    const own = compared.get(comparedAs(name));
+    const found = own?.find(schema, from);
+    // Without a schema, a name that several tables have stands for none that differs in case.
+    if (found || (own && !schema)) return found;
     const same =
       (name.quoted ? exact.get(name.value) : undefined) ?? folded.get(name.value.toLowerCase());
     return same?.find(schema, from);

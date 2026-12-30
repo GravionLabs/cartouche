@@ -133,7 +133,7 @@ export class TableParts {
     draft.compared.add(comparedAs(said));
     const column: Column = { name, type: this.type(statement) };
     draft.columns.push(column);
-    draft.byName.add(name, column);
+    draft.byName.add(said, column);
     while (!atElementEnd(statement)) this.columnConstraint(statement, draft, column);
   }
 
