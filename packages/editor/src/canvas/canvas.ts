@@ -47,7 +47,8 @@ import { DocumentStore } from '../documents/document-store';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, SHOWN_ELEMENTS, Selection, Viewport } from '../documents/view-state';
 import { isTextEntry } from '../shortcuts/shortcuts';
-import { annotationStep, type ArrowKey, isArrow, stepToAnnotation } from './annotation-steps';
+import { AnnotationInput } from './annotation-input';
+import type { ArrowKey } from './annotation-steps';
 import { CANVAS_A11Y, KeyboardGrab } from './canvas-a11y';
 import { annotationsOf, NO_ANNOTATIONS } from './canvas-annotations';
 import { CanvasControls, ZOOM_LIMITS } from './canvas-controls';
@@ -275,6 +276,17 @@ export class Canvas implements OnDestroy {
   private readonly menuSlot = viewChild.required('menuSlot', { read: ViewContainerRef });
   private readonly grab = inject(KeyboardGrab);
   private readonly lazyMenu = new LazyCanvasMenu(inject(CONTEXT_MENU), () => this.menuSlot());
+  protected readonly annotationInput = new AnnotationInput({
+    element: this.element.nativeElement,
+    selection: this.selection,
+    controls: this.controls,
+    annotations: () => this.annotated(),
+    nodes: () => this.nodes(),
+    connections: () => this.connections(),
+    places: () => this.places(),
+    busy: () => this.grab.active || this.connecting(),
+    doubleClicked: () => this.doubleClicked(),
+  });
   /** Ends what {@link holdOffSystemMenu} has begun for the last menu key. */
   private releaseSystemMenu: (() => void) | undefined;
   /** What f-flow does not know to be in its group while a pointer is down on a node or group. */
@@ -368,75 +380,10 @@ export class Canvas implements OnDestroy {
   private onKey(event: KeyboardEvent): void {
     const counts = this.gesture.key(event.key, event.repeat);
     if (counts && !isTextEntry(event.target)) this.applySelection();
-    if (this.entersAnnotation(event) || this.stepsByAnnotation(event)) {
+    if (this.annotationInput.key(event)) {
       event.preventDefault();
       event.stopPropagation();
     } else this.keepFromFlow(event);
-  }
-
-  /** Enter on a note or frame, or on the diagram with only one of them selected, goes to its field. */
-  private entersAnnotation(event: KeyboardEvent): boolean {
-    const { key, target, repeat, altKey, ctrlKey, metaKey, shiftKey } = event;
-    if (key !== 'Enter' || repeat || altKey || ctrlKey || metaKey || shiftKey) return false;
-    const element = target as HTMLElement;
-    if (!element.matches('f-flow, .f-node, .f-group')) return false;
-    if (this.grab.active || this.connecting()) return false;
-    const [only, ...more] = this.selection?.ids() ?? [];
-    const id = element.matches('f-flow')
-      ? more.length === 0
-        ? only
-        : undefined
-      : element.dataset['cxId'];
-    return id !== undefined && this.editAnnotation(id);
-  }
-
-  /** As {@link entersAnnotation}, for a double click on a note or frame. */
-  protected annotationDoubleClick(event: MouseEvent, id: string): void {
-    // f-flow zooms in on a double click outside a node, as on a frame.
-    event.stopPropagation();
-    // With a modifier the clicks change the selection.
-    if (event.ctrlKey || event.metaKey || event.shiftKey || !this.doubleClicked()) return;
-    this.editAnnotation(id);
-  }
-
-  /** Selects the note or frame and asks for its field; whether `id` is one. */
-  private editAnnotation(id: string): boolean {
-    const { frames, notes } = this.annotated();
-    const found = frames.some((frame) => frame.id === id) || notes.some((note) => note.id === id);
-    if (!found || !this.selection || !this.controls) return false;
-    this.selection.set([id]);
-    this.controls.wantField(id);
-    return true;
-  }
-
-  /** Takes an arrow that leads to a frame, or away from a note or frame, instead of f-flow. */
-  private stepsByAnnotation(event: KeyboardEvent): boolean {
-    const { key, target, altKey, ctrlKey, metaKey, shiftKey } = event;
-    if (!isArrow(key) || altKey || ctrlKey || metaKey || shiftKey) return false;
-    if (!(target as Element).matches('f-flow, .f-node, .f-group')) return false;
-    if (this.grab.active || this.connecting()) return false;
-    return this.step(key, annotationStep);
-  }
-
-  /** Selects the nearest note or frame that way, if there is one, and says whether it did. */
-  stepToAnnotation(key: ArrowKey): boolean {
-    return this.step(key, stepToAnnotation);
-  }
-
-  private step(key: ArrowKey, next: typeof annotationStep): boolean {
-    const annotations = this.annotated();
-    const [from, ...more] = this.selection?.ids() ?? [];
-    if (annotations === NO_ANNOTATIONS || from === undefined || more.length > 0) return false;
-    const [nodes, connections, places] = [this.nodes(), this.connections(), this.places()];
-    const id = next(from, key, { nodes, connections, annotations, places });
-    if (id === undefined) return false;
-    this.selection!.set([id]);
-    // As f-flow does: the focus is on the diagram, which names the element a screen reader is at.
-    const flow = this.element.nativeElement.querySelector<HTMLElement>('f-flow')!;
-    flow.focus({ preventScroll: true });
-    const stop = flow.querySelector(`[data-cx-id="${CSS.escape(id)}"]`);
-    if (stop?.id) flow.setAttribute('aria-activedescendant', stop.id);
-    return true;
   }
 
   private onPress(event: PointerEvent): void {
@@ -588,6 +535,11 @@ export class Canvas implements OnDestroy {
   /** Puts everything where the inputs say, after a move that changed nothing. */
   putBack(): void {
     this.restores.update((n) => n + 1);
+  }
+
+  /** Selects the nearest note or frame that way, if there is one, and says whether it did. */
+  stepToAnnotation(key: ArrowKey): boolean {
+    return this.annotationInput.stepToAnnotation(key);
   }
 
   /** Whether a line is being drawn, by key or pointer, and waits for its end. */
