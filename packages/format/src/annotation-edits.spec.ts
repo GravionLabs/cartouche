@@ -3,6 +3,7 @@ import {
   addFrame,
   addNote,
   annotationIds,
+  changeAnnotation,
   placeNote,
   removeAnnotations,
   withoutDangling,
@@ -160,6 +161,56 @@ describe('withoutDangling', () => {
     const next = { ...before, boxes: ['a', 'b'] };
     expect(withoutDangling({ annotations: free }, before, next)).toBe(next);
     expect(withoutDangling({}, before, { ...before, boxes: [] }).annotations).toHaveLength(2);
+  });
+});
+
+describe('changeAnnotation', () => {
+  const model = boxes('abc', note('n', 'a'), frame('f', 'ab'));
+  const change = (id: string, changes: Parameters<typeof changeAnnotation>[3], support = free) =>
+    changeAnnotation(support, model, id, changes);
+
+  it('sets the fields of a note and leaves the others as they are', () => {
+    expect(change('n', { text: 'Two\nlines', color: 'red', to: 'c' }).annotations).toStrictEqual([
+      { id: 'n', type: 'note', text: 'Two\nlines', color: 'red', to: 'c' },
+      frame('f', 'ab'),
+    ]);
+  });
+
+  it('sets the name, color and elements of a frame', () => {
+    expect(
+      change('f', { name: 'Core', color: 'red', around: ['b', 'c'] }).annotations![1],
+    ).toStrictEqual({ id: 'f', type: 'frame', around: ['b', 'c'], name: 'Core', color: 'red' });
+  });
+
+  it('removes what is set to undefined', () => {
+    expect(change('n', { to: undefined }).annotations![0]).toStrictEqual(note('n'));
+    const named = change('f', { name: 'Core' });
+    expect(changeAnnotation(free, named, 'f', { name: undefined })).toStrictEqual(model);
+  });
+
+  it.each<[string, string, Parameters<typeof changeAnnotation>[3]]>([
+    ['an unknown id', 'x', { color: 'red' }],
+    ['no change', 'n', { text: 'Why', to: 'a', color: undefined }],
+    ['the same elements', 'f', { around: ['a', 'b'] }],
+    ['a field of the other type', 'n', { name: 'Core', around: ['c'] }],
+    ['an empty text', 'n', { text: ' \n ', color: 'red' }],
+    ['a target that is no element', 'n', { to: 'f' }],
+    ['a frame without elements', 'f', { around: [] }],
+    ['a new element that is none', 'f', { around: ['a', 'x'] }],
+  ])('gives the same model for %s', (_, id, changes) => {
+    expect(change(id, changes)).toBe(model);
+  });
+
+  it('keeps an element of a frame that was unknown before, and takes it out', () => {
+    const dangling = boxes('a', frame('f', 'ax'));
+    expect(changeAnnotation(free, dangling, 'f', { around: ['a'] }).annotations).toStrictEqual([
+      frame('f', 'a'),
+    ]);
+  });
+
+  it('keeps the line of a note where the kind has linked notes only', () => {
+    expect(change('n', { to: undefined }, linked)).toBe(model);
+    expect(change('n', { to: 'b' }, linked)).not.toBe(model);
   });
 });
 

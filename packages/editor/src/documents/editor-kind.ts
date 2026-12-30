@@ -137,8 +137,8 @@ export type CommandGroup = 'edit' | 'layout' | 'problems' | 'bar';
 export interface CommandContribution {
   /**
    * Unique in the toolbar; `undo`, `redo`, `view-mode`, `zoom-in`, `zoom-out`, `find`, `fit`,
-   * `full-screen` and `shortcuts` are taken, and `add-note` and `add-frame` by those the registry adds
-   * for a kind with notes and frames. The command `delete` gets the keys of deleting the selection, and
+   * `full-screen` and `shortcuts` are taken, and `add-note`, `add-frame` and `add-to-frame` by those
+   * the registry adds for a kind with notes and frames. The command `delete` gets the keys of deleting the selection, and
    * the registry has it delete selected notes and frames too.
    */
   readonly id: string;

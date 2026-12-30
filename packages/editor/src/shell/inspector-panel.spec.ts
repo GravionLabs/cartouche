@@ -32,7 +32,7 @@ globalThis.ResizeObserver ??= class {
   template: `
     <cx-shell [dockedInspector]="docked()" />
     @if (docked()) {
-      <cx-inspector-panel (reading)="read = read + 1" />
+      <cx-inspector-panel (reading)="read = read + 1" (editing)="edited = edited + 1" />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +40,7 @@ globalThis.ResizeObserver ??= class {
 class DockedProgram {
   readonly docked = signal(true);
   read = 0;
+  edited = 0;
 }
 
 const C4 = `kind: c4-diagram
@@ -166,6 +167,25 @@ describe('InspectorPanel', () => {
     registry.close(first.shown.id);
     await settle();
     expect(panel().textContent.trim()).toBe('Nothing is selected.');
+  });
+
+  it('shows a selected note and says when its text is to be typed', async () => {
+    const { shown } = await open(0);
+    shown.store.apply((model) => ({
+      ...(model as object),
+      annotations: [{ id: 'why', type: 'note', text: 'Why' }],
+    }));
+    await select(shown, ['why']);
+    const text = () => panel().querySelector('cx-annotation-inspector textarea');
+    expect(text()).not.toBeNull();
+    expect(shows(nothing())).toBe(false);
+    expect(fixture.componentInstance.edited).toBe(0);
+
+    shown.injector.get(CanvasControls).wantField('why');
+    await settle();
+
+    expect(fixture.componentInstance.edited).toBe(1);
+    expect(document.activeElement).toBe(text());
   });
 
   it('says when the inspector comes to show something to read', async () => {
