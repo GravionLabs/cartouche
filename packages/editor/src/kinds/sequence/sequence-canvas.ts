@@ -145,7 +145,7 @@ export class SequenceCanvas {
   protected readonly fragmentKinds = FRAGMENT_KINDS;
   protected readonly reach = LIFELINE_REACH;
 
-  private readonly layout = computed(() => layoutSequenceDiagram(this.store.model()));
+  protected readonly layout = computed(() => layoutSequenceDiagram(this.store.model()));
 
   /** The element whose text is being typed on the canvas; gone when the diagram changes. */
   protected readonly renaming = linkedSignal<unknown, string | undefined>({

@@ -2,7 +2,7 @@
   "apps/web/src/app/app.spec.ts": 1447,
   "packages/editor/src/a11y.spec.ts": 1328,
   "packages/editor/src/canvas/canvas.spec.ts": 1334,
-  "packages/editor/src/canvas/canvas.ts": 1080,
+  "packages/editor/src/canvas/canvas.ts": 1049,
   "packages/editor/src/kinds/class/class-canvas.spec.ts": 1585,
   "packages/editor/src/kinds/mindmap/mindmap-canvas.spec.ts": 900,
   "packages/editor/src/kinds/sequence/sequence-editor.spec.ts": 907

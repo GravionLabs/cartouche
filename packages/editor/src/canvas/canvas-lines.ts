@@ -16,6 +16,39 @@ export const CORNER = 8;
 export const anchorId = (connectionId: string, type: 'source' | 'target', nodeId: string): string =>
   `${connectionId}~${type}~${nodeId}`;
 
+/** A point of a node where a line ends: a connector of its own, so that lines do not share one. */
+interface Anchor extends CanvasPoint {
+  readonly id: string;
+  readonly type: 'source' | 'target';
+}
+
+/** The ends of the lines at each of these nodes and groups, from its top left corner. */
+export function lineAnchors(
+  ends: readonly { readonly id: string; readonly position: CanvasPoint }[],
+  connections: readonly CanvasConnection[],
+): ReadonlyMap<string, readonly Anchor[]> {
+  const nodes = new Map(ends.map((node) => [node.id, node]));
+  const anchors = new Map<string, Anchor[]>();
+  for (const { id, sourceId, targetId, path } of connections) {
+    if (!path) continue;
+    for (const [nodeId, type, at] of [
+      [sourceId, 'source', path[0]!],
+      [targetId, 'target', path[path.length - 1]!],
+    ] as const) {
+      const node = nodes.get(nodeId);
+      if (!node) continue;
+      const anchor: Anchor = {
+        id: anchorId(id, type, nodeId),
+        type,
+        x: at.x - node.position.x,
+        y: at.y - node.position.y,
+      };
+      anchors.set(nodeId, [...(anchors.get(nodeId) ?? []), anchor]);
+    }
+  }
+  return anchors;
+}
+
 /** The side of the square the "+" of a line takes (WCAG 2.5.8). */
 export const INSERT_SIZE = 24;
 

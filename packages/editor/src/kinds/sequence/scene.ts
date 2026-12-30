@@ -16,7 +16,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import type { CanvasConnection, CanvasGroup, CanvasNode } from '../../canvas/canvas-model';
-import { accentOf } from '../accent';
+import { accentOf } from '../../canvas/accent';
 import { entriesIn, fragmentsOf, messagesIn, notesOf, refsIn } from './edits';
 
 /** Room below the arrow of a message, so that the line lies inside its node. */

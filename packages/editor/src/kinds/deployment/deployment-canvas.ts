@@ -30,7 +30,7 @@ import {
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
-import { accentOf } from '../accent';
+import { accentOf } from '../../canvas/accent';
 import { LineTextInPlace } from '../line-text-in-place';
 import { NestedCanvas } from '../nested-canvas';
 import { NextElementMenu } from '../next-element-menu';
@@ -144,7 +144,7 @@ export class DeploymentCanvas {
     this.labeling.onKey(event);
   }
 
-  private readonly layout = computed(() => layoutDeploymentDiagram(this.store.model()));
+  protected readonly layout = computed(() => layoutDeploymentDiagram(this.store.model()));
 
   protected readonly markers = { arrow: CLASS_MARKERS.arrow };
 
