@@ -41,20 +41,35 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 The text stands between `@startuml` and `@enduml`, one diagram in a file. These are read:
 
-- `class`, `abstract class`, `abstract`, `interface`, `enum` and `annotation`, with a quoted name, an `as` alias, generic parameters and a stereotype. An `interface`, `enum` or `annotation` without a stereotype gets `interface`, `enumeration` or `annotation`
-- members with a visibility and the marks `{static}`, `{abstract}`, `{field}` and `{method}`. A member with parentheses is a method. In an enumeration, a member that is only a name, without a visibility, is a value
-- `package` and `namespace`, also inside one another. A dotted name such as `a.b` is one package of that name
-- the relations `--`, `..>`, `--|>`, `o--`, `*--` and `..|>`, their mirrored forms and lines of any length, with multiplicities and a label. `-->`, `<--` and `<-->` are associations that are [navigable](#draw) at the ends with a head
-- one-line notes of a class, `note left of`, `right of`, `top of` or `bottom of`, with `\n` for a new line
+- `class`, `abstract class`, `abstract`, `interface`, `enum`, `annotation`, `dataclass`, `exception`, `metaclass`, `protocol`, `record`, `stereotype` and `struct`, with a quoted name, an `as` alias, generic parameters and a stereotype. All but `class` and `abstract` give a class without a stereotype one of their own name, `enum` that of `enumeration`
+- `extends` and `implements` on a declaration, each with one name or several, as inheritance and realization
+- members with a visibility and the marks `{static}`, `{abstract}`, `{field}` and `{method}`, in the body or as `Class : member`. A member with parentheses is a method. In an enumeration, a member that is only a name, without a visibility, is a value
+- `package` and `namespace`, also inside one another
+- names of the form `a.b.C`: the class `C` in the package `b` in the package `a`; `.C` is a class outside of all packages. `package a.b` and `namespace a.b` make the same packages. Inside a package, such a name starts in that package, unless its first part is already a package or class outside of all packages. A quoted name of a package stays whole, and so does every name after `set separator none`; after `set separator ::` the names are split at `::`
+- the relations `--`, `..>`, `--|>`, `o--`, `*--` and `..|>`, their mirrored forms and lines of any length, with multiplicities and a label; `^--` is `<|--`. `-->`, `<--` and `<-->` are associations that are [navigable](#draw) at the ends with a head
+- arrows with a direction (`-left->`, `-l->`), a style or color (`-[#red,dashed]->`) or both. The direction is not kept; a `dashed` or `dotted` arrow is read as a dashed line
+- arrows from or to a member (`A::id --> B::id`), as arrows of the classes
+- notes of a class, `note left of`, `right of`, `top of` or `bottom of`, after a `:` on the same line or on lines up to `end note`; without `of` they belong to the class that was stated or first named last
 - `title`, `left to right direction` and `top to bottom direction`, and comments (`'` and `/' … '/`)
 
-A notice says what was left out, once for each:
+A `\n` in a name, title, label, multiplicity or note is a new line; in a member it stays as written, as does other markup of PlantUML.
 
-- `skinparam`, `hide`, `show`, `<style>` blocks, the spot of a stereotype and `!theme`
+A notice says what was left out or read differently, once for each:
+
+- `skinparam`, `hide`, `show`, `remove`, `restore`, `<style>` blocks, the spot of a stereotype, `!theme` and `!pragma`
 - `!include` and `!define`; nothing is loaded and nothing is replaced
-- a second stereotype of a class
+- `scale`, `header`, `footer`, `legend` and `caption`
+- colors, styles, links and tags of classes, packages, notes and relations; a second stereotype of a class; stereotypes of packages and relations
+- the marks `+`, `-`, `#` and `~` before a class
+- separators in a body (`--`, `..`, `==`, `__`, also with a title); the members are kept
+- notes that belong to no class, and notes on a relation
+- association classes (`(A, B) .. C`), lollipops (`()--`), `[hidden]` arrows and qualifiers (`A [id] --> B`); the classes are kept
+- `together`; its classes are kept
+- `+--`, and relations with `#`, `x` or `}` at an end, which are read as plain associations
+- a dashed line without an arrow, which is read as a dependency, and a dashed diamond, read as a solid one
+- the second end of an arrow with two heads, other than `<-->`
 
-Anything else is not read: the file is refused, with the line and column. That includes `!if`, loops, functions and procedures, whose result is not known without running them, and `extends`, arrows with a direction or a color, `Class : member`, notes of several lines, `together` and separators within a class.
+Anything else is not read: the file is refused, with the line and column. That includes `!if`, loops, functions and procedures, whose result is not known without running them.
 
 PlantUML has no word for the kind of a diagram. A component, use case, state, activity, deployment, object or entity-relationship diagram is told by its statements and refused with the first line that says so. A [sequence diagram](sequence-diagrams.md#from-plantuml) is told by its statements too and read as one. A text with nothing but plain lines such as `A --> B` is a sequence diagram, as PlantUML takes it.
 

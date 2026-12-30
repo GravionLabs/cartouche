@@ -135,8 +135,9 @@ settings, so no value of `environment` or `secrets` gets out. `include` and `ext
 
 `convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
 `@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.
-In a class diagram `skinparam`, `hide`, `show`, styles, themes, `!include` and `!define` are left out and named on
-standard error; other statements, such as `!if`, `extends` or arrows with a direction, are refused at their line. In a
+In a class diagram the class syntax of hand-written text is read, such as `extends`, `Class : member`, `a.b.C` and
+arrows with a direction. What has no place, such as `skinparam`, colors, links, `legend`, association classes or
+`!include`, is left out and named on standard error; other statements, such as `!if`, are refused at their line. In a
 sequence diagram participants, the arrows `->`, `->>`, `-->`, `-->>` and their mirrored forms, `create`, `destroy`,
 activations, `alt`, `opt`, `loop`, `par`, `break`, `critical`, one-line notes and `ref over`, `box`, `autonumber` and
 `title` are read; anything else, also `skinparam` or `++`, is refused at its line. Other kinds of PlantUML diagrams are
