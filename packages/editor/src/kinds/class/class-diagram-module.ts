@@ -14,6 +14,7 @@ import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { searchableClassElements } from './class-search';
 import { ClassCanvas } from './class-canvas';
+import { classCodeImporter } from './class-code-importer';
 import { ClassInspector } from './class-inspector';
 import { CLASS_SHORTCUTS } from './class-shortcuts';
 import { addedUnder } from '../nested-changes';
@@ -35,7 +36,10 @@ const ADD_PACKAGE_ICON =
 const DELETE_ICON = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';
 
 export const classDiagramModule: DiagramEditorModule<ClassDiagram> = {
-  kind: classDiagramKind,
+  kind: {
+    ...classDiagramKind,
+    importers: [...(classDiagramKind.importers ?? []), classCodeImporter()],
+  },
   canvas: ClassCanvas,
   inspector: ClassInspector,
   providers: [],

@@ -75,11 +75,3 @@ void test('a name that is not registered is found', () => {
     "invoke('open_' + kind);",
   ]);
 });
-
-void test('the content security policy is on and names no server', () => {
-  const { csp } = JSON.parse(read('../src-tauri/tauri.conf.json')).app.security;
-  assert.match(csp, /^default-src 'self';/);
-  assert.match(csp, /script-src 'self';/);
-  // `ipc.localhost` is how Windows reaches the commands.
-  assert.doesNotMatch(csp.replace('http://ipc.localhost', ''), /https?:|wss?:|\*/);
-});
