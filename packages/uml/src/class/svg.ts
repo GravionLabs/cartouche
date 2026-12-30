@@ -1,5 +1,7 @@
 import {
   alternativeText,
+  annotationSentence,
+  drawAnnotations,
   num,
   roundedPath,
   textElement,
@@ -79,12 +81,19 @@ export function drawClassDiagram(
   );
   const badges = paint ? relationBadges(relations, texts, theme, paint) : [];
 
-  const drawn = [
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    : {};
+
+  const drawn: Drawn[] = [
+    ...behind,
     ...outerPackagesFirst(diagram).map((p) => packageBox(p, rect(p.id), theme, paint)),
     ...lines,
     ...diagram.classes.map((c) => classCard(c, rect(c.id), theme, paint)),
     ...labels,
     ...badges,
+    ...front,
   ];
   let view = viewOf(drawn.map(({ box }) => box));
   if (paint) {
@@ -97,7 +106,13 @@ export function drawClassDiagram(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(annotations),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },

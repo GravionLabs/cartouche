@@ -7,6 +7,7 @@ import { type CodeParser, firstSyntaxError, lineOf } from './parser';
 
 /** The limits of ADR 0993, and how often a file is read for the branches of its conditions. */
 export const CODE_LIMITS = {
+  maxFiles: 2_000,
   maxFileBytes: 2_000_000,
   maxTypes: 200,
   maxReadings: 32,
