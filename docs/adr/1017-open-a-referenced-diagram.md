@@ -33,10 +33,12 @@ The ability is offered by the desktop app and by VS Code. The web app does not o
 
 ### 2. The reach
 
-A reference opens a file only in this reach, in this order:
+`path` is always resolved from the folder of the open file, never from the opened folder. The result is then checked against the reach: a file opens only in this reach, in this order:
 
 1. inside the folder opened in the app that holds the open file (the folder of `openFolder` in [ADR 0020](0020-folder-explorer.md), or the workspace folder in VS Code);
 2. else inside the folder of the open file and below it.
+
+The opened folder is only the limit of the reach, not the base of the path: a reference `login.yaml` in `diagrams/a.yaml` opens `diagrams/login.yaml`, and a file of that name at the root does not win.
 
 Further rules, for both hosts:
 
@@ -53,8 +55,8 @@ A document can name a file only inside the reach. It cannot name a file outside 
 
 ### 4. Per host
 
-- **Desktop app:** the Rust part resolves `path` against the folder of the grant. The web part does not know the folder's path. The checks of [ADR 0020](0020-folder-explorer.md) apply, and the list of patterns is the one the build hands to the Rust part.
-- **VS Code:** the extension resolves `path` against the workspace folder, then the folder of the open file, with the same rules, and opens the file in VS Code. It returns `null`.
+- **Desktop app:** the Rust part resolves `path` against the folder of the open file, then checks the result against the reach of the folder of the grant. The web part does not know the folder's path. The checks of [ADR 0020](0020-folder-explorer.md) apply, and the list of patterns is the one the build hands to the Rust part.
+- **VS Code:** the extension resolves `path` against the folder of the open file, then checks the result against the reach of the workspace folder, with the same rules, and opens the file in VS Code. It returns `null`.
 - **Web app:** no `linked-files`. The entry of a reference is shown as text, and no opening is offered.
 
 ## Alternatives
