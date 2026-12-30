@@ -11,7 +11,7 @@ export const classDiagramEditor: DiagramEditorKind<ClassDiagram> = {
   id: 'class-diagram',
   label: 'class diagram',
   filePatterns: ['*.uml.yaml', '*.uml.json'],
-  importPatterns: ['*.mmd', '*.mermaid'],
+  importPatterns: ['*.mmd', '*.mermaid', '*.puml', '*.plantuml'],
   load: () => import('./class-diagram-module').then((m) => m.classDiagramModule),
   description: 'Classes, their members and relations, in packages.',
   samples: CLASS_SAMPLES,

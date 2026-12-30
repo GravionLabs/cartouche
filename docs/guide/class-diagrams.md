@@ -35,6 +35,29 @@ Classes, their members with the marks of static (`$`) and abstract (`*`) members
 
 The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces, with the names around them joined by dots, may have 1000 characters together. A dotted name such as `namespace A.B` is read as Mermaid reads it: each part is a package, so `namespace A.B` gives the package `A` and the package `B` inside it; a namespace that repeats a dotted name, or names the same parts, is the same package. A label such as `["Bee"]` names the last part only.
 
+## From PlantUML
+
+**Open…** and dropping also take a `*.puml` or `*.plantuml` file with a PlantUML class diagram. It becomes a new, unsaved class diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
+
+The text stands between `@startuml` and `@enduml`, one diagram in a file. These are read:
+
+- `class`, `abstract class`, `abstract`, `interface`, `enum` and `annotation`, with a quoted name, an `as` alias, generic parameters and a stereotype. An `interface`, `enum` or `annotation` without a stereotype gets `interface`, `enumeration` or `annotation`
+- members with a visibility and the marks `{static}`, `{abstract}`, `{field}` and `{method}`. A member with parentheses is a method. In an enumeration, a member that is only a name, without a visibility, is a value
+- `package` and `namespace`, also inside one another. A dotted name such as `a.b` is one package of that name
+- the relations `--`, `..>`, `--|>`, `o--`, `*--` and `..|>`, their mirrored forms and lines of any length, with multiplicities and a label. `-->`, `<--` and `<-->` are associations that are [navigable](#draw) at the ends with a head
+- one-line notes of a class, `note left of`, `right of`, `top of` or `bottom of`, with `\n` for a new line
+- `title`, `left to right direction` and `top to bottom direction`, and comments (`'` and `/' … '/`)
+
+A notice says what was left out, once for each:
+
+- `skinparam`, `hide`, `show`, `<style>` blocks, the spot of a stereotype and `!theme`
+- `!include` and `!define`; nothing is loaded and nothing is replaced
+- a second stereotype of a class
+
+Anything else is not read: the file is refused, with the line and column. That includes `!if`, loops, functions and procedures, whose result is not known without running them, and `extends`, arrows with a direction or a color, `Class : member`, notes of several lines, `together` and separators within a class.
+
+PlantUML has no word for the kind of a diagram. A component, use case, state, activity, deployment, object, entity-relationship or sequence diagram is told by its statements and refused with the first line that says so. A text with nothing but plain lines such as `A --> B` is a sequence diagram, as PlantUML takes it.
+
 ## Draw
 
 - **Add a class** with **Add class** in the toolbar below the canvas, or press `N` to add one beside the selected class. **Add package** adds a package.

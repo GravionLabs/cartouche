@@ -22,6 +22,16 @@
   ],
   "rules": [
     {
+      "paths": [
+        "packages/c4/src/__snapshots__/",
+        "packages/er/src/testing/__snapshots__/",
+        "packages/flowchart/src/__snapshots__/",
+        "packages/mindmap/src/__snapshots__/"
+      ],
+      "tests": ["packages/uml"],
+      "why": "its PlantUML reader has to refuse their golden files"
+    },
+    {
       "paths": ["docs/guide/lint-rules.md"],
       "tests": [
         "packages/uml",

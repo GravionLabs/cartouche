@@ -67,6 +67,7 @@ function title(name: string): string {
   return /[A-Za-z0-9_.]/.test(written) ? written : `${written}${code('\u00a0')}`;
 }
 
-function code(c: string): string {
+/** The character as `<U+XXXX>`, which PlantUML shows and never reads as syntax. */
+export function code(c: string): string {
   return `<U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}>`;
 }

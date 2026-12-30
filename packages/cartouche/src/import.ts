@@ -22,7 +22,7 @@ export interface ImportedDocument {
 }
 
 /**
- * The diagram of a Mermaid file, or of the Mermaid block of a Markdown file.
+ * The diagram of a Mermaid or PlantUML file, or of the Mermaid block of a Markdown file.
  *
  * @throws DiagramFormatError with a range in the file, but for a Markdown file without exactly one
  *   block.

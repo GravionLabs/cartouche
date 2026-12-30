@@ -14,7 +14,7 @@ cartouche export - --to svg --out shop.svg < shop.uml.yaml
 cartouche convert - --to yaml < shop.uml.json
 ```
 
-- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid) text needs a file name.
+- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid) or [PlantUML](#plantuml) text needs a file name.
 - A finding names it `<stdin>`; the exit codes are those of a file.
 - `export - --to md` needs `--out`, which names the picture of the page.
 - A file that is named `-` is given as `./-`.
@@ -169,6 +169,16 @@ cartouche convert diagram.mmd --to yaml --out diagram.uml.yaml
 ```
 
 What Cartouche has no place for is left out and named on standard error; the guides of [class diagrams](class-diagrams.md#from-mermaid), [sequence diagrams](sequence-diagrams.md#from-mermaid), [state diagrams](state-diagrams.md#from-mermaid), [entity-relationship diagrams](er-diagrams.md#from-mermaid) and [mind maps](mind-maps.md#from-mermaid) and [flowcharts](flowcharts.md#from-mermaid) list it. A syntax error is reported with its line and column and ends with `1`, as does a Markdown file with no or several Mermaid blocks.
+
+### PlantUML
+
+`convert` also reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file. No other kind of PlantUML diagram is read.
+
+```sh
+cartouche convert shop.puml --to yaml --out shop.uml.yaml
+```
+
+What is left out is named on standard error; [class diagrams](class-diagrams.md#from-plantuml) lists what is read and what is left out. A statement that is not read is reported with its line and column and ends with `1`.
 
 ## Compare
 
