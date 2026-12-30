@@ -1,5 +1,12 @@
-import { comment, frame, stereotype, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import {
+  comment,
+  frame,
+  stereotype,
+  text,
+  plantUmlAnnotations,
+} from '@gravionlabs/cartouche-drawing/plantuml';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { c4DiagramNameOf } from './annotations';
 import type { C4Diagram, C4Element, C4Relation } from './model';
 import { nestingOf } from './nesting';
 
@@ -71,6 +78,7 @@ export function renderC4DiagramPlantUml(diagram: C4Diagram): string {
     const label = labelOf(relation);
     lines.push(`${from} --> ${to}${label && ` : ${label}`}`);
   }
+  lines.push(...plantUmlAnnotations(diagram.annotations, c4DiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }
 

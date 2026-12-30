@@ -276,7 +276,7 @@ annotations:
 
 The picture shows a note as a small card with a line to its element, beside it or, without room there, below the diagram. It covers no head, message text, activation, name of a group, label of a fragment, reference or note. A frame is a colored border behind its elements, with its name above them, or below them where something stands above, and it moves along the border where both ends are taken; of a participant it encloses the head, not the lifeline. Notes and frames move no element, and the picture grows for them. A note whose `to` is unknown stands below the diagram without a line; an unknown `id` in `around` is left out, and a frame without a known element is not drawn.
 
-The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` and the text exports except [JSON](#json) and [the Markdown page](class-diagram-format.md#notes-and-frames) do not list them yet; saving a file keeps them.
+The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` does not list them yet. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
 
 ## Element ids
 

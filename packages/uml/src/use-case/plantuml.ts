@@ -1,5 +1,12 @@
-import { comment, frame, stereotype, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import {
+  comment,
+  frame,
+  stereotype,
+  text,
+  plantUmlAnnotations,
+} from '@gravionlabs/cartouche-drawing/plantuml';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { useCaseDiagramNameOf } from './annotations';
 import type { UseCaseDiagram, UseCaseElement, UseCaseRelationKind } from './model';
 import { systemsOf } from './systems';
 
@@ -113,5 +120,6 @@ export function renderUseCaseDiagramPlantUml(diagram: UseCaseDiagram): string {
     const to = aliases.get(relation.to)!;
     lines.push(`${from} ${arrow} ${to}${shown && ` : ${shown}`}`);
   }
+  lines.push(...plantUmlAnnotations(diagram.annotations, useCaseDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }

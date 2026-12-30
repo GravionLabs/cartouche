@@ -1,11 +1,12 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
 import {
   type Direction,
   ancestorsOf,
   nestingOf,
   type Nesting,
 } from '@gravionlabs/cartouche-format';
+import { deploymentDiagramNameOf } from './annotations';
 import { describeDeploymentDiagram } from './describe';
 import type { DeploymentDiagram, DeploymentElement, DeploymentRelation } from './model';
 import { mayLieIn } from './rules';
@@ -87,6 +88,7 @@ export function renderDeploymentDiagramMermaid(diagram: DeploymentDiagram): stri
     );
   }
 
+  comments.push(...mermaidAnnotations(diagram.annotations, deploymentDiagramNameOf(diagram)));
   return `${[...lines, ...comments].join('\n')}\n`;
 }
 

@@ -1,5 +1,5 @@
-// A reader of our own for the `CREATE TABLE` statements of PostgreSQL and SQLite and for those that change
-// their tables later, as a dump has them. It reads foreign text: every step goes forward, so that the time grows linearly with the input, and all it throws
+// A reader of our own for the `CREATE TABLE` statements of PostgreSQL, SQLite, MySQL and MariaDB and for
+// those that change their tables later, as a dump has them. It reads foreign text: every step goes forward, so that the time grows linearly with the input, and all it throws
 // is a `DiagramFormatError` with a position. Nothing of the file gets into a notice or an error.
 
 import { DiagramFormatError, type Imported, type Importer } from '@gravionlabs/cartouche-format';
@@ -7,6 +7,7 @@ import { ids } from '@gravionlabs/cartouche-drawing/mermaid-source';
 import { type ForeignKey, relationshipsOf } from './foreign-keys';
 import { type Attribute, ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
 import { applyChanges, isChange } from './sql-alter';
+import { sqlDialect } from './sql-dialect';
 import { type Column, type Draft, Names, type Note, NOTES, resolver } from './sql-draft';
 import { sqlWords } from './sql-source';
 import { comparedAs, type Statement, statements } from './sql-statement';
@@ -36,10 +37,12 @@ class Reader {
   /** The statements that change a table, read when all tables are known. */
   private readonly changes: Statement[] = [];
   private readonly found = new Set<Note>();
-  private readonly parts = new TableParts(this.found);
+  private parts!: TableParts;
 
   read(text: string, name: string): Imported<ErDiagram> {
-    for (const statement of statements(sqlWords(text))) {
+    const mysql = sqlDialect(text) === 'mysql';
+    this.parts = new TableParts(this.found, mysql);
+    for (const statement of statements(sqlWords(text, { mysql }))) {
       if (statement.done()) continue;
       if (isChange(statement)) this.changes.push(statement);
       else this.statement(statement);
@@ -148,10 +151,7 @@ class Reader {
         statement.group();
         this.found.add('copied');
         draft.incomplete = true;
-      } else {
-        statement.skip();
-        this.found.add('storage');
-      }
+      } else this.parts.tableOption(statement, draft);
     }
   }
 
@@ -247,9 +247,8 @@ function attribute({ name, type, key, foreign, unique, notNull }: Column): Attri
 }
 
 /**
- * An entity-relationship diagram from the `CREATE TABLE` statements of PostgreSQL or SQLite, and
- * what later statements change of these tables. `name`
- * is the name of the diagram. The notes say what is left out, once per kind of thing.
+ * An entity-relationship diagram from the `CREATE TABLE` statements of PostgreSQL, SQLite, MySQL or
+ * MariaDB, and what later statements change of these tables. `name` is the name of the diagram. The notes say what is left out, once per kind of thing.
  *
  * @throws DiagramFormatError with the line and column in `range`
  */

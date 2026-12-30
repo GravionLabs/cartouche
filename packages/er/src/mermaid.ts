@@ -1,6 +1,7 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { erDiagramNameOf } from './annotations';
 import { describeErDiagram } from './describe';
 import type { Attribute, Cardinality, Entity, ErDiagram, Relationship } from './model';
 
@@ -71,6 +72,7 @@ export function renderErDiagramMermaid(diagram: ErDiagram): string {
 
   const alternative = alternativeText(diagram, describeErDiagram(diagram));
   lines.splice(1, 0, ...accessibility(clean(diagram.name), clean(alternative)));
+  lines.push(...mermaidAnnotations(diagram.annotations, erDiagramNameOf(diagram)));
   return `${lines.join('\n')}\n`;
 }
 

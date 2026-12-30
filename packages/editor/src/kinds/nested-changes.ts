@@ -135,6 +135,10 @@ export interface NestedKind<D, E extends NestedElement> {
   readonly move: (diagram: D, id: string, by: Point) => D;
   /** Where in its parent the first element inside goes, from the parent's top left corner. */
   readonly firstPlace: (parent: E) => Point;
+  /**
+   * What else follows when elements were moved one by one: `after` is `before` with all of them.
+   */
+  readonly settled?: (before: D, after: D) => D;
   /** What a screen reader calls the element. */
   readonly nameOf: (element: E) => string;
 }
@@ -294,7 +298,7 @@ export function putIntoParent<D, E extends NestedElement>(
     next = kind.move(next, id, { x: x - rects[i]!.x, y: spot.y - rects[i]!.y });
     x += rects[i]!.width + gap;
   });
-  return next;
+  return kind.settled ? kind.settled(diagram, next) : next;
 }
 
 /** What a screen reader is told about {@link changingParentOf}; `undefined` if nothing changes. */

@@ -36,6 +36,12 @@ function insert(rows: number): string {
   return `CREATE TABLE t (id int);\nINSERT INTO t VALUES\n${values.join(',\n')};\n`;
 }
 
+/** A table of MySQL and one long `INSERT` of `rows` rows, as `mysqldump` writes it. */
+function mysqlInsert(rows: number): string {
+  const values = Array.from({ length: rows }, (_, i) => `(${i},'a; row \\'${i}\\'')`);
+  return `CREATE TABLE \`t\` (\`id\` int) ENGINE=InnoDB;\nINSERT INTO \`t\` VALUES ${values.join(',')};\n`;
+}
+
 /** One table and a `COPY` of `rows` rows. */
 function copy(rows: number): string {
   const values = Array.from({ length: rows }, (_, i) => `${i}\ta; row '${i}\t\\N`);
@@ -61,6 +67,7 @@ describe('reading SQL', () => {
   it.each([
     ['1600 entities', sql, 200, 180],
     ['an INSERT of 80000 rows', insert, 10_000, 220],
+    ['a mysqldump INSERT of 80000 rows', mysqlInsert, 10_000, 220],
     ['a COPY of 80000 rows', copy, 10_000, 220],
     ['1600 tables with keys added later', altered, 200, 180],
   ])('grows linearly and is within its budget with %s', (name, text, size, budget) => {

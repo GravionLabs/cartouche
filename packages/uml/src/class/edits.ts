@@ -5,6 +5,10 @@
 import {
   alignedPlaces,
   annotationIds,
+  bendInserted,
+  bendMoved,
+  bendRemoved,
+  bendsAfterMove,
   type Alignment,
   type Axis,
   distributedPlaces,
@@ -130,15 +134,21 @@ export function setClassPackage(
   return changeClass(diagram, id, { package: packageId });
 }
 
-/** Leaves everything to the automatic layout: positions of classes and packages, and package sizes. */
+/**
+ * Leaves everything to the automatic layout: positions of classes and packages, package sizes, and
+ * the bends of relations.
+ */
 export function clearPositions(diagram: ClassDiagram): ClassDiagram {
   const classes = diagram.classes.map((c) => changed(c, { position: undefined }));
   const packages = diagram.packages.map((p) =>
     changed(p, { position: undefined, size: undefined }),
   );
-  return same(classes, diagram.classes) && same(packages, diagram.packages)
+  const relations = diagram.relations.map((r) => changed(r, { bends: undefined }));
+  return same(classes, diagram.classes) &&
+    same(packages, diagram.packages) &&
+    same(relations, diagram.relations)
     ? diagram
-    : { ...diagram, classes, packages };
+    : { ...diagram, classes, packages, relations };
 }
 
 export function addValue(diagram: ClassDiagram, classId: string, value: string): ClassDiagram {
@@ -232,7 +242,7 @@ export function addRelation(diagram: ClassDiagram, fields: NewRelation): ClassDi
   return { ...diagram, relations: [...diagram.relations, added] };
 }
 
-/** A new end has to be a class of the diagram. */
+/** A new end has to be a class of the diagram. Another end removes the bends. */
 export function changeRelation(
   diagram: ClassDiagram,
   id: string,
@@ -240,12 +250,95 @@ export function changeRelation(
 ): ClassDiagram {
   const unknown = [changes.from, changes.to].some((end) => end && !isClass(diagram, end));
   if (unknown) return diagram;
-  return update(diagram, 'relations', id, (r) => changed(r, changes));
+  return update(diagram, 'relations', id, (r) => {
+    // They were placed for the old route.
+    const relinked =
+      (changes.from && changes.from !== r.from) || (changes.to && changes.to !== r.to);
+    return changed(r, relinked ? { bends: undefined, ...changes } : changes);
+  });
 }
 
 export function removeRelation(diagram: ClassDiagram, id: string): ClassDiagram {
   const relations = diagram.relations.filter((r) => r.id !== id);
   return relations.length === diagram.relations.length ? diagram : { ...diagram, relations };
+}
+
+/**
+ * Adds a bend to the relation, before the one at `index`. The first one also stores where every
+ * class and every empty package is, so that the ends stay where they are drawn. A relation of a
+ * class to itself takes none.
+ */
+export function addBend(
+  diagram: ClassDiagram,
+  id: string,
+  index: number,
+  point: Point,
+): ClassDiagram {
+  const relation = diagram.relations.find((r) => r.id === id);
+  if (!relation || relation.from === relation.to) return diagram;
+  const before = relation.bends ?? [];
+  const bends = bendInserted(before, index, point);
+  if (bends === before) return diagram;
+  return changeRelation(before.length === 0 ? pinned(diagram) : diagram, id, { bends });
+}
+
+/** The bend at `index` to another place; a place outside the list changes nothing. */
+export function moveBend(
+  diagram: ClassDiagram,
+  id: string,
+  index: number,
+  point: Point,
+): ClassDiagram {
+  return update(diagram, 'relations', id, (r) =>
+    changed(r, { bends: bendMoved(r.bends ?? [], index, point) }),
+  );
+}
+
+export function removeBend(diagram: ClassDiagram, id: string, index: number): ClassDiagram {
+  return update(diagram, 'relations', id, (r) =>
+    changed(r, { bends: bendRemoved(r.bends ?? [], index) }),
+  );
+}
+
+/**
+ * `after`, which is `before` with classes moved, with the bends that move along: those of a relation
+ * whose two ends are drawn elsewhere by the same offset. One call covers all that one change moved.
+ */
+export function moveBendsAlong(before: ClassDiagram, after: ClassDiagram): ClassDiagram {
+  if (after === before || !before.relations.some((r) => r.bends)) return after;
+  const was = layoutClassDiagram(before).elements;
+  const now = layoutClassDiagram(after).elements;
+  const offset = (id: string): Point | undefined => {
+    const [a, b] = [was.get(id), now.get(id)];
+    return a && b && { x: b.x - a.x, y: b.y - a.y };
+  };
+  const old = new Map(before.relations.map((r) => [r.id, r]));
+  const relations = after.relations.map((r) => {
+    const source = old.get(r.id);
+    if (!source?.bends || source.from !== r.from || source.to !== r.to) return r;
+    const [from, to] = [offset(r.from), offset(r.to)];
+    if (!from || !to) return r;
+    return changed(r, { bends: bendsAfterMove(source.bends, from, to) });
+  });
+  return same(relations, after.relations) ? after : { ...after, relations };
+}
+
+/** Stores where every class and every empty package without a position is drawn. */
+function pinned(diagram: ClassDiagram): ClassDiagram {
+  const { elements } = layoutClassDiagram(diagram);
+  const at = (id: string): Point => {
+    const { x, y } = elements.get(id)!;
+    return { x, y };
+  };
+  let next = diagram;
+  for (const c of diagram.classes) {
+    if (!c.position) next = moveClass(next, c.id, at(c.id));
+  }
+  for (const p of diagram.packages) {
+    if (p.position || diagram.classes.some((c) => c.package === p.id)) continue;
+    next = changePackage(next, p.id, { position: at(p.id) });
+  }
+  return next;
 }
 
 /**
@@ -302,7 +395,7 @@ function arrange(
       ...(p.size ? { size: { width: grown.width, height: grown.height } } : {}),
     });
   }
-  return next;
+  return moveBendsAlong(diagram, next);
 }
 
 /** The box of a package, grown on the sides a class moved out of; the same object if on none. */
@@ -357,6 +450,10 @@ function normalized(key: string, value: unknown): unknown {
     return texts.length > 0 ? texts : undefined;
   }
   if (key === 'position') return roundPoint(value as Point);
+  if (key === 'bends') {
+    const bends = (value as readonly Point[]).map(roundPoint);
+    return bends.length > 0 ? bends : undefined;
+  }
   if (key === 'size') {
     const { width, height } = value as { width: number; height: number };
     return {
