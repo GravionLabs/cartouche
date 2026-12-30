@@ -1,4 +1,4 @@
-// `convert`, of the two forms and of Mermaid, without a process.
+// `convert`, of the two forms, of Mermaid and of PlantUML, without a process.
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -419,5 +419,19 @@ describe('cartouche convert of a Mermaid mind map', () => {
     expect(status).toBe(0);
     expect(stderr).toContain('Shapes of nodes are left out');
     expect((await cartouche('lint', 'ideas.mindmap.yaml')).status).toBe(0);
+  });
+});
+
+describe('cartouche convert of a PlantUML class diagram', () => {
+  it('reads the file and prints what it leaves out', async () => {
+    writeFileSync(
+      join(project, 'shop.puml'),
+      '@startuml\nskinparam monochrome true\nclass Order\n@enduml\n',
+    );
+
+    expect(
+      await cartouche('convert', 'shop.puml', '--to', 'yaml', '--out', 'puml.uml.yaml'),
+    ).toEqual({ status: 0, stdout: '', stderr: 'cartouche: Skin parameters are left out.\n' });
+    expect(readFileSync(join(project, 'puml.uml.yaml'), 'utf8')).toContain('name: Order');
   });
 });

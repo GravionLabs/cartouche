@@ -40,11 +40,11 @@ deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.e
 context or container diagram (*.c4.yaml, *.c4.json), a mind map (*.mindmap.yaml, *.mindmap.json), a
 flowchart (*.flow.yaml, *.flow.json) or a data flow diagram (*.dfd.yaml, *.dfd.json).
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
-Mermaid text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
+Mermaid or PlantUML text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
 the picture of the page. A file that is named "-" is given as ./-.
 convert also reads a Mermaid class, sequence, state or entity-relationship diagram, mind map or
-flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file); what it leaves out is named on
-standard error.
+flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file), and a PlantUML class diagram
+(*.puml, *.plantuml); what it leaves out is named on standard error.
 import reads C# files and writes one class diagram in YAML, to --out or to standard output, with
 namespaces as packages. A folder is read with everything below it, without bin/, obj/, node_modules/,
 folders with a leading dot, *.g.cs, *.Designer.cs and symbolic links; a file that is named is always

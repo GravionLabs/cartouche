@@ -120,6 +120,11 @@ cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
 belongs in `<name>.er.yaml`, a mind map in `<name>.mindmap.yaml`, a flowchart in `<name>.flow.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
+`convert` also reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and `@enduml`
+(`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`). `skinparam`, `hide`, `show`, styles, themes,
+`!include` and `!define` are left out and named on standard error. Other statements, such as `!if`, `extends` or
+arrows with a direction, and other kinds of PlantUML diagrams are refused at their line.
+
 ### import
 
 `cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--force]`
@@ -136,7 +141,7 @@ diagram anew, so do not use `--force` on a diagram that was changed by hand with
 
 `lint`, `export` and `convert` take `-` as the file and read the diagram from standard input, so a text you hold needs
 no temporary file: `git show main:docs/order.uml.yaml | cartouche lint -`. It is read as YAML or JSON only; a Mermaid
-text needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
+or PlantUML text needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
 page.
 
 ### diff

@@ -22,7 +22,7 @@ import { mindMapViewKind } from '@gravionlabs/cartouche-mindmap';
 import {
   type ActivityDiagram,
   activityDiagramKind,
-  classDiagramKind,
+  classDiagramViewKind,
   type ClassDiagram,
   type ComponentDiagram,
   componentDiagramKind,
@@ -48,7 +48,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 
 export const kindRegistry: KindRegistry = createKindRegistry([
-  classDiagramKind,
+  classDiagramViewKind,
   sequenceDiagramViewKind,
   stateDiagramViewKind,
   activityDiagramKind,
@@ -67,7 +67,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
  * about where to click them. The model was made by the kind of this id.
  */
 export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, readonly Point[]> {
-  if (kind === classDiagramKind.id) {
+  if (kind === classDiagramViewKind.id) {
     const diagram = model as ClassDiagram;
     const { relations } = drawClassRelations(diagram, layoutClassDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));

@@ -320,7 +320,7 @@ The Markdown page has a table of the packages with what each lies in, if a packa
 
 ### PlantUML
 
-The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written. So are a colon in the name of an attribute or in a value, a `(` in the name of a method and parentheses in parameters that do not close, which would end a part of a member. [Cartouche reads such a text back](../guide/class-diagrams.md#from-plantuml).
 
 PlantUML cannot show the following. Each is written as a comment (`'`):
 
@@ -331,5 +331,7 @@ PlantUML cannot show the following. Each is written as a comment (`'`):
 - a `package` that names no package; the class lies outside every package
 - a `parent` that names no package, or that leads in a circle back to the package itself; the package lies outside every other
 - a relation whose `from` or `to` names no class
+
+The values of a class without the stereotype `enumeration` or `enum` are not shown apart from its attributes.
 
 Left out without a comment are ids, positions, sizes, spacing and colors, and line breaks within a name or text, which become spaces.
