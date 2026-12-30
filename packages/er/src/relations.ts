@@ -11,8 +11,8 @@ import {
   textSize,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { END_ROOM, type ErDiagramLayout } from './layout';
-import { SIGN } from './markers';
+import type { ErDiagramLayout } from './layout';
+import { END_ROOM, SIGN } from './markers';
 import type { ErDiagram, Relationship } from './model';
 import { oneLine } from './size';
 

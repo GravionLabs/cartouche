@@ -11,6 +11,7 @@ export const FIELDS = {
     'spacing',
     'entities',
     'relationships',
+    'annotations',
   ],
   entity: ['id', 'name', 'description', 'attributes', 'color', 'position'],
   attribute: ['name', 'type', 'key', 'foreign', 'unique', 'optional'],

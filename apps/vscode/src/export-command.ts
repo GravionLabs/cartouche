@@ -5,7 +5,7 @@ import { PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
 import * as vscode from 'vscode';
 import { baseName, type ExportChoice, exportChoices, type Rasterise } from './export-formats';
 import { kindRegistry } from './kinds';
-import { targetUri } from './tabs';
+import { onDisk, targetUri } from './tabs';
 import { saveFile } from './save-file';
 
 /**
@@ -37,7 +37,7 @@ export async function exportCommand(uri: unknown, rasterise: Rasterise): Promise
     for (const { file: made, reducedTo } of await picked.choice.make()) {
       const extension = made.name.slice(made.name.lastIndexOf('.') + 1);
       const target = await vscode.window.showSaveDialog({
-        defaultUri: vscode.Uri.joinPath(diagram, '..', made.name),
+        defaultUri: vscode.Uri.joinPath(onDisk(diagram), '..', made.name),
         filters: { [picked.label]: [extension] },
         saveLabel: 'Export',
       });

@@ -189,6 +189,18 @@ export function annotations(targets: readonly string[]): fc.Arbitrary<Annotation
   });
 }
 
+/** Each diagram as it is or with notes and frames about the elements that `targets` gives. */
+export function annotated<Model extends object>(
+  models: fc.Arbitrary<Model>,
+  targets: (model: Model) => readonly string[],
+): fc.Arbitrary<Model> {
+  return models.chain((model) =>
+    fc
+      .option(annotations(targets(model)), { nil: undefined })
+      .map((list) => (list ? { ...model, annotations: list } : model)),
+  );
+}
+
 /** Makes ids unique, keeping what is awkward in them. */
 export function uniquely(): (id: string) => string {
   const used = new Set<string>();

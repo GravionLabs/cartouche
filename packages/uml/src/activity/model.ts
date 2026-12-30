@@ -1,6 +1,12 @@
 // The model of an activity diagram; docs/specs/activity-diagram-format.md describes its file (ADR 0010 and 0021).
 
-import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotation,
+  Direction,
+  NodeColor,
+  Point,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 import type { LaneSpans } from './lanes';
 
 export const ACTIVITY_DIAGRAM_KIND = 'activity-diagram';
@@ -26,6 +32,8 @@ export interface ActivityDiagram {
   readonly lanes?: readonly ActivityLane[];
   readonly nodes: readonly ActivityNode[];
   readonly flows: readonly ActivityFlow[];
+  /** Notes and frames; absent rather than empty. */
+  readonly annotations?: readonly Annotation[];
   /**
    * Where the lanes are across the flow, set only on a part that is drawn alone and never written:
    * the layout then takes these and moves no node into a lane.

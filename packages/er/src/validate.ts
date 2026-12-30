@@ -1,4 +1,11 @@
-import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
+import {
+  type AnnotationFindingCode,
+  annotationFindings,
+  type DocumentPath,
+  type Finding,
+  type Severity,
+} from '@gravionlabs/cartouche-format';
+import { erDiagramAnnotations } from './annotations';
 import type { ErDiagram } from './model';
 
 /** The severity of each code; docs/guide/lint-rules.md lists them. */
@@ -14,7 +21,7 @@ export const ER_FINDING_SEVERITY = {
 
 export type ErFindingCode = keyof typeof ER_FINDING_SEVERITY;
 
-export interface ErFinding extends Finding<ErFindingCode> {
+export interface ErFinding extends Finding<ErFindingCode | AnnotationFindingCode> {
   /** The id of the relationship or entity the finding is about; for an attribute, of its entity. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
@@ -118,5 +125,6 @@ export function validateErDiagram(diagram: ErDiagram): readonly ErFinding[] {
     });
   });
 
+  findings.push(...annotationFindings(diagram, erDiagramAnnotations.targets(diagram)));
   return findings;
 }

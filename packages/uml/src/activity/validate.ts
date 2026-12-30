@@ -1,4 +1,11 @@
-import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
+import {
+  type AnnotationFindingCode,
+  annotationFindings,
+  type DocumentPath,
+  type Finding,
+  type Severity,
+} from '@gravionlabs/cartouche-format';
+import { activityDiagramAnnotations } from './annotations';
 import type { ActivityDiagram, ActivityFlow, ActivityNode } from './model';
 
 /** The severity of each code; docs/guide/lint-rules.md lists them. */
@@ -21,7 +28,7 @@ export const ACTIVITY_FINDING_SEVERITY = {
 
 export type ActivityFindingCode = keyof typeof ACTIVITY_FINDING_SEVERITY;
 
-export interface ActivityFinding extends Finding<ActivityFindingCode> {
+export interface ActivityFinding extends Finding<ActivityFindingCode | AnnotationFindingCode> {
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
 }
@@ -169,6 +176,7 @@ export function validateActivityDiagram(diagram: ActivityDiagram): readonly Acti
     report('missing-initial-node', 'The diagram has no initial node', ['nodes']);
   }
 
+  findings.push(...annotationFindings(diagram, activityDiagramAnnotations.targets(diagram)));
   return findings;
 }
 

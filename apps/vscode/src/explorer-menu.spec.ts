@@ -66,6 +66,11 @@ describe('the context menu of the Explorer', () => {
   ) as { contributes: { menus: Record<string, { command: string; when: string }[]> } };
   const entries = contributes.menus['explorer/context']!;
 
+  it('offers cartouche.classDiagramFromCode on folders and C# files', () => {
+    const when = entries.find(({ command }) => command === 'cartouche.classDiagramFromCode')?.when;
+    expect(when).toBe('explorerResourceIsFolder || resourceExtname == .cs');
+  });
+
   it.each(COMMANDS)('offers %s on diagram files only', (command) => {
     const when = entries.find((entry) => entry.command === command)?.when;
     const [, folder, pattern] = /^(.*) && resourceFilename =~ \/(.*)\/$/.exec(when ?? '') ?? [];
