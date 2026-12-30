@@ -135,8 +135,9 @@ settings, so no value of `environment` or `secrets` gets out. `include` and `ext
 
 `convert` also reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL or SQLite into an
 entity-relationship diagram (`cartouche convert schema.sql --to yaml --out docs/shop.er.yaml`): columns with their
-types, keys, and a relationship per foreign key. Other statements, defaults, checks and the like are left out and named
-on standard error; keys that `ALTER TABLE` adds are not read.
+types, keys, and a relationship per foreign key, also from a dump of `pg_dump` in the plain format: keys and columns that
+`ALTER TABLE` adds, `CREATE UNIQUE INDEX` and `COMMENT ON TABLE` are read and rows are skipped. Other statements,
+defaults, checks and the like are left out and named on standard error.
 
 `convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
 `@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.

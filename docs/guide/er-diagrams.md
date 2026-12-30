@@ -23,13 +23,18 @@ A direction within a subgraph and comments (`%%`) are not kept, and no notice na
 
 ## From SQL
 
-**Open…** and dropping also take a `*.sql` file of PostgreSQL or SQLite. Its `CREATE TABLE` statements become a new, unsaved entity-relationship diagram; the SQL file is not changed. [The command line](command-line.md#sql) converts such files.
+**Open…** and dropping also take a `*.sql` file of PostgreSQL or SQLite. Its `CREATE TABLE` statements and the later changes of these tables, as a dump of `pg_dump --schema-only` or a plain dump with data has them, become a new, unsaved entity-relationship diagram; the SQL file is not changed. [The command line](command-line.md#sql) converts such files.
 
 Read are:
 
 - `CREATE TABLE`, also with `IF NOT EXISTS`, `TEMPORARY`, `TEMP` or `UNLOGGED`, with its columns in order and their types as written; a column of SQLite may have none
 - `PRIMARY KEY`, `UNIQUE`, `NOT NULL` and `REFERENCES` at a column, and `PRIMARY KEY`, `UNIQUE` and `FOREIGN KEY` of the table, with or without `CONSTRAINT <name>`; a column that is neither `NOT NULL` nor in the primary key is optional
 - names as they are, in `"…"`, `` `…` `` or `[…]`
+- `ALTER TABLE`, also with `IF EXISTS` and `ONLY`, with one or several of `ADD [CONSTRAINT <name>] PRIMARY KEY`, `UNIQUE` or `FOREIGN KEY`, `ADD [COLUMN] [IF NOT EXISTS]`, and `ALTER [COLUMN] … SET NOT NULL` or `DROP NOT NULL`
+- `CREATE UNIQUE INDEX` on one plain column and without `WHERE`, which makes the attribute unique
+- `COMMENT ON TABLE`, which is the description of the entity
+
+The later statements may stand before or after the table they name. The rows after `COPY … FROM stdin;` up to the line `\.` are skipped, as are the lines of `psql` that start with `\`; no row gets into the diagram or a notice.
 
 Each foreign key is a relationship from the table it names to the table that has it. The end at the named table is **exactly one**, or **zero or one** when a column of the key is optional. The other end is **zero or many**, or **zero or one** when the columns are exactly the primary key or a unique key. The relationship is identifying when all its columns are in the primary key. Two foreign keys between the same tables are labeled with their columns.
 
@@ -42,9 +47,11 @@ A notice names each kind of thing that was left out, without any text of the fil
 - exclusion constraints, and the columns that `INHERITS` and `LIKE` would copy
 - tables made from a query, as a partition or of a type, tables without columns, and a second `CREATE TABLE` of a table
 - foreign keys to tables that are not in the file; their columns stay marked as foreign keys
-- all other statements: those on data such as `INSERT`, indexes, views, triggers, functions, `ALTER TABLE` and the rest
+- other indexes, comments on columns, and changes of tables that are not in the file
+- other changes of a table, such as `DROP COLUMN`, `RENAME` and `OWNER TO`: the diagram may then differ from the schema
+- all other statements: those on data such as `INSERT` and `COPY`, views, triggers, functions and the rest
 
-Keys and columns that `ALTER TABLE` adds are not read, so a dump of `pg_dump` gives tables without their keys. MySQL, MariaDB, SQL Server and Oracle are not supported. Strings, dollar quotes and comments are skipped as a whole. A file without a table that can be read, and a `CREATE TABLE` that cannot be followed, are not opened; the message gives line and column.
+MySQL, MariaDB, SQL Server and Oracle are not supported. Strings, dollar quotes and comments are skipped as a whole. A file without a table that can be read, and a `CREATE TABLE` or a change of a table that cannot be followed, are not opened; the message gives line and column.
 
 ## Draw
 

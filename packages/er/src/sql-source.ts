@@ -33,6 +33,9 @@ const DOLLAR_QUOTE = /\$(?:[\p{L}_][\p{L}\p{M}\p{N}_]*)?\$/uy;
 const ARRAY_AHEAD = /\[\s*[\]['"]/y;
 const SUBSCRIPT_AHEAD = /\[\s*\d+\s*\]/y;
 const BREAK = /\r\n|\r|\n/g;
+const LINE = /[^\r\n]*/y;
+/** The line that ends the rows of a `COPY … FROM stdin`. */
+const END_OF_DATA = /^\\\.[ \t]*$/gm;
 
 const range = (line: number, column: number): SourceRange => ({
   line,
@@ -41,8 +44,16 @@ const range = (line: number, column: number): SourceRange => ({
   endColumn: column + 1,
 });
 
+/** Whether these words ask for the rows that follow in the same text. */
+function asksForData(words: readonly string[]): boolean {
+  return words.some(
+    (word, i) => word.toUpperCase() === 'FROM' && words[i + 1]?.toUpperCase() === 'STDIN',
+  );
+}
+
 /**
- * The words of `text`, without spaces and comments.
+ * The words of `text`, without spaces and comments, the rows of a
+ * `COPY … FROM stdin` and the lines of `psql` that start with a `\`.
  *
  * @throws DiagramFormatError when a string, a quoted name or a comment is not closed
  */
@@ -55,6 +66,8 @@ export function sqlWords(text: string): SqlSource {
   let lineStart = 0;
   /** As PostgreSQL has it; SQLite does not nest comments. */
   let nested = true;
+  /** How many words the statements before this one have. */
+  let statementStart = 0;
 
   const match = (pattern: RegExp): string | undefined => {
     pattern.lastIndex = at;
@@ -130,11 +143,38 @@ export function sqlWords(text: string): SqlSource {
     return before.kind === 'name' || before.raw === ']';
   };
 
+  /** Skips all up to the line `\.`, or to the end of the text. */
+  const skipData = (): void => {
+    END_OF_DATA.lastIndex = at;
+    skip(END_OF_DATA.exec(source) ? END_OF_DATA.lastIndex : source.length);
+  };
+
+  /** Skips a command of `psql`, with the rows that its `\copy … from stdin` asks for. */
+  const psql = (): void => {
+    const command = match(LINE)!;
+    skip(at + command.length);
+    const [first, ...rest] = command.split(/\s+/);
+    if (first!.toLowerCase() === '\\copy' && asksForData(rest)) {
+      skipData();
+    }
+  };
+
+  /** A `;` ends a statement; the rows after a `COPY … FROM stdin` are no SQL. */
+  const semicolon = (): void => {
+    push('sign', at + 1);
+    const first = words[statementStart];
+    const copies = first?.kind === 'name' && first.value.toUpperCase() === 'COPY';
+    if (copies && asksForData(words.slice(statementStart).map(({ value }) => value))) skipData();
+    statementStart = words.length;
+  };
+
   while (at < source.length) {
     const c = source[at]!;
     const space = match(SPACE) ?? match(LINE_COMMENT);
     if (space !== undefined) skip(at + space.length);
     else if (source.startsWith('/*', at)) skip(commentEnd());
+    else if (c === '\\' && words.at(-1)?.line !== line) psql();
+    else if (c === ';') semicolon();
     else if (c === "'") {
       const before = words.at(-1);
       const escapes = !spaced && before?.kind === 'name' && before.value.toUpperCase() === 'E';
