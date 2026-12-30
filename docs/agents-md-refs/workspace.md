@@ -13,4 +13,4 @@ An Angular app that imports components of a workspace package maps that package 
 
 A row of the table of packages in [CONTRIBUTING.md](../../CONTRIBUTING.md#the-workspace) says what the package is for, not what is built of it; it changes when the package is added or its purpose changes.
 
-An exception to `minimumReleaseAge` names exact versions and its end in `minimumReleaseAgeExclude` of `pnpm-workspace.yaml`.
+An exception to `minimumReleaseAge` names exact versions and its end in `minimumReleaseAgeExclude` of `pnpm-workspace.yaml`. Helix (`@gravionlabs/helix-*`), our own design system, is exempt in every version.
