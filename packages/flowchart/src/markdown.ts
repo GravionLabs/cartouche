@@ -1,4 +1,10 @@
-import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  heading,
+  table,
+  withLineNames,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import { summarizeFlowchart } from './describe';
 import type { Flowchart, FlowchartNode } from './model';
 
@@ -43,5 +49,11 @@ export function renderFlowchartMarkdown(flowchart: Flowchart, baseName: string):
       ]),
     ),
   );
+  const names = withLineNames(
+    nodes.map((n) => [n.id, n.text] as const),
+    lines,
+    (line) => line.text,
+  );
+  blocks.push(...annotationSection(flowchart.annotations, names));
   return `${blocks.join('\n\n')}\n`;
 }

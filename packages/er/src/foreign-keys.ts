@@ -1,7 +1,7 @@
 // Turns tables with foreign keys into relationships. It knows no format that tables are read from.
 
 import { ids } from '@gravionlabs/cartouche-drawing/mermaid-source';
-import type { Entity, Relationship } from './model';
+import type { Cardinalities, Entity, Relationship } from './model';
 
 /** An entity with the unique keys that its attributes cannot show, as those over several columns. */
 export type Table = Entity & {
@@ -15,6 +15,15 @@ export interface ForeignKey {
   readonly columns: readonly string[];
   /** The id of the table that the key names. */
   readonly references: string;
+  /** Names of attributes of the named table, when a format says them; else its key is meant. */
+  readonly referencedColumns?: readonly string[];
+  /** The label of the relationship, when a format gives one. */
+  readonly label?: string;
+  /**
+   * The ends that a format gives: `from` of the named table, `to` of the one with the key. Without
+   * one, the columns of the key say it.
+   */
+  readonly cardinality?: Partial<Cardinalities>;
 }
 
 /** The same columns in any order give the same text. */
@@ -23,8 +32,9 @@ const columnSet = (columns: readonly string[]): string =>
 
 /**
  * A relationship for each foreign key, from the named table to the one that has the key. A key that
- * is said twice gives one, and a key of or to a table that is not among `tables` none. Where two
- * relationships have the same ends, their columns are their labels.
+ * is said twice gives one, and a key of or to a table that is not among `tables` none. A key without
+ * a label gets its columns as one where two relationships have the same ends. A relationship with
+ * many at its `from` end is never identifying.
  */
 export function relationshipsOf(
   tables: readonly Table[],
@@ -46,8 +56,13 @@ export function relationshipsOf(
   );
 
   const said = new Set<string>();
-  const keys = foreignKeys.filter(({ table, columns, references }) => {
-    const key = JSON.stringify([table, references, columnSet(columns)]);
+  const keys = foreignKeys.filter(({ table, columns, references, referencedColumns }) => {
+    const key = JSON.stringify([
+      table,
+      references,
+      columnSet(columns),
+      columnSet(referencedColumns ?? []),
+    ]);
     if (said.has(key) || !known.has(table) || !known.has(references)) return false;
     said.add(key);
     return true;
@@ -65,13 +80,17 @@ export function relationshipsOf(
     const { table, columns, references } = foreignKey;
     const { attributes, primary, unique } = known.get(table)!;
     const pair = pairOf(foreignKey);
-    let label: string | undefined;
-    if (between.get(pair)! > 1) {
+    let { label } = foreignKey;
+    if (label === undefined && between.get(pair)! > 1) {
       // Keys of two tables to each other can have columns of the same names.
       const wanted = `${pair} ${columns.join(', ')}`;
       label = columns.join(', ') + distinct(wanted).slice(wanted.length);
     }
-    const identifying = columns.every((column) => primary.has(column));
+    const given = foreignKey.cardinality;
+    const identifying =
+      given?.from !== 'many' &&
+      given?.from !== 'zero-or-many' &&
+      columns.every((column) => primary.has(column));
     return {
       id: id(`${references}-${table}`),
       from: references,
@@ -79,8 +98,10 @@ export function relationshipsOf(
       ...(label !== undefined && { label }),
       ...(identifying && { identifying }),
       cardinality: {
-        from: columns.some((column) => attributes.get(column)?.optional) ? 'zero-or-one' : 'one',
-        to: unique.has(columnSet(columns)) ? 'zero-or-one' : 'zero-or-many',
+        from:
+          given?.from ??
+          (columns.some((column) => attributes.get(column)?.optional) ? 'zero-or-one' : 'one'),
+        to: given?.to ?? (unique.has(columnSet(columns)) ? 'zero-or-one' : 'zero-or-many'),
       },
     };
   });
