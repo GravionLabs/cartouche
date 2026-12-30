@@ -9,7 +9,7 @@ import { VIEW_TYPE, type Views } from './views';
 import { webviewHtml } from './webview-html';
 import { isWritable } from './writable';
 
-/** The custom editor of `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` and `*.flow.yaml`: the document stays a text document, the webview shows it. */
+/** The custom editor of `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` and `*.dfd.yaml`: the document stays a text document, the webview shows it. */
 export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
   private readonly webviewRoot: vscode.Uri;
 

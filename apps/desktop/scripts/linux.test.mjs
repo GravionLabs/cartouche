@@ -18,13 +18,10 @@ void test('the desktop entry opens the declared types, one for each pattern', ()
     }));
   const opened = /^MimeType=(.*);$/m.exec(read('cartouche.desktop'))[1].split(';');
 
-  assert.deepEqual(declared.map(({ pattern }) => pattern).sort(), [
-    '*.c4.yaml',
-    '*.er.yaml',
-    '*.flow.yaml',
-    '*.mindmap.yaml',
-    '*.uml.yaml',
-  ]);
+  // The patterns of the kinds of the app, which a test of the web app holds to its registry.
+  const patterns = new URL('../../web/src/app/host/desktop-file-patterns.json', import.meta.url);
+  const kinds = JSON.parse(readFileSync(patterns, 'utf8')).filter((p) => p.endsWith('.yaml'));
+  assert.deepEqual(declared.map(({ pattern }) => pattern).sort(), kinds.toSorted());
   assert.deepEqual(opened.sort(), declared.map(({ type }) => type).sort());
 });
 

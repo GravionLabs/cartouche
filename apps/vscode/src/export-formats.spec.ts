@@ -98,6 +98,20 @@ describe('exportChoices', () => {
     );
   });
 
+  it('offers those of a data flow diagram', async () => {
+    const text = readFileSync(
+      new URL('../../../testdata/data-flow-diagram/shop.dfd.yaml', import.meta.url),
+      'utf8',
+    );
+    const made = await Promise.all(
+      exportChoices(text, 'shop', kindRegistry, rasterise).map((choice) => choice.make()),
+    );
+
+    expect(made.flat().map(({ file }) => file.name)).toEqual(
+      ['svg', 'png', 'mmd', 'puml', 'md', 'dfd.json'].map((ending) => `shop.${ending}`),
+    );
+  });
+
   it('offers those of a state diagram', async () => {
     const text = readFileSync(
       new URL('../../../testdata/state-diagram/order.uml.yaml', import.meta.url),

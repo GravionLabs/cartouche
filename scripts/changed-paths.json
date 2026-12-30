@@ -141,7 +141,7 @@
     },
     {
       "paths": ["testdata/data-flow-diagram/"],
-      "tests": ["packages/dfd", "packages/cartouche", "apps/site"],
+      "tests": ["packages/dfd", "packages/cartouche", "apps/site", "apps/vscode"],
       "why": "fixtures of their tests"
     },
     {
