@@ -161,6 +161,11 @@
       "why": "the source files that its tests read"
     },
     {
+      "paths": ["testdata/import/"],
+      "tests": ["packages/cartouche"],
+      "why": "its tests convert each of the files"
+    },
+    {
       "paths": ["testdata/saga-kind/"],
       "tests": ["packages/format"],
       "why": "the third kind that its tests and its typecheck use"

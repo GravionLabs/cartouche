@@ -184,7 +184,7 @@ What Cartouche has no place for is left out and named on standard error; the gui
 cartouche convert compose.yaml --to yaml --out services.uml.yaml
 ```
 
-The name has to end in `compose.yaml` or `compose.yml`, as that of `docker-compose.yml` does. A file with such a name that has the field `kind` at its top is a diagram of Cartouche and is read as one. What is left out is named on standard error. A file that cannot be read ends with `1` and is reported with line and column, without a piece of its text, because it may hold passwords.
+The name has to end in `compose.yaml` or `compose.yml`, as that of `docker-compose.yml` does; something in between, as in `compose.dev.yml`, is fine. A file with such a name that has the field `kind` at its top is a diagram of Cartouche and is read as one. What is left out is named on standard error. A file that cannot be read ends with `1` and is reported with line and column, without a piece of its text, because it may hold passwords.
 
 ### PlantUML
 

@@ -101,11 +101,11 @@ describe('the context menu of the Explorer', () => {
     for (const ending of importFormats().flatMap(({ filePatterns }) => filePatterns)) {
       // `*.sql` stands for `shop.sql`, `*compose.yaml` for `compose.yaml` and `shop-compose.yaml`.
       const prefixes = ending.startsWith('*.') ? ['shop'] : ['', 'shop-'];
-      for (const prefix of prefixes) expect(ending.replace('*', prefix)).toMatch(names);
+      for (const prefix of prefixes) expect(ending.replace(/^\*/, prefix)).toMatch(names);
     }
     const diagrams = kindRegistry
       .all()
-      .flatMap(({ filePatterns }) => filePatterns.map((ending) => ending.replace('*', 'shop')));
+      .flatMap(({ filePatterns }) => filePatterns.map((ending) => ending.replace(/^\*/, 'shop')));
     for (const name of [...diagrams, 'shop.cs', 'shop.yaml', 'shop.sql.bak', 'shopsql']) {
       expect(name).not.toMatch(names);
     }

@@ -33,7 +33,7 @@ import {
 export const deploymentDiagramComposeImporter: Importer<DeploymentDiagram> = {
   id: 'compose',
   label: 'Docker Compose',
-  filePatterns: ['*compose.yaml', '*compose.yml'],
+  filePatterns: ['*compose.yaml', '*compose.yml', '*compose.*.yaml', '*compose.*.yml'],
   accepts: ([file]) => !isDiagram(file?.content ?? ''),
   import([file]) {
     if (!file) throw new DiagramFormatError('There is no file to read.');

@@ -12,19 +12,38 @@ export interface KindImporter {
   readonly importer: Importer<unknown>;
 }
 
-/** The importers that may read the file, in the order of the registry; judged by name and content. */
-export function importersOf(file: InputFile, registry: KindRegistry): readonly KindImporter[] {
-  const lower = file.name.toLowerCase();
+/**
+ * The importers that may read the file, in the order of the registry; judged by name and content.
+ *
+ * @param format the `id` of the format the user chose: only its importers count, and of the name only
+ *   the last ending does, so that `stack.yml` is a Compose file when the user says so
+ */
+export function importersOf(
+  file: InputFile,
+  registry: KindRegistry,
+  format?: string,
+): readonly KindImporter[] {
   const ambiguous = DIAGRAM.test(file.name);
   return registry.all().flatMap((kind) =>
     (kind.importers ?? [])
-      // A pattern is `*` and an ending.
+      .filter(({ id }) => format === undefined || id === format)
       .filter(({ filePatterns }) =>
-        filePatterns.some((pattern) => lower.endsWith(pattern.slice(1))),
+        filePatterns.some((pattern) =>
+          matchesPattern(
+            file.name,
+            format === undefined ? pattern : `*${pattern.slice(pattern.lastIndexOf('.'))}`,
+          ),
+        ),
       )
       .filter((importer) => !ambiguous || importer.accepts?.([file]) === true)
       .map((importer) => ({ kind, importer })),
   );
+}
+
+/** Whether the name is one of the pattern, in which each `*` stands for any text; case is ignored. */
+function matchesPattern(name: string, pattern: string): boolean {
+  const parts = pattern.split('*').map((part) => part.replace(/[.\\+?^${}()|[\]]/g, '\\$&'));
+  return new RegExp(`^${parts.join('.*')}$`, 'is').test(name);
 }
 
 /**

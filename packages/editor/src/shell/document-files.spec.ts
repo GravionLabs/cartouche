@@ -208,7 +208,36 @@ describe('file actions of the shell', () => {
     expect(files.messages()).toEqual([]);
   });
 
+  it('imports a file with any name before the ending when its format was chosen', async () => {
+    await setUp(undefined, [importingYaml(notADiagram)]);
+    host.writeFile('other.yaml', 'a');
+    host.writeFile('old.yaml', text('b'));
+    host.pickNext('other.yaml', 'old.yaml');
+
+    await files.importFiles({ label: 'Lines', patterns: ['*stack.yaml'] });
+    await settle();
+
+    expect(files.messages()).toEqual([]);
+    expect(registry.documents().map(({ store }) => [store.name(), store.file()?.name])).toEqual([
+      ['other', undefined],
+      ['old.yaml', 'old.yaml'],
+    ]);
+  });
+
   const LINES = { label: 'Lines', patterns: ['*.mmd', '*.mermaid'] };
+
+  it('imports a file of another format than the chosen one, as Open does', async () => {
+    await setUp();
+    host.writeFile('a.mmd', 'a');
+    host.pickNext('a.mmd');
+
+    await files.importFiles({ label: 'Other', patterns: ['*stack.yaml'] });
+    await settle();
+
+    expect(files.messages()).toEqual([]);
+    expect(store().name()).toBe('a');
+    expect(store().file()).toBeNull();
+  });
 
   it('imports the files picked in a dialog for one format, as Open reads them', async () => {
     await setUp();

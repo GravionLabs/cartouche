@@ -83,7 +83,7 @@ export interface Importer<T> {
   readonly id: string;
   /** For menus. */
   readonly label: string;
-  /** The files it reads, for dialogs. */
+  /** The names of the files it reads, e.g. `*.sql`; each `*` stands for any text. */
   readonly filePatterns: readonly string[];
   /**
    * The files picked in one go are one document: `accepts` and `import` get all of them that the

@@ -25,6 +25,7 @@ describe('a file that is imported', () => {
     ['shop.mmd', 'classDiagram\n  class Order\n', '.uml.yaml', 'class-diagram'],
     ['shop.MMD', 'flowchart LR\n  a --> b\n', '.flow.yaml', 'flowchart'],
     ['shop.sql', 'CREATE TABLE customer (id int);', '.er.yaml', 'er-diagram'],
+    ['compose.dev.yml', 'services: {}\n', '.uml.yaml', 'deployment'],
     ['shop.compose.yaml', 'services:\n  web:\n    image: nginx\n', '.uml.yaml', 'deployment'],
   ])('%s becomes the diagram of its content', async (name, content, ending, kind) => {
     const result = await read(name, content);
@@ -51,6 +52,14 @@ describe('a file that is imported', () => {
     expect(await read(name, content)).toEqual({
       problem: `/work/${name}: There is no importer for "${name}".`,
     });
+  });
+
+  it('needs no name of the chosen format but its ending', async () => {
+    expect(await read('stack.yml', 'services: {}\n', 'compose')).toMatchObject({
+      name: 'stack',
+      yaml: expect.stringContaining('kind: deployment-diagram'),
+    });
+    expect(await read('stack.yml', 'services: {}\n')).toHaveProperty('problem');
   });
 
   it('is read by an importer of the chosen format only', async () => {

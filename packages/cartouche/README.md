@@ -102,7 +102,7 @@ diagram, with keys and foreign keys as relationships. It reads the tables and re
 language of dbdiagram.io, as such a diagram too.
 What Cartouche has no place for is left out and named on standard error.
 
-It reads a Docker Compose file too, one whose name ends in `compose.yaml` or `compose.yml` and that has no field `kind`
+It reads a Docker Compose file too, one whose name ends in `compose.yaml` or `compose.yml`, or is like `compose.dev.yml`, and that has no field `kind`
 at its top, into a deployment diagram: a node per service with its image in it, and a communication path per
 dependency. The description of a node lists its networks, its named volumes with their paths in the container and its
 published ports. No other values of the file, such as those of `environment`, get into the diagram, a notice or an error.

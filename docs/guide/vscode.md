@@ -95,9 +95,9 @@ Cartouche draws a diagram from a file of another tool, by the rules of [`cartouc
 | PlantUML | `*.puml`, `*.plantuml` | a class or sequence diagram |
 | SQL | `*.sql` | an [entity-relationship diagram](er-diagrams.md) |
 | DBML | `*.dbml` | an entity-relationship diagram |
-| Docker Compose | names that end in `compose.yaml` or `compose.yml` | a [deployment diagram](deployment-diagrams.md) |
+| Docker Compose | names that end in `compose.yaml` or `compose.yml`, also with something in between, as `compose.dev.yml` | a [deployment diagram](deployment-diagrams.md) |
 
-Right-click one or more such files in the Explorer and choose **Import as Diagram**. In the Command Palette, **Cartouche: Import Mermaid…** and the command of each other format ask for the files; **Cartouche: Import Diagram…** asks for the format first. Its list has C# too, which runs [Class Diagram from Code…](#class-diagram-from-code). A Mermaid block in a Markdown file is not read here; `cartouche convert` does that.
+Right-click one or more such files in the Explorer and choose **Import as Diagram**. In the Command Palette, **Cartouche: Import Mermaid…** and the command of each other format ask for the files, of whose names only the last ending has to be one of the format; **Cartouche: Import Diagram…** asks for the format first. Its list has C# too, which runs [Class Diagram from Code…](#class-diagram-from-code). A Mermaid block in a Markdown file is not read here; `cartouche convert` does that.
 
 - Each file opens as an untitled diagram beside it, named after it with the ending of its kind, as `shop.er.yaml` for `shop.sql`. Nothing is written until you save it, and the file you imported is never changed. If a file or an open document of that name exists, the name gets a number, as `shop-2.er.yaml`.
 - What is left out is listed in the **Output** panel under "Cartouche", with the path of the file.
