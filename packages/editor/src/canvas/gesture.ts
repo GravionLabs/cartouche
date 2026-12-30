@@ -13,6 +13,12 @@ export interface WindowPoint {
   readonly y: number;
 }
 
+/** Where the pointer is. */
+export const pointOf = ({ clientX, clientY }: MouseEvent): WindowPoint => ({
+  x: clientX,
+  y: clientY,
+});
+
 /** The elements under a press, which a drag takes along. */
 export interface GrabbedElements {
   readonly pressed: string;
@@ -205,6 +211,7 @@ export class Gesture {
   }
 }
 
-function isFar(from: WindowPoint, to: WindowPoint): boolean {
+/** Whether a press that began at `from` is a drag once it is at `to`. */
+export function isFar(from: WindowPoint, to: WindowPoint): boolean {
   return Math.hypot(to.x - from.x, to.y - from.y) > CLICK_SLOP;
 }

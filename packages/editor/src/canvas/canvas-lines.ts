@@ -16,6 +16,9 @@ export const CORNER = 8;
 export const anchorId = (connectionId: string, type: 'source' | 'target', nodeId: string): string =>
   `${connectionId}~${type}~${nodeId}`;
 
+/** The dot of a node to draw a line from. */
+export const dotId = (nodeId: string): string => `${nodeId}~dot`;
+
 /** A point of a node where a line ends: a connector of its own, so that lines do not share one. */
 interface Anchor extends CanvasPoint {
   readonly id: string;
@@ -76,15 +79,16 @@ export function pointAlong(path: readonly CanvasPoint[], share: number): CanvasP
 }
 
 /**
- * Where the "+" of a line stands: on it, as near its middle as no text of it is covered; where its
- * texts leave no such place, right of them.
+ * Where the "+" of a line stands, or another square of this size: on it, as near its middle as no
+ * text of it is covered; where its texts leave no such place, right of them.
  */
 export function insertPoint(
   path: readonly CanvasPoint[],
   texts: readonly CanvasText[] = [],
+  size = INSERT_SIZE,
 ): CanvasPoint {
   const boxes = texts.map(textBox);
-  const half = INSERT_SIZE / 2;
+  const half = size / 2;
   const covered = ({ x, y }: CanvasPoint) =>
     boxes.filter(
       (box) =>
