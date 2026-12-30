@@ -1,13 +1,17 @@
 import {
+  type CodeBase,
+  type CodeImport,
   type CodeModel,
   type CodeName,
   type CodeNote,
   type CodeType,
   type CodeValue,
   shownName,
+  unique,
 } from '../model';
 import { lineOf, type SyntaxNode } from '../parser';
-import { hasModifier, identifier, readMembers, typeParameters } from './members';
+import { hasModifier, identifier, readMembers, typeParameters, typeText } from './members';
+import { typeRef } from './type-refs';
 
 /** Deeper than any real code; the qualified names of what lies deeper would fill the memory. */
 const MAX_DEPTH = 100;
@@ -42,24 +46,30 @@ interface Place {
   readonly depth: number;
   /** Whether the type around it is an interface, where all is public that does not say otherwise. */
   readonly inInterface: boolean;
+  /** What the `using` lines around it import. */
+  readonly imports: readonly CodeImport[];
 }
 
-/** The types of a C# file, from the root of its syntax tree. Bases are not read. */
+/** The types of a C# file, from the root of its syntax tree. */
 export function readCSharp(root: SyntaxNode): CodeModel {
   const types: CodeType[] = [];
   const notes: CodeNote[] = [];
+  const globalImports: CodeImport[] = [];
   // A loop over what it finds on the way, as code can be nested deeper than the stack.
   const places: Place[] = [
-    { node: root, namespace: undefined, names: [], depth: 0, inInterface: false },
+    { node: root, namespace: undefined, names: [], depth: 0, inInterface: false, imports: [] },
   ];
-  for (const { node, namespace, names, depth, inInterface } of places) {
+  for (const { node, namespace, names, depth, inInterface, imports } of places) {
     const inside = (inner: Partial<Place> = {}): void => {
-      const next = { namespace, names, depth, inInterface, ...inner };
+      const next = { namespace, names, depth, inInterface, imports, ...inner };
       if (next.depth > MAX_DEPTH) {
         const message = `What is nested more than ${MAX_DEPTH} levels deep is left out`;
         notes.push({ line: lineOf(node), message });
         return;
       }
+      const found = usings(node, next.namespace);
+      globalImports.push(...found.global);
+      if (found.local.length > 0) next.imports = [...next.imports, ...found.local];
       for (const child of node.namedChildren) places.push({ ...next, node: child });
     };
 
@@ -97,6 +107,8 @@ export function readCSharp(root: SyntaxNode): CodeModel {
           abstract: hasModifier(node, 'abstract'),
           partial: hasModifier(node, 'partial'),
           values: values(node),
+          bases: bases(node),
+          imports,
           public: isPublic(node, inInterface),
           ...readMembers(node),
           line: lineOf(nameNode),
@@ -109,7 +121,49 @@ export function readCSharp(root: SyntaxNode): CodeModel {
       inside();
     }
   }
-  return { types, notes };
+  return {
+    types,
+    ...(globalImports.length > 0 && { globalImports: unique(globalImports) }),
+    notes,
+  };
+}
+
+/** The `using` lines that are children of a node: those of this file, and those of all files. */
+function usings(
+  node: SyntaxNode,
+  namespace: string | undefined,
+): { local: CodeImport[]; global: CodeImport[] } {
+  const local: CodeImport[] = [];
+  const global: CodeImport[] = [];
+  for (const directive of node.namedChildren) {
+    if (directive.type !== 'using_directive') continue;
+    const has = (word: string): boolean => directive.children.some(({ type }) => type === word);
+    // `using static` gives the members of a type, which no relation is made of.
+    if (has('static')) continue;
+    const name = directive.childForFieldName('name');
+    const target = directive.namedChildren.filter(({ type }) => type !== 'comment').at(-1);
+    if (!target || target.startIndex === name?.startIndex) continue;
+    (has('global') ? global : local).push({
+      ...(name && { alias: identifier(name) }),
+      target: typeRef(typeText(target)),
+      ...(namespace !== undefined && { namespace }),
+    });
+  }
+  return { local, global };
+}
+
+/** What stands after the `:` of a type; the number type of an enumeration is no base. */
+function bases(node: SyntaxNode): CodeBase[] {
+  if (node.type === 'enum_declaration') return [];
+  const list = node.namedChildren.find(({ type }) => type === 'base_list');
+  return (list?.namedChildren ?? []).flatMap((child) => {
+    // `: Base(x)` of a primary constructor
+    const type =
+      child.type === 'primary_constructor_base_type' ? child.childForFieldName('type') : child;
+    if (!type || type.type === 'comment' || type.type === 'argument_list') return [];
+    const text = typeText(type);
+    return text ? [{ text, ref: typeRef(text), offset: type.startIndex }] : [];
+  });
 }
 
 /** The name without the spaces and comments that may stand between its parts. */

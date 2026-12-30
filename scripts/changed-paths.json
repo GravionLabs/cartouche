@@ -238,7 +238,12 @@
       "why": "only the check of its size and its test read it, which always run"
     },
     {
-      "paths": ["scripts/test-image.sh", "Dockerfile", ".dockerignore", "compose.yaml"],
+      "paths": ["Dockerfile"],
+      "tests": ["apps/desktop", "apps/web"],
+      "why": "a test of the desktop app compares its content security policy, and a browser test opens the web app under it"
+    },
+    {
+      "paths": ["scripts/test-image.sh", ".dockerignore", "compose.yaml"],
       "why": "the container image, which the gate does not build"
     },
     {

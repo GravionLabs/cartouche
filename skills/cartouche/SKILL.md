@@ -146,12 +146,14 @@ refused.
 ### import
 
 `cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--public-only]
-[--without-members] [--force]`
+[--without-members] [--dependencies] [--force]`
 
 Writes a class diagram of the C# types in the files and folders, with namespaces as packages:
 `cartouche import src/Domain --out docs/domain.uml.yaml`. It has the types, the values of enumerations,
-attributes and methods, but no relations; add what matters from the code, then lint. `--public-only` leaves out what
-is not public, `--without-members` attributes and methods; use them for a large folder. Folders are read without `bin/`, `obj/`,
+attributes and methods, and as relations inheritance, realizations and associations (a field or property whose type
+is in the diagram, which is then no attribute); `--dependencies` adds a dependency to each type that only methods
+use. No composition or aggregation: add those from the code, then lint. `--public-only` leaves out what
+is not public, `--without-members` attributes and methods, not the relations; use them for a large folder. Folders are read without `bin/`, `obj/`,
 `node_modules/`, hidden folders, `*.g.cs`, `*.Designer.cs` and symbolic links. Above 200 types it writes nothing: choose
 a smaller folder, or raise the limit with `--max-types`. What it leaves out is named on standard error, as
 `path:line: message`; tell the user. Exit codes: `0` written, `1` no type or too many, `2` wrong use. It writes the whole
@@ -554,7 +556,7 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/activ
 
 ## Component diagrams
 
-The parts of a system, the interfaces between them and what depends on what. Lists: `elements` and `relations`.
+The parts of a system, the interfaces between them and what depends on what. Lists: `elements`, `relations` and `annotations`.
 There are no ports.
 
 - An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
@@ -567,6 +569,9 @@ There are no ports.
   components and packages, never an interface.
 - For what a component with parts offers or needs at its border, leave the interface outside and relate the part
   to it.
+- `annotations` is the last list: notes and frames, with the fields as in class diagrams. `to` of a note and `around`
+  of a frame name elements or relations. The picture places them by itself; Mermaid, PlantUML and Markdown do not
+  have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart. It writes descriptions, and a relation between an element and something inside it,
   as comments.
@@ -607,13 +612,18 @@ relations:
     from: orders
     to: database
     label: stores orders
+annotations:
+  - id: note-database
+    type: note
+    text: Ask the operators before a change.
+    to: database
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/component-diagram-format.md>
 
 ## Use case diagrams
 
-Who uses a system and what they do with it. Lists: `elements` and `relations`. There are no extension points,
+Who uses a system and what they do with it. Lists: `elements`, `relations` and `annotations`. There are no extension points,
 packages or multiplicities.
 
 - An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
@@ -625,6 +635,9 @@ packages or multiplicities.
 - `association` connects an actor and a use case.
 - Direction: `include` leads from the use case that includes to the included one, `extend` from the extending use case
   to the extended one, and `generalization` from the special element to the general one (two actors or two use cases).
+- `annotations` is the last list: notes and frames, with the fields as in class diagrams. `to` of a note and `around`
+  of a frame name elements or relations. The picture places them by itself; Mermaid, PlantUML and Markdown do not
+  have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart with an actor as a circle. It writes descriptions, and a relation between a system and
   a use case inside it, as comments.
@@ -678,6 +691,11 @@ relations:
     kind: generalization
     from: member
     to: customer
+annotations:
+  - id: note-pay
+    type: note
+    text: Ask the operators before a change.
+    to: pay
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/use-case-diagram-format.md>
@@ -736,7 +754,7 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/er-di
 
 ## Deployment diagrams
 
-Where the parts of a system run: nodes, and the artifacts deployed onto them. Lists: `elements` and `relations`.
+Where the parts of a system run: nodes, and the artifacts deployed onto them. Lists: `elements`, `relations` and `annotations`.
 
 - An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
 - `type` is `node` (the default, leave it out) or `artifact`.
@@ -744,6 +762,9 @@ Where the parts of a system run: nodes, and the artifacts deployed onto them. Li
 - An element inside a node names it in `parent`; the list is flat. Nothing lies in an artifact.
 - A relation has `id`, `kind`, `from`, `to`, and may have `label`.
 - `communication-path` connects two nodes, `depends-on` two artifacts.
+- `annotations` is the last list: notes and frames, with the fields as in class diagrams. `to` of a note and `around`
+  of a frame name elements or relations. The picture places them by itself; Mermaid, PlantUML and Markdown do not
+  have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart, PlantUML export has `node` and `artifact`; what either cannot show is written as comments.
 
@@ -776,6 +797,11 @@ relations:
     kind: depends-on
     from: orders
     to: config
+annotations:
+  - id: note-cluster
+    type: note
+    text: Ask the operators before a change.
+    to: cluster
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/deployment-diagram-format.md>

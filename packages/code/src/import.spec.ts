@@ -35,6 +35,7 @@ describe('importCode with the sample files', () => {
       'Shop.Members.IStore~1 | IStore<T> | interface',
       'Shop.Members.Store~1 | Store<T> | abstract',
       'Shop.Orders.IPriced | IPriced | interface',
+      'Shop.Orders.Invoice | Invoice',
       'Shop.Orders.Order | Order | abstract',
       'Shop.Orders.Order+Discount | Order.Discount',
       'Shop.Orders.Order+Line | Order.Line',

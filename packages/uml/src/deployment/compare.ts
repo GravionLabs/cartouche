@@ -1,7 +1,7 @@
 // Two states of a deployment diagram in one drawing: see `together` of `@gravionlabs/cartouche-drawing`.
 
 import { changeSummary, together } from '@gravionlabs/cartouche-drawing';
-import type { SvgOptions } from '@gravionlabs/cartouche-format';
+import { type SvgOptions } from '@gravionlabs/cartouche-format';
 import { DEPLOYMENT_PARTS, diffDeploymentDiagrams } from './diff';
 import { DEPLOYMENT_PADDING, layoutDeploymentDiagram } from './layout';
 import type { DeploymentDiagram } from './model';

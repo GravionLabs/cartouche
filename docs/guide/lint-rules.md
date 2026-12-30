@@ -4,7 +4,7 @@ Every rule that `cartouche lint` and the **Problems** list of the editor report,
 
 ## Notes and frames
 
-The list `annotations` has the same rules in every kind of diagram that has it: [class diagrams](../specs/class-diagram-format.md#notes-and-frames), [state diagrams](../specs/state-diagram-format.md#notes-and-frames), [activity diagrams](../specs/activity-diagram-format.md#notes-and-frames), [entity-relationship diagrams](../specs/er-diagram-format.md#notes-and-frames), [C4 diagrams](../specs/c4-diagram-format.md#notes-and-frames), [data flow diagrams](../specs/data-flow-diagram-format.md#notes-and-frames) and [flowcharts](../specs/flowchart-format.md#notes-and-frames).
+The list `annotations` has the same rules in every kind of diagram that has it: [class diagrams](../specs/class-diagram-format.md#notes-and-frames), [state diagrams](../specs/state-diagram-format.md#notes-and-frames), [activity diagrams](../specs/activity-diagram-format.md#notes-and-frames), [component diagrams](../specs/component-diagram-format.md#notes-and-frames), [use case diagrams](../specs/use-case-diagram-format.md#notes-and-frames), [deployment diagrams](../specs/deployment-diagram-format.md#notes-and-frames), [entity-relationship diagrams](../specs/er-diagram-format.md#notes-and-frames), [C4 diagrams](../specs/c4-diagram-format.md#notes-and-frames), [data flow diagrams](../specs/data-flow-diagram-format.md#notes-and-frames) and [flowcharts](../specs/flowchart-format.md#notes-and-frames).
 
 | Code | Severity | Rule |
 | :-- | :-- | :-- |

@@ -5,6 +5,8 @@ import type { Visibility } from '@gravionlabs/cartouche-uml';
 
 export interface CodeModel {
   readonly types: readonly CodeType[];
+  /** What the file imports for all files, as `global using` does; absent for none. */
+  readonly globalImports?: readonly CodeImport[];
   /** What the reader left out. */
   readonly notes: readonly CodeNote[];
 }
@@ -28,6 +30,10 @@ export interface CodeType {
   readonly partial: boolean;
   /** The values of an enumeration. */
   readonly values: readonly CodeValue[];
+  /** The base classes and interfaces, in the order of the code. */
+  readonly bases: readonly CodeBase[];
+  /** What the file imports where the declaration stands. */
+  readonly imports: readonly CodeImport[];
   /** Whether it is public by itself, whatever the types around it are. */
   readonly public: boolean;
   readonly members: readonly CodeMember[];
@@ -37,6 +43,37 @@ export interface CodeType {
   readonly line: number;
   /** The place of the name in the text of the file. */
   readonly offset: number;
+}
+
+/** A type as a place in the code names it. */
+export interface CodeTypeRef {
+  /** The names between the dots, each with `~<n>` for `n` type arguments; empty when it has none. */
+  readonly path: readonly string[];
+  /** Named from the root, past everything around it; absent rather than `false`. */
+  readonly absolute?: boolean;
+  /** Whether it may be empty. */
+  readonly nullable: boolean;
+  /** What a collection holds. */
+  readonly element?: CodeTypeRef;
+  /** The type arguments that are not the `element`, and the types of a tuple. */
+  readonly parts: readonly CodeTypeRef[];
+}
+
+export interface CodeBase {
+  /** As written. */
+  readonly text: string;
+  readonly ref: CodeTypeRef;
+  /** The place in the text of the file. */
+  readonly offset: number;
+}
+
+/** A `using` line: it imports a namespace, or gives a type or namespace another name. */
+export interface CodeImport {
+  /** Absent for the import of a namespace. */
+  readonly alias?: string;
+  readonly target: CodeTypeRef;
+  /** The namespace the line stands in. */
+  readonly namespace?: string;
 }
 
 export interface CodeName {
@@ -60,6 +97,10 @@ export interface CodeMember {
   readonly type: string;
   /** Of a method only. */
   readonly params: readonly CodeParameter[];
+  /** The types it names: of an attribute its type, of a method what it returns and takes. */
+  readonly refs: readonly CodeTypeRef[];
+  /** Of a generic method only. */
+  readonly typeParameters?: readonly string[];
   /** Whether the member may be declared a second time, in another part. */
   readonly partial: boolean;
   /** Declared by a parameter of the type; a declared member of the same name stands instead of it. */
@@ -117,6 +158,8 @@ export function joinReadings(readings: readonly CodeModel[]): CodeModel {
             partial: known.partial || type.partial,
             public: known.public || type.public,
             values: joinByPlace(known.values, type.values),
+            bases: joinByPlace(known.bases, type.bases),
+            imports: unique([...known.imports, ...type.imports]),
             members: joinByPlace(known.members, type.members),
             unread: joinByPlace(known.unread, type.unread),
           }
@@ -128,8 +171,18 @@ export function joinReadings(readings: readonly CodeModel[]): CodeModel {
       .flatMap((reading) => reading.notes)
       .map((note) => [`${note.line} ${note.message}`, note]),
   );
-  return { types: [...types.values()], notes: [...notes.values()] };
+  const globalImports = unique(readings.flatMap((reading) => reading.globalImports ?? []));
+  return {
+    types: [...types.values()],
+    ...(globalImports.length > 0 && { globalImports }),
+    notes: [...notes.values()],
+  };
 }
+
+/** Each import once. */
+export const unique = <T>(values: readonly T[]): T[] => [
+  ...new Map(values.map((value) => [JSON.stringify(value), value])).values(),
+];
 
 function joinByPlace<T extends { readonly offset: number }>(
   a: readonly T[],
