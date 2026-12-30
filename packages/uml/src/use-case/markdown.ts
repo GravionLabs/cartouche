@@ -1,4 +1,11 @@
-import { escape, heading, paragraph, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  heading,
+  paragraph,
+  table,
+  withLineNames,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeUseCaseDiagram } from './describe';
 import type { UseCaseDiagram, UseCaseElement, UseCaseRelation } from './model';
@@ -117,5 +124,11 @@ export function renderUseCaseDiagramMarkdown(
       ),
     );
   }
+  const names = withLineNames(
+    elements.map((e) => [e.id, e.name] as const),
+    relations,
+    (r) => r.label,
+  );
+  blocks.push(...annotationSection(diagram.annotations, names));
   return `${blocks.join('\n\n')}\n`;
 }

@@ -56,6 +56,19 @@ describe('renderStateDiagramMarkdown', () => {
     expect(page).toContain(`| ${Array(5).fill(escaped).join(' | ')} |`);
   });
 
+  it('keeps the space at the end of the name of a pseudostate before its type', () => {
+    const page = renderStateDiagramMarkdown(
+      {
+        ...stateDiagramKind.create('A'),
+        states: [{ id: 'c', type: 'choice', name: 'Paid ' }],
+        transitions: [{ id: 't', from: 'c', to: 'c' }],
+      },
+      options,
+    );
+    expect(page).toContain('| Paid  (choice) |  |  |  |  |  |');
+    expect(page).toContain('| Paid  (choice) | Paid  (choice) |  |  |  |');
+  });
+
   it('marks an unknown state', () => {
     const page = renderStateDiagramMarkdown(
       {
