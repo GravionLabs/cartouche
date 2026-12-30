@@ -175,7 +175,8 @@ Lists: `packages`, `classes`, `relations` and `annotations`, all optional.
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the package,
   class or relation it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of a
   package, class or relation), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one
-  that `around` has twice. The picture does not show them yet; use the `notes` of a class for what has to be seen.
+  that `around` has twice. The picture shows both and places them by itself; Mermaid, PlantUML and Markdown
+  do not have them yet.
 - Leave out `position` and `size`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
