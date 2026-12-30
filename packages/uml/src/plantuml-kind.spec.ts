@@ -35,7 +35,7 @@ describe('plantUmlKind', () => {
 
       expect(() => readClassDiagramPlantUml(content(path))).toThrow(
         expect.objectContaining({
-          message: `This is not a class diagram, and of PlantUML only class diagrams are read; "${line?.text}" says so`,
+          message: `This is not a class diagram, and of PlantUML only class and sequence diagrams are read; "${line?.text}" says so`,
           range: expect.objectContaining({ line: line?.number }),
         }),
       );
@@ -85,6 +85,9 @@ describe('plantUmlKind', () => {
     ['sequence', ['A -> B : c -|> d']],
     ['sequence', ['participant A']],
     ['sequence', ['entity A']],
+    ['sequence', ['autonumber']],
+    ['sequence', ['ref over A : x']],
+    ['sequence', ['note over A : x']],
     ['other', ['class A', 'component B']],
     ['other', ['[Web] --> [Db]']],
     ['other', ['(Order) --> (Pay)']],
