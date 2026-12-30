@@ -79,6 +79,7 @@ export {
   type Place,
 } from './route/labels';
 export { crossedBy, orthogonal, type Ends } from './route/orthogonal';
+export { orthogonalThrough } from './route/through';
 export { overlaps, RectIndex } from './route/rect-index';
 export { byPair, LOOP, PARALLEL_GAP, pairOf, straightRoutes, type Link } from './route/straight';
 export { moveApart, type MovableLine } from './nested/apart';

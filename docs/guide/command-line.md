@@ -14,7 +14,7 @@ cartouche export - --to svg --out shop.svg < shop.uml.yaml
 cartouche convert - --to yaml < shop.uml.json
 ```
 
-- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid) or [PlantUML](#plantuml) text or a [Compose file](#docker-compose) needs a file name.
+- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid), [PlantUML](#plantuml) or [SQL](#sql) text or a [Compose file](#docker-compose) needs a file name.
 - A finding names it `<stdin>`; the exit codes are those of a file.
 - `export - --to md` needs `--out`, which names the picture of the page.
 - A file that is named `-` is given as `./-`.
@@ -189,6 +189,16 @@ cartouche convert shop.puml --to yaml --out shop.uml.yaml
 ```
 
 What is left out is named on standard error; the guides of [class diagrams](class-diagrams.md#from-plantuml) and [sequence diagrams](sequence-diagrams.md#from-plantuml) list what is read and what is left out. A statement that is not read is reported with its line and column and ends with `1`.
+
+### SQL
+
+`convert` reads the `CREATE TABLE` statements of a `*.sql` file of PostgreSQL or SQLite into an entity-relationship diagram.
+
+```sh
+cartouche convert schema.sql --to yaml --out shop.er.yaml
+```
+
+What is left out is named on standard error; [the guide of entity-relationship diagrams](er-diagrams.md#from-sql) lists what is read and what is left out. A file without a table that can be read, or a `CREATE TABLE` that cannot be followed, is reported with its line and column and ends with `1`.
 
 ## Import code
 

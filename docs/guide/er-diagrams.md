@@ -21,6 +21,31 @@ Entities with their aliases, attributes with their types (also generic ones such
 
 A direction within a subgraph and comments (`%%`) are not kept, and no notice names them. A comment above an entity becomes its description only in a text written by the export.
 
+## From SQL
+
+**Open…** and dropping also take a `*.sql` file of PostgreSQL or SQLite. Its `CREATE TABLE` statements become a new, unsaved entity-relationship diagram; the SQL file is not changed. [The command line](command-line.md#sql) converts such files.
+
+Read are:
+
+- `CREATE TABLE`, also with `IF NOT EXISTS`, `TEMPORARY`, `TEMP` or `UNLOGGED`, with its columns in order and their types as written; a column of SQLite may have none
+- `PRIMARY KEY`, `UNIQUE`, `NOT NULL` and `REFERENCES` at a column, and `PRIMARY KEY`, `UNIQUE` and `FOREIGN KEY` of the table, with or without `CONSTRAINT <name>`; a column that is neither `NOT NULL` nor in the primary key is optional
+- names as they are, in `"…"`, `` `…` `` or `[…]`
+
+Each foreign key is a relationship from the table it names to the table that has it. The end at the named table is **exactly one**, or **zero or one** when a column of the key is optional. The other end is **zero or many**, or **zero or one** when the columns are exactly the primary key or a unique key. The relationship is identifying when all its columns are in the primary key. Two foreign keys between the same tables are labeled with their columns.
+
+A notice names each kind of thing that was left out, without any text of the file:
+
+- schemas before names, but where two tables would then have one name
+- defaults, checks, generated values such as identities, collations and storage options of tables, columns and keys
+- options of constraints, such as `ON DELETE` and `DEFERRABLE`
+- unique keys over several columns, which still count for the cardinalities
+- exclusion constraints, and the columns that `INHERITS` and `LIKE` would copy
+- tables made from a query, as a partition or of a type, tables without columns, and a second `CREATE TABLE` of a table
+- foreign keys to tables that are not in the file; their columns stay marked as foreign keys
+- all other statements: those on data such as `INSERT`, indexes, views, triggers, functions, `ALTER TABLE` and the rest
+
+Keys and columns that `ALTER TABLE` adds are not read, so a dump of `pg_dump` gives tables without their keys. MySQL, MariaDB, SQL Server and Oracle are not supported. Strings, dollar quotes and comments are skipped as a whole. A file without a table that can be read, and a `CREATE TABLE` that cannot be followed, are not opened; the message gives line and column.
+
 ## Draw
 
 - **Add an entity** with **Add entity** in the toolbar below the canvas.
