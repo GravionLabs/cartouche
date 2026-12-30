@@ -1,3 +1,4 @@
+import { parseDataFlowDiagram } from '@gravionlabs/cartouche-dfd';
 import { describe, expect, it } from 'vitest';
 import {
   addDataFlow,
@@ -172,5 +173,17 @@ describe('deleting from a data flow diagram', () => {
     expect(removeDataFlow(shop, 'save').flows.map((f) => f.id)).toEqual(['order', 'confirm']);
     expect(removeDataFlow(shop, 'nothing')).toBe(shop);
     expect(removeDataFlowElement(shop, 'nothing')).toBe(shop);
+  });
+});
+
+describe('addDataFlowElement and annotations', () => {
+  it('gives a new element no id that a note or frame has or names', () => {
+    const model = parseDataFlowDiagram(
+      'kind: data-flow-diagram\nversion: 1\nname: A\nannotations:\n  - {id: note, type: note, text: T, to: note-2}\n',
+    );
+
+    expect(addDataFlowElement(model, { name: 'note' }).elements.map(({ id }) => id)).toEqual([
+      'note-3',
+    ]);
   });
 });

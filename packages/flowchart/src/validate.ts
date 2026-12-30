@@ -1,9 +1,12 @@
 import {
+  type AnnotationFindingCode,
+  annotationFindings,
   type DocumentPath,
   type Finding,
   parentCyclesOf,
   type Severity,
 } from '@gravionlabs/cartouche-format';
+import { flowchartAnnotations } from './annotations';
 import type { Flowchart, FlowchartLine } from './model';
 import { holdsNodes, linesIntoOwnGroup } from './rules';
 
@@ -22,8 +25,8 @@ export const FLOWCHART_FINDING_SEVERITY = {
 
 export type FlowchartFindingCode = keyof typeof FLOWCHART_FINDING_SEVERITY;
 
-export interface FlowchartFinding extends Finding<FlowchartFindingCode> {
-  /** The id of the line or node the finding is about. */
+export interface FlowchartFinding extends Finding<FlowchartFindingCode | AnnotationFindingCode> {
+  /** The id of the line, node, note or frame the finding is about. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
@@ -128,6 +131,7 @@ export function validateFlowchart(flowchart: Flowchart): readonly FlowchartFindi
     }
   });
 
+  findings.push(...annotationFindings(flowchart, flowchartAnnotations.targets(flowchart)));
   return findings;
 }
 

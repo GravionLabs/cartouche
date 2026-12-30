@@ -1,9 +1,12 @@
 import {
+  type AnnotationFindingCode,
+  annotationFindings,
   type DocumentPath,
   type Finding,
   parentCyclesOf,
   type Severity,
 } from '@gravionlabs/cartouche-format';
+import { c4DiagramAnnotations } from './annotations';
 import type { C4Diagram } from './model';
 import { holdsElements, mayBeRelated } from './rules';
 
@@ -22,8 +25,8 @@ export const C4_FINDING_SEVERITY = {
 
 export type C4FindingCode = keyof typeof C4_FINDING_SEVERITY;
 
-export interface C4Finding extends Finding<C4FindingCode> {
-  /** The id of the relation or element the finding is about. */
+export interface C4Finding extends Finding<C4FindingCode | AnnotationFindingCode> {
+  /** The id of the relation, element, note or frame the finding is about. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
@@ -118,5 +121,6 @@ export function validateC4Diagram(diagram: C4Diagram): readonly C4Finding[] {
     }
   });
 
+  findings.push(...annotationFindings(diagram, c4DiagramAnnotations.targets(diagram)));
   return findings;
 }

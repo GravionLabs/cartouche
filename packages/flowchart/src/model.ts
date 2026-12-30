@@ -1,6 +1,12 @@
 // The model of a flowchart; docs/specs/flowchart-format.md describes its file (ADR 0827).
 
-import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotated,
+  Direction,
+  NodeColor,
+  Point,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 
 export const FLOWCHART_KIND = 'flowchart';
 
@@ -31,7 +37,7 @@ export type FlowchartLineStyle = (typeof FLOWCHART_LINE_STYLES)[number];
 export const FLOWCHART_ARROWS = ['both', 'none'] as const;
 export type FlowchartArrow = (typeof FLOWCHART_ARROWS)[number];
 
-export interface Flowchart {
+export interface Flowchart extends Annotated {
   readonly kind: typeof FLOWCHART_KIND;
   readonly version: typeof FLOWCHART_VERSION;
   readonly name: string;

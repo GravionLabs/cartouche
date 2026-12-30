@@ -341,3 +341,59 @@ describe('renderC4DiagramSvg', () => {
     );
   }, 30_000);
 });
+
+/** Elements `a` and `b` in `g`, joined by the line `l`. */
+const ANNOTATED_ELEMENTS =
+  'kind: c4-diagram\nversion: 1\nname: A\nelements:\n  - id: g\n    type: boundary\n    name: Group\n  - id: a\n    name: A\n    parent: g\n  - id: b\n    name: B\n    parent: g\nrelations:\n  - id: l\n    from: a\n    to: b\n    text: goes\n';
+const NOTES =
+  'annotations:\n  - id: on-element\n    type: note\n    text: About A\n    to: a\n  - id: on-line\n    type: note\n    text: About the line\n    to: l\n    color: red\n  - id: both\n    type: frame\n    name: Phase 1\n    around:\n      - a\n      - b\n';
+
+describe('renderC4DiagramSvg and annotations', () => {
+  it('draws the notes with their lines and the frames', () => {
+    const svg = renderC4DiagramSvg(parseC4Diagram(ANNOTATED_ELEMENTS + NOTES));
+
+    for (const text of ['About A', 'About the line', 'Phase 1']) expect(svg).toContain(`>${text}<`);
+    expect(svg.match(/stroke-dasharray="4 3"/g)).toHaveLength(2);
+    expect(svg).toContain('2 notes and 1 frame.');
+  });
+
+  it('places a note without a position on no element, label or other note', () => {
+    const { elements, labels, annotations } = layoutC4Diagram(
+      parseC4Diagram(ANNOTATED_ELEMENTS + NOTES),
+    );
+    const notes = [...annotations!.notes.values()];
+    const others = [...['a', 'b'].map((id) => elements.get(id)!), ...labels.map(({ box }) => box)];
+
+    notes.forEach((note, i) => {
+      for (const other of [...others, ...notes.slice(i + 1)]) {
+        const apart =
+          note.x >= other.x + other.width ||
+          other.x >= note.x + note.width ||
+          note.y >= other.y + other.height ||
+          other.y >= note.y + note.height;
+        expect(apart).toBe(true);
+      }
+    });
+  });
+
+  it('draws a note of a diagram without elements', () => {
+    const model = parseC4Diagram(
+      'kind: c4-diagram\nversion: 1\nname: A\nannotations:\n  - {id: n, type: note, text: Alone}\n',
+    );
+
+    expect(renderC4DiagramSvg(model)).toContain('>Alone<');
+  });
+
+  it('keeps the legend below the notes, also below one with a position', () => {
+    const placed = '  - {id: far, type: note, text: Far, position: {x: 0, y: 900}}\n';
+    const { elements, legend, bounds } = layoutC4Diagram(
+      parseC4Diagram(ANNOTATED_ELEMENTS + NOTES + placed),
+    );
+
+    for (const id of ['on-element', 'on-line', 'both', 'far']) {
+      const { y, height } = elements.get(id)!;
+      expect(y + height).toBeLessThan(legend!.box.y);
+    }
+    expect(legend!.box.y + legend!.box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+  });
+});

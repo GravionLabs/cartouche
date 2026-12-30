@@ -1,4 +1,10 @@
-import { omitUnset, roundPoint, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
+import {
+  annotationEntries,
+  omitUnset,
+  roundPoint,
+  writeJson,
+  writeYaml,
+} from '@gravionlabs/cartouche-format';
 import type { DataFlow, DataFlowDiagram, DataFlowElement } from './model';
 
 /**
@@ -26,6 +32,7 @@ function documentEntry(diagram: DataFlowDiagram): object {
     spacing,
     elements: diagram.elements.map((e) => elementEntry(e, parents.has(e.id))),
     flows: diagram.flows.map(flowEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 

@@ -1,4 +1,10 @@
-import { omitUnset, roundPoint, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
+import {
+  annotationEntries,
+  omitUnset,
+  roundPoint,
+  writeJson,
+  writeYaml,
+} from '@gravionlabs/cartouche-format';
 import type { C4Diagram, C4Element, C4Relation } from './model';
 
 /**
@@ -26,6 +32,7 @@ function documentEntry(diagram: C4Diagram): object {
     spacing,
     elements: diagram.elements.map((e) => elementEntry(e, parents.has(e.id))),
     relations: diagram.relations.map(relationEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 

@@ -188,3 +188,35 @@ describe('flowchartKind', () => {
     expect(flowchartKind.elementAt(model, ['name'])).toBeUndefined();
   });
 });
+
+/** Elements `a` and `b` in `g`, joined by the line `l`. */
+const ANNOTATED_ELEMENTS =
+  'kind: flowchart\nversion: 1\nname: A\nnodes:\n  - id: g\n    type: group\n    text: Group\n  - id: a\n    text: A\n    parent: g\n  - id: b\n    text: B\n    parent: g\nlines:\n  - id: l\n    from: a\n    to: b\n    text: goes\n';
+const NOTES =
+  'annotations:\n  - id: on-element\n    type: note\n    text: About A\n    to: a\n  - id: on-line\n    type: note\n    text: About the line\n    to: l\n    color: red\n  - id: both\n    type: frame\n    name: Phase 1\n    around:\n      - a\n      - b\n';
+
+describe('parseFlowchart and annotations', () => {
+  it('reads notes and frames', () => {
+    expect(parseFlowchart(ANNOTATED_ELEMENTS + NOTES).annotations).toStrictEqual([
+      { id: 'on-element', type: 'note', text: 'About A', to: 'a' },
+      { id: 'on-line', type: 'note', text: 'About the line', to: 'l', color: 'red' },
+      { id: 'both', type: 'frame', name: 'Phase 1', around: ['a', 'b'] },
+    ]);
+  });
+
+  it('has none for an empty list', () => {
+    expect(parseFlowchart(`${ANNOTATED_ELEMENTS}annotations: []\n`)).not.toHaveProperty(
+      'annotations',
+    );
+  });
+
+  it.each([
+    ['an id of an element', '{id: a, type: note, text: T}'],
+    ['an unknown field', '{id: n, type: note, text: T, around: [a]}'],
+    ['a frame around nothing', '{id: f, type: frame, around: []}'],
+  ])('refuses %s', (_what, annotation) => {
+    expect(() => parseFlowchart(`${ANNOTATED_ELEMENTS}annotations:\n  - ${annotation}\n`)).toThrow(
+      /annotations/,
+    );
+  });
+});

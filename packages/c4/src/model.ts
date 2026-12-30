@@ -1,7 +1,13 @@
 // The model of a C4 diagram of the levels context and container; docs/specs/c4-diagram-format.md describes its file
 // (ADR 0017). There is no field for the level: a diagram with containers is one of the container level.
 
-import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotated,
+  Direction,
+  NodeColor,
+  Point,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 
 export const C4_DIAGRAM_KIND = 'c4-diagram';
 
@@ -16,7 +22,7 @@ export type C4ElementType = (typeof C4_ELEMENT_TYPES)[number];
 export const C4_SHAPES = ['application', 'database', 'queue'] as const;
 export type C4Shape = (typeof C4_SHAPES)[number];
 
-export interface C4Diagram {
+export interface C4Diagram extends Annotated {
   readonly kind: typeof C4_DIAGRAM_KIND;
   readonly version: typeof C4_DIAGRAM_VERSION;
   readonly name: string;
