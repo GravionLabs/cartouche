@@ -387,3 +387,39 @@ describe('readErDiagramSql: a dump of pg_dump', () => {
     expect(readErDiagramSql(dump.replaceAll('\n', '\r\n')).model.entities).toHaveLength(6);
   });
 });
+
+describe('readErDiagramSql: changes of a table that is created twice', () => {
+  const TWICE = 'A table that is created more than once is read once.';
+
+  it('reads a dump of two schemas that names the tables without them', () => {
+    const { model, notes } = read(
+      'SET search_path = app, pg_catalog;',
+      'CREATE TABLE users (id int NOT NULL);',
+      'SET search_path = other, pg_catalog;',
+      'CREATE TABLE users (id int NOT NULL);',
+      'SET search_path = app, pg_catalog;',
+      'ALTER TABLE ONLY users ADD CONSTRAINT users_pkey PRIMARY KEY (id);',
+      'SET search_path = other, pg_catalog;',
+      'ALTER TABLE ONLY users ADD CONSTRAINT users_pkey PRIMARY KEY (id);',
+    );
+
+    expect(model.entities.map((entity) => entity.attributes)).toEqual([
+      [{ name: 'id', type: 'int', key: true }],
+    ]);
+    expect(notes).toContain(TWICE);
+    expect(notes).toContain(CHANGED);
+  });
+
+  it('leaves out a change of the table that is created again after DROP TABLE', () => {
+    const { model, notes } = read(
+      'CREATE TABLE a (x int);',
+      'DROP TABLE a;',
+      'CREATE TABLE a (y int);',
+      'ALTER TABLE a ADD PRIMARY KEY (y);',
+    );
+
+    expect(model.entities[0]!.attributes).toEqual([{ name: 'x', type: 'int', optional: true }]);
+    expect(notes).toContain(TWICE);
+    expect(notes).toContain(CHANGED);
+  });
+});

@@ -128,8 +128,11 @@ class Reader {
     if (!before || (before.columns.length === 0 && draft.columns.length > 0)) {
       if (before) this.found.add('empty');
       this.defined.set(key, draft);
-    } else if (draft.columns.length > 0) this.found.add('twice');
-    else this.found.add('empty');
+    } else if (draft.columns.length > 0) {
+      this.found.add('twice');
+      // Later changes may be meant for the table that is left out, such as one of another schema.
+      before.incomplete = true;
+    } else this.found.add('empty');
   }
 
   private tableOptions(statement: Statement, draft: Draft): void {
