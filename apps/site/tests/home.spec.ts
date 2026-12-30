@@ -1,6 +1,11 @@
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { galleryEntries } from '../src/lib/gallery';
 import { HERO_PICTURE, heroPictures } from '../src/lib/hero';
+import { kindRegistry } from '../src/lib/kinds';
+import { isSitePage } from '../src/lib/pages';
+import { drawSamples } from '../src/lib/pictures';
+import { readSamples } from '../src/lib/samples';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path: string) => readFileSync(`${repo}${path}`, 'utf8');
@@ -10,44 +15,89 @@ const values = (key: string) =>
   [...frontmatter.matchAll(new RegExp(`^ +(?:- )?${key}: (.+)$`, 'gm'))].map(([, value]) => value!);
 
 describe('the start page', () => {
-  it('has nothing below the hero and the feature cards', () => {
-    expect(body.trim()).toBe('');
+  it('has the headline and one sentence as tagline', () => {
+    expect(values('text')[0]).toBe('Draw diagrams. Review them like code.');
+    const [tagline = ''] = values('tagline');
+    expect(tagline.split(/(?<=[.!?])\s+/)).toHaveLength(1);
+    for (const word of ['visual editor', 'yaml', 'git', 'open-source']) {
+      expect(tagline.toLowerCase()).toContain(word);
+    }
   });
 
-  it('names mind maps and flowcharts in the headline and the tagline', () => {
-    expect(values('text')[0]).toContain('mind maps');
-    expect(values('tagline')[0]).toContain('mind maps');
-    expect(values('text')[0]).toContain('flowcharts');
-    expect(values('tagline')[0]).toContain('flowcharts');
+  it('has two buttons, the demo first', () => {
+    expect(values('text').slice(1)).toEqual(['Try the editor', 'Install']);
+    expect(values('variant')[0]).toBe('primary');
   });
 
-  it('has the demo first, then the install and the guide', () => {
-    expect(values('text').slice(-3)).toEqual(['Try the editor', 'Install', 'Read the guide']);
-  });
-
-  it('has seventeen feature cards of at most two sentences', () => {
-    expect(values('title')).toEqual([
-      'Editor in the browser',
-      'Class diagrams',
-      'Sequence diagrams',
-      'State diagrams',
-      'Activity diagrams',
-      'Component diagrams',
-      'Use case diagrams',
-      'Deployment diagrams',
-      'Entity-relationship diagrams',
-      'C4 diagrams',
-      'Mind maps',
-      'Flowcharts',
-      'Plain files',
-      'Checks and pictures',
-      'VS Code',
-      'Desktop app',
-      'Coding agents',
-    ]);
+  it('has at most four feature cards of at most two sentences', () => {
+    expect(values('title').length).toBeLessThanOrEqual(4);
+    expect(values('link')).toContain('/guide/reviews/');
     for (const details of values('details')) {
       expect(details.split(/(?<=[.!?])\s+/).length).toBeLessThanOrEqual(2);
     }
+  });
+
+  it('has one line below, on where Cartouche runs, with a link to the guide for each', () => {
+    expect(body.trim().split('\n')).toHaveLength(1);
+    const links = [...body.matchAll(/\[([^\]]+)\]\((guide\/[\w-]+\.md)(?:#([\w-]+))?\)/g)];
+    expect(links.map(([, text]) => text)).toEqual([
+      'browser',
+      'VS Code',
+      'desktop app',
+      'command line',
+      'container',
+    ]);
+    for (const [, , page, anchor] of links) {
+      const anchors = [...read(`docs/${page}`).matchAll(/^##+ (.+)$/gm)].map(([, heading]) =>
+        heading!.toLowerCase().replaceAll(' ', '-'),
+      );
+      // A link without an anchor leads to the page, which `read` found.
+      expect(['', ...anchors]).toContain(anchor ?? '');
+    }
+  });
+});
+
+describe('the gallery of the kinds', () => {
+  const samples = readSamples(repo);
+  const entries = galleryEntries(kindRegistry.all(), samples);
+
+  it('has each registered kind once', () => {
+    expect(entries.map(({ kind }) => kind)).toEqual(kindRegistry.all().map(({ id }) => id));
+    expect(new Set(entries.map(({ name }) => name)).size).toBe(entries.length);
+  });
+
+  it('links each kind to a page of the guide', () => {
+    for (const { guide } of entries) {
+      const file = `docs${guide.replace(/\/$/, '')}.md`;
+      expect(isSitePage(file)).toBe(true);
+      expect(existsSync(`${repo}${file}`)).toBe(true);
+    }
+  });
+
+  it('pictures a sample of the kind, in both themes', () => {
+    const pictures = drawSamples(repo);
+    for (const { kind, sample } of entries) {
+      expect(samples.find(({ id }) => id === sample)?.kind).toBe(kind);
+      expect(pictures.has(`samples/${sample}-light.svg`)).toBe(true);
+      expect(pictures.has(`samples/${sample}-dark.svg`)).toBe(true);
+    }
+  });
+
+  it('takes the first sample of a kind, in the order of the kinds', () => {
+    const picked = galleryEntries(
+      [{ id: 'mindmap' }, { id: 'flowchart' }],
+      [
+        { id: 'f', kind: 'flowchart' },
+        { id: 'a', kind: 'mindmap' },
+        { id: 'b', kind: 'mindmap' },
+      ],
+    );
+    expect(picked.map(({ sample }) => sample)).toEqual(['a', 'f']);
+  });
+
+  it('refuses a kind without a sample or a heading', () => {
+    expect(() => galleryEntries([{ id: 'mindmap' }], [])).toThrow('no sample');
+    expect(() => galleryEntries([{ id: 'new' }], [{ id: 'x', kind: 'new' }])).toThrow('no heading');
   });
 });
 

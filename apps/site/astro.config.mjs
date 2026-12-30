@@ -35,7 +35,7 @@ export default defineConfig({
     starlight({
       title: 'Cartouche',
       description:
-        'UML class, sequence, state, activity, component, use case and deployment diagrams, entity-relationship diagrams, C4 diagrams, mind maps and flowcharts as small YAML files, kept in git next to the code they describe.',
+        'Draw diagrams in a visual editor, keep them as YAML files in git and review their changes like code.',
       favicon: '/logo.svg',
       // Starlight writes `twitter:card` (`summary_large_image`) by itself, but names no picture.
       head: [
