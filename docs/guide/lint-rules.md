@@ -4,7 +4,7 @@ Every rule that `cartouche lint` and the **Problems** list of the editor report,
 
 ## Notes and frames
 
-The list `annotations` has the same rules in every kind of diagram that has it: [class diagrams](../specs/class-diagram-format.md#notes-and-frames).
+The list `annotations` has the same rules in every kind of diagram that has it: [class diagrams](../specs/class-diagram-format.md#notes-and-frames), [sequence diagrams](../specs/sequence-diagram-format.md#notes-and-frames) and [mind maps](../specs/mindmap-format.md#notes-and-frames).
 
 | Code | Severity | Rule |
 | :-- | :-- | :-- |

@@ -6,9 +6,11 @@
 // lie beyond its outer edge. So no two nodes overlap, and a line, which runs in the gap between a node
 // and its children and stays in the band of its node, crosses no node.
 
-import type { DiagramLayout, Point, Rect, Size } from '@gravionlabs/cartouche-format';
+import { layoutAnnotations } from '@gravionlabs/cartouche-drawing';
+import type { Annotation, DiagramLayout, Point, Rect, Size } from '@gravionlabs/cartouche-format';
 import type { MindMap, MindMapNode } from './model';
 import { nodeSize } from './size';
+import { allIds } from './tree';
 
 /** Between a node and its children; the lines turn in the middle of it. */
 const GAP_X = 48;
@@ -78,9 +80,11 @@ function rightCount(branches: readonly Branch[]): number {
  * in `folded` are left out. The same map and set give the same places.
  *
  * The sides are chosen from the whole map, so that folding a branch never moves another one across.
+ *
+ * Notes and frames come last and move nothing. Those of hidden nodes alone are left out.
  */
 export function layoutMindMap(
-  { root }: MindMap,
+  { root, annotations }: MindMap,
   folded: ReadonlySet<string> = new Set(),
 ): MindMapLayout {
   const elements = new Map<string, Rect>();
@@ -143,12 +147,42 @@ export function layoutMindMap(
       );
   }
 
-  return {
+  const layout: MindMapLayout = {
     bounds: boundsOf([...elements.values(), ...[...marks.values()].flat()]),
     elements,
     routes,
     marks,
   };
+  return annotations ? withAnnotations(layout, root, annotations) : layout;
+}
+
+/** The layout with the places of the notes and frames, which leave everything else where it is. */
+function withAnnotations(
+  layout: MindMapLayout,
+  root: MindMapNode,
+  annotated: readonly Annotation[],
+): MindMapLayout {
+  const { bounds, elements: nodes, routes, marks } = layout;
+  const all = allIds(root);
+  // A note of an unknown node is shown, without a line; one of a hidden node is hidden with it.
+  const shown = annotated.filter(
+    (annotation) =>
+      annotation.type === 'frame' ||
+      annotation.to === undefined ||
+      nodes.has(annotation.to) ||
+      !all.has(annotation.to),
+  );
+  const annotations = layoutAnnotations(shown, {
+    boxes: nodes,
+    // A line belongs to no node that a note could name.
+    lines: new Map(),
+    otherLines: [...routes.values()],
+    taken: [...nodes.values(), ...[...marks.values()].flat()],
+  });
+  const elements = new Map(nodes);
+  for (const [id, { box }] of annotations.frames) elements.set(id, box);
+  for (const [id, box] of annotations.notes) elements.set(id, box);
+  return { ...layout, bounds: boundsOf([bounds, ...elements.values()]), elements, annotations };
 }
 
 /** The smallest rectangle around the boxes, of which there is at least the root. */

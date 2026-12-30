@@ -1,5 +1,5 @@
-// Finds the elements of a sequence diagram again in a newer model of its document. Participants and
-// messages have ids. Fragments and notes are named by their place (`elements.ts`), so they are told
+// Finds the elements of a sequence diagram again in a newer model of its document. Participants,
+// messages, and the notes and frames of `annotations` have ids. Fragments and own notes are named by their place (`elements.ts`), so they are told
 // by what they hold. Rather none than another one: what is not certain is left out.
 
 import { sequenceElements } from './elements';
@@ -46,7 +46,7 @@ interface Unnamed<T> {
 }
 
 function elementsOf(diagram: SequenceDiagram) {
-  const named = new Set<string>();
+  const named = new Set((diagram.annotations ?? []).map(({ id }) => id));
   const fragments: Unnamed<Fragment>[] = [];
   const notes: Unnamed<Note>[] = [];
   for (const { elementId, path } of sequenceElements(diagram)) {

@@ -1,6 +1,6 @@
 import { Ajv2020 } from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
-import { NODE_COLORS, readYaml } from '@gravionlabs/cartouche-format';
+import { ANNOTATION_FIELDS, NODE_COLORS, readYaml } from '@gravionlabs/cartouche-format';
 import {
   FRAGMENT_KINDS,
   MESSAGE_KINDS,
@@ -63,6 +63,7 @@ const withRef = (fields: object) => ({
   messages: [{ id: 'r', ref: 'Sign in', over: ['a'], ...fields }],
 });
 const withNote = (fields: object) => ({ ...HEAD, notes: [{ on: 'a', text: 't', ...fields }] });
+const withAnnotation = (annotation: object) => ({ ...HEAD, annotations: [annotation] });
 
 describe('the JSON Schema of sequence diagrams', () => {
   it('has the fields of the reader', () => {
@@ -81,12 +82,17 @@ describe('the JSON Schema of sequence diagrams', () => {
     for (const name of names) {
       expect({ [name]: of($defs[name]) }).toEqual({ [name]: FIELDS[name] });
     }
+    // Every note leads to an element and has no position.
+    expect({ note: of($defs.linkedNote), frame: of($defs.frame) }).toEqual({
+      note: ANNOTATION_FIELDS.note.filter((field) => field !== 'position'),
+      frame: ANNOTATION_FIELDS.frame,
+    });
   });
 
   it('has the values of the reader', () => {
     const { $defs } = schema;
     expect($defs.participant.properties.kind.enum).toEqual(PARTICIPANT_KINDS);
-    expect($defs.group.properties.color.anyOf[0]!.enum).toEqual(NODE_COLORS);
+    expect($defs.color.anyOf[0]!.enum).toEqual(NODE_COLORS);
     expect($defs.message.properties.kind.enum).toEqual(MESSAGE_KINDS);
     expect($defs.fragment.properties.fragment.enum).toEqual(FRAGMENT_KINDS);
   });
@@ -113,6 +119,12 @@ describe('the JSON Schema of sequence diagrams', () => {
     ['a reference', withRef({})],
     ['a reference with a file', withRef({ file: '../sign-in.uml.yaml' })],
     ['a reference with an empty file', withRef({ file: '' })],
+    ['no annotations', { ...HEAD, annotations: [] }],
+    [
+      'a note with a target',
+      withAnnotation({ id: 'n', type: 'note', text: 'N', to: 'a', color: 'red' }),
+    ],
+    ['a frame', withAnnotation({ id: 'f', type: 'frame', name: '', around: ['a'] })],
   ])('and the reader both accept %s', (_what, document) => {
     expect(validate(document)).toBe(true);
     expect(validateUml(document)).toBe(true);
@@ -147,6 +159,17 @@ describe('the JSON Schema of sequence diagrams', () => {
     ['a note at nobody', withNote({ on: [] })],
     ['a note at an empty id', withNote({ on: [''] })],
     ['an empty anchor of a note', withNote({ on: '' })],
+    ['an annotation without target', withAnnotation({ id: 'n', type: 'note', text: 'N' })],
+    [
+      'an annotation with an empty target',
+      withAnnotation({ id: 'n', type: 'note', text: 'N', to: '' }),
+    ],
+    [
+      'an annotation with a position',
+      withAnnotation({ id: 'n', type: 'note', text: 'N', to: 'a', position: { x: 0, y: 0 } }),
+    ],
+    ['a frame without elements', withAnnotation({ id: 'f', type: 'frame', around: [] })],
+    ['a frame with a target', withAnnotation({ id: 'f', type: 'frame', around: ['a'], to: 'a' })],
   ])('and the reader both refuse %s', (_what, document) => {
     const json = JSON.stringify(document);
     expect(validate(JSON.parse(json))).toBe(false);

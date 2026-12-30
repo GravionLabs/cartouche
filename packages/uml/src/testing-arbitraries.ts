@@ -189,6 +189,16 @@ export function annotations(targets: readonly string[]): fc.Arbitrary<Annotation
   });
 }
 
+/** The same for a kind whose notes all lead to an element and have no position. */
+export const linkedAnnotations = (targets: readonly string[]): fc.Arbitrary<Annotation[]> =>
+  annotations(targets).map((items) =>
+    items.map((item) => {
+      if (item.type === 'frame') return item;
+      const { position: _, to = 'gone', ...rest } = item;
+      return { ...rest, to };
+    }),
+  );
+
 /** Makes ids unique, keeping what is awkward in them. */
 export function uniquely(): (id: string) => string {
   const used = new Set<string>();

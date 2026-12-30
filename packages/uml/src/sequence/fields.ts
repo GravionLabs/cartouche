@@ -12,6 +12,7 @@ export const FIELDS = {
     'groups',
     'messages',
     'notes',
+    'annotations',
   ],
   participant: ['id', 'name', 'kind'],
   group: ['id', 'name', 'color', 'participants'],

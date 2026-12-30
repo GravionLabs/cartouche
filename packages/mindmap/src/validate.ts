@@ -1,4 +1,11 @@
-import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
+import {
+  type AnnotationFindingCode,
+  annotationFindings,
+  type DocumentPath,
+  type Finding,
+  type Severity,
+} from '@gravionlabs/cartouche-format';
+import { mindMapAnnotations } from './annotations';
 import type { MindMap, MindMapNode } from './model';
 
 /** The severity of each code; docs/guide/lint-rules.md lists them. */
@@ -9,8 +16,8 @@ export const MINDMAP_FINDING_SEVERITY = {
 
 export type MindMapFindingCode = keyof typeof MINDMAP_FINDING_SEVERITY;
 
-export interface MindMapFinding extends Finding<MindMapFindingCode> {
-  /** The id of the node the finding is about. */
+export interface MindMapFinding extends Finding<MindMapFindingCode | AnnotationFindingCode> {
+  /** The id of the node, note or frame the finding is about. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
@@ -48,6 +55,7 @@ export function validateMindMap(mindMap: MindMap): readonly MindMapFinding[] {
   };
   visit(mindMap.root, ['root']);
 
+  findings.push(...annotationFindings(mindMap, mindMapAnnotations.targets(mindMap)));
   return findings;
 }
 

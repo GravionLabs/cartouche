@@ -42,6 +42,8 @@ const REACH = 360;
 /** How far apart the places along one side of an element are, and how many there are at most. */
 const ALONG = 40;
 const MOST_ALONG = 12;
+/** How many places along each border of a frame its name is tried at, at most. */
+const MOST_NAMES = 40;
 /** The least width of a row of notes below the diagram. */
 const ROW = 480;
 
@@ -51,6 +53,8 @@ export interface AnnotatedDrawing {
   readonly boxes: ReadonlyMap<string, Rect>;
   /** Those of the elements that are lines, by their id. */
   readonly lines: ReadonlyMap<string, readonly Point[]>;
+  /** Further lines, which no note or frame may name; a note crosses them only where it must. */
+  readonly otherLines?: readonly (readonly Point[])[];
   /** What no note may cover when it is placed automatically: cards, names and labels. */
   readonly taken: readonly Rect[];
 }
@@ -68,7 +72,7 @@ export const noteRows = ({ text }: NoteAnnotation): readonly string[] =>
  */
 export function layoutAnnotations(
   annotations: readonly Annotation[],
-  { boxes, lines, taken }: AnnotatedDrawing,
+  { boxes, lines, otherLines = [], taken }: AnnotatedDrawing,
 ): AnnotationLayout {
   const blocked = new RectIndex(taken);
   const frames = placeFrames(
@@ -76,7 +80,7 @@ export function layoutAnnotations(
     boxes,
     blocked,
   );
-  const segments = segmentIndex([...lines.values()]);
+  const segments = segmentIndex([...lines.values(), ...otherLines]);
 
   const all = annotations.filter((annotation) => annotation.type === 'note');
   const places = new Map<string, Rect>();
@@ -88,7 +92,12 @@ export function layoutAnnotations(
   for (const note of all) {
     if (note.position) put(note.id, { ...roundPoint(note.position), ...noteSize(note) });
   }
-  const content = [...boxes.values(), ...taken, ...[...frames.values()].map(({ box }) => box)];
+  const content = [
+    ...boxes.values(),
+    ...taken,
+    ...otherLines.map((line) => unionRects(line.map(asRect))),
+    ...[...frames.values()].map(({ box }) => box),
+  ];
   const below: NoteAnnotation[] = [];
   for (const note of all) {
     if (note.position) continue;
@@ -156,7 +165,7 @@ function placeFrames(
 
 /**
  * The frame around a room, its name above, or below where something stands above, such as the name
- * of the package that the elements lie in.
+ * of the package that the elements lie in. Where both ends of it are taken, it moves along the border.
  */
 function framePlace(inside: Rect, name: string | undefined, taken: RectIndex): FramePlace {
   const { padding, head } = FRAME;
@@ -169,17 +178,27 @@ function framePlace(inside: Rect, name: string | undefined, taken: RectIndex): F
     return { box: { x, y, width, height: bottom + padding - y } };
   }
   const size = textSize(name.replace(/\s+/g, ' '));
-  const nameAt = (y: number): Rect => ({
-    x: x + padding,
-    y: y + (head - size.height) / 2,
-    width: Math.min(size.width, width - 2 * padding),
-    height: size.height,
+  const nameWidth = Math.min(size.width, width - 2 * padding);
+  const nameAt = (isUnder: boolean, by: number) => ({
+    isUnder,
+    box: {
+      x: x + padding + by,
+      y: (isUnder ? bottom : top - head) + (head - size.height) / 2,
+      width: nameWidth,
+      height: size.height,
+    },
   });
-  const [above, under] = [nameAt(top - head), nameAt(bottom)];
-  const isUnder = taken.overlaps(above) && !taken.overlaps(under);
+  const places = [nameAt(false, 0), nameAt(true, 0)];
+  // A frame can be of any width.
+  const slack = width - 2 * padding - nameWidth;
+  const steps = Math.min(MOST_NAMES, Math.floor(slack / STEP));
+  for (const isUnder of [false, true]) {
+    for (let i = 1; i <= steps; i++) places.push(nameAt(isUnder, Math.round((slack * i) / steps)));
+  }
+  const { isUnder, box } = places.find((place) => !taken.overlaps(place.box)) ?? places[0]!;
   const y = top - (isUnder ? padding : head);
   const height = bottom + (isUnder ? head : padding) - y;
-  return { box: { x, y, width, height }, name: isUnder ? under : above };
+  return { box: { x, y, width, height }, name: box };
 }
 
 /** Where a note about a line may be: at its middle, else towards its ends. */

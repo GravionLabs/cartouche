@@ -11,10 +11,13 @@ export interface SequenceElement {
 /**
  * Participants, their groups and messages are named by their id. Fragments and notes have none: each is named `@`
  * and its path, e.g. `@messages[2]` or `@notes[0]`, with a further `@` in front for as long as that
- * is the id of a participant, group or message.
+ * is the id of a participant, group, message or entry of `annotations`.
  */
 export function sequenceElements(diagram: SequenceDiagram): readonly SequenceElement[] {
-  const ids = new Set(diagram.participants.map(({ id }) => id));
+  // Notes and frames are no elements here, but their ids are taken.
+  const ids = new Set(
+    [...diagram.participants, ...(diagram.annotations ?? [])].map(({ id }) => id),
+  );
   const found: { id?: string; path: DocumentPath }[] = diagram.participants.map(({ id }, i) => ({
     id,
     path: ['participants', i],
@@ -48,3 +51,7 @@ export function sequenceElements(diagram: SequenceDiagram): readonly SequenceEle
     return { elementId, path };
   });
 }
+
+/** The value at the path of an element. */
+export const elementValue = (diagram: SequenceDiagram, path: DocumentPath): unknown =>
+  path.reduce<unknown>((value, step) => (value as Record<string | number, unknown>)[step], diagram);
