@@ -303,11 +303,12 @@ class Reader {
   /** A name, with its generic parameters; `name`, `"Shown"`, and either of them `as` the other. */
   private named(cursor: Cursor): Named {
     const part = () => {
+      const at = cursor.at;
       const quoted = cursor.match(QUOTED);
-      if (quoted) return { quoted: true, raw: quoted[1]!, generic: '' };
+      if (quoted) return { at, quoted: true, raw: quoted[1]!, generic: '' };
       const name = cursor.match(NAME)?.[0];
       if (name === undefined) cursor.fail('A name is expected');
-      return { quoted: false, raw: name, generic: this.generic(cursor) };
+      return { at, quoted: false, raw: name, generic: this.generic(cursor) };
     };
     const first = part();
     cursor.space();
@@ -324,8 +325,9 @@ class Reader {
         : [first, second];
     const name =
       decodePlantUml(shown.raw) + decodePlantUml(first.generic || (second?.generic ?? ''));
-    const called = decodePlantUml(key.raw);
-    return { key: called, name: name || called || cursor.fail('A name is expected') };
+    // Ids are made of the key, so that one must say something.
+    const called = decodePlantUml(key.raw) || cursor.fail('A name is expected', key.at);
+    return { key: called, name: name || called };
   }
 
   /** `<…>` right after a name, with what is nested in it. */
@@ -511,9 +513,10 @@ class Reader {
     const start = cursor.at;
     const unknown = (): never => cursor.fail('This statement is not read', start);
     const end = (): Named & { generic?: string } => {
+      const at = cursor.at;
       const quoted = cursor.match(QUOTED);
       if (quoted) {
-        const name = decodePlantUml(quoted[1]!);
+        const name = decodePlantUml(quoted[1]!) || cursor.fail('A name is expected', at);
         return { key: name, name };
       }
       const name = cursor.match(NAME)?.[0] ?? unknown();

@@ -275,6 +275,12 @@ describe('readClassDiagramPlantUml, errors', () => {
     [['class A <<x'], 'A stereotype is written as <<name>>', 2, 9],
     [['package p {', '}', 'class A', 'A -- p'], 'Relations of a package are not read', 5, 1],
     [['title'], 'The title is written on the line', 2, 1],
+    [['class ""'], 'A name is expected', 2, 7],
+    [['class "x" as ""'], 'A name is expected', 2, 14],
+    [['package "p" as "" {', '}'], 'A name is expected', 2, 16],
+    [['class A', 'A -- ""'], 'A name is expected', 3, 6],
+    [['class A', 'A -- " "'], 'A name is expected', 3, 6],
+    [['class A', '"" --|> A'], 'A name is expected', 3, 1],
   ])('refuses %j', (lines, message, line, column) => {
     expect(() => read(...lines)).toThrow(
       expect.objectContaining({
