@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allowedPackageParents,
   addAttribute,
+  addBend,
   addClass,
   addMethod,
   addPackage,
@@ -16,9 +17,12 @@ import {
   clearPositions,
   distributeClasses,
   layoutClassDiagram,
+  moveBend,
+  moveBendsAlong,
   moveClass,
   parseClassDiagram,
   removeAttribute,
+  removeBend,
   removeClass,
   removeMethod,
   removePackage,
@@ -329,5 +333,121 @@ describe('the packages a package can lie in', () => {
     expect(ids('a')).toEqual(['d']);
     expect(ids('b')).toEqual(['a', 'd']);
     expect(ids('d')).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('the bends of relations', () => {
+  const BENDS = [
+    { x: 300, y: 100 },
+    { x: 300, y: 250 },
+  ];
+  const moved = (by: number) => BENDS.map(({ x, y }) => ({ x: x + by, y }));
+  const bent: ClassDiagram = freeze({
+    kind: 'class-diagram',
+    version: 1,
+    name: 'Bent',
+    packages: [],
+    classes: ['a', 'b', 'c'].map((id, i) => ({
+      id,
+      name: id,
+      attributes: [],
+      methods: [],
+      position: { x: 0, y: i * 300 },
+    })),
+    relations: [{ id: 'r', kind: 'association', from: 'a', to: 'b', bends: BENDS }],
+  });
+  const shifted = (diagram: ClassDiagram, by: Record<string, number>) =>
+    Object.entries(by).reduce((next, [id, dx]) => {
+      const { x, y } = next.classes.find((c) => c.id === id)!.position!;
+      return moveClass(next, id, { x: x + dx, y });
+    }, diagram);
+  const bendsOf = (diagram: ClassDiagram) => diagram.relations[0]!.bends;
+
+  it('move along when both ends move by the same distance', () => {
+    const after = moveBendsAlong(bent, shifted(bent, { a: 40, b: 40 }));
+
+    expect(bendsOf(after)).toEqual(moved(40));
+  });
+
+  it.each([
+    ['only one end moves', { a: 40 }],
+    ['the ends move by different distances', { a: 40, b: 41 }],
+    ['another class moves', { c: 40 }],
+  ])('stay when %s', (_, by) => {
+    expect(bendsOf(moveBendsAlong(bent, shifted(bent, by)))).toEqual(BENDS);
+  });
+
+  it('move along when both ends are aligned by the same distance', () => {
+    const offset = changeClass(bent, 'c', { position: { x: 40, y: 600 } });
+    const together = alignClasses(offset, ['a', 'b', 'c'], 'right');
+
+    expect(bendsOf(together)).toEqual(moved(40));
+  });
+
+  it('go when an end is put on another class', () => {
+    expect(bendsOf(changeRelation(bent, 'r', { to: 'c' }))).toBeUndefined();
+    expect(bendsOf(changeRelation(bent, 'r', { from: 'c' }))).toBeUndefined();
+  });
+
+  it.each([
+    ['the kind', { kind: 'dependency' as const }],
+    ['the label', { label: 'uses' }],
+    ['a multiplicity', { multiplicity: { from: '1' } }],
+    ['the ends to what they are', { from: 'a', to: 'b' }],
+  ])('stay when %s changes', (_, changes) => {
+    expect(bendsOf(changeRelation(bent, 'r', changes))).toEqual(BENDS);
+  });
+
+  it('are removed by laying out anew, also without any position', () => {
+    const unplaced: ClassDiagram = {
+      ...bent,
+      classes: bent.classes.map((c) => ({ id: c.id, name: c.name, attributes: [], methods: [] })),
+    };
+
+    expect(bendsOf(clearPositions(unplaced))).toBeUndefined();
+  });
+
+  it('are set, moved and removed one by one', () => {
+    const added = addBend(bent, 'r', 1, { x: 7.4, y: 8 });
+
+    expect(bendsOf(added)).toEqual([BENDS[0], { x: 7, y: 8 }, BENDS[1]]);
+    expect(bendsOf(moveBend(added, 'r', 0, { x: 1, y: 2 }))).toEqual([
+      { x: 1, y: 2 },
+      { x: 7, y: 8 },
+      BENDS[1],
+    ]);
+    expect(bendsOf(removeBend(added, 'r', 1))).toEqual(BENDS);
+    expect(removeBend(removeBend(bent, 'r', 0), 'r', 0).relations[0]).not.toHaveProperty('bends');
+  });
+
+  it('change nothing for an unknown relation or place, or a relation of a class to itself', () => {
+    const own = addRelation(bent, { kind: 'association', from: 'c', to: 'c' });
+    const point = { x: 1, y: 2 };
+
+    expect(addBend(bent, 'x', 0, point)).toBe(bent);
+    expect(addBend(bent, 'r', 3, point)).toBe(bent);
+    expect(moveBend(bent, 'r', 2, point)).toBe(bent);
+    expect(moveBend(bent, 'r', 0, BENDS[0]!)).toBe(bent);
+    expect(removeBend(bent, 'r', 2)).toBe(bent);
+    expect(addBend(own, own.relations[1]!.id, 0, point)).toBe(own);
+  });
+
+  it('keep both ends where they are drawn when the first one is set', () => {
+    const unplaced: ClassDiagram = {
+      ...bent,
+      packages: [{ id: 'empty', name: 'Empty' }],
+      classes: bent.classes.map((c) => ({ id: c.id, name: c.name, attributes: [], methods: [] })),
+      relations: [{ id: 'r', kind: 'association', from: 'a', to: 'b' }],
+    };
+    const before = layoutClassDiagram(unplaced).elements;
+
+    const after = addBend(unplaced, 'r', 0, { x: 900, y: 40 });
+
+    const drawn = layoutClassDiagram(after).elements;
+    for (const element of [...after.classes, ...after.packages]) {
+      expect(drawn.get(element.id)).toEqual(before.get(element.id));
+      const { x, y } = before.get(element.id)!;
+      expect(element.position).toEqual({ x, y });
+    }
   });
 });

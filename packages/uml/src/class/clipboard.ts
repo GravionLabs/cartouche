@@ -6,6 +6,7 @@ import {
   overlaps,
   placesFor,
   type Point,
+  shiftedBends,
   type Rect,
   type Size,
   unionRects as union,
@@ -22,7 +23,8 @@ import {
 /**
  * The selected classes and packages as a diagram of their own, or `undefined` when there are none:
  * the packages and classes inside a selected package come with it, and so do the relations whose two
- * ends are copied. A class or package whose package is not copied is in none. Each element has the place it is drawn at.
+ * ends are copied, with their bends. A class or package whose package is not copied is in none. Each
+ * element has the place it is drawn at.
  */
 export function copyClassElements(
   diagram: ClassDiagram,
@@ -81,7 +83,8 @@ export function copyClassElements(
  * copies then stand beside the originals, and a copy whose package was not copied joins that of its
  * original. Without originals they stand around `middle`. They get free places as their positions
  * if what is there is then drawn where it was; else the automatic layout places them, as where a
- * position would move elements it places.
+ * position would move elements it places. The bends of the added relations move with their block;
+ * without a place they have none.
  */
 export function pasteClassElements(
   diagram: ClassDiagram,
@@ -189,10 +192,16 @@ export function pasteClassElements(
       classIds.set(id, next.classes.at(-1)!.id);
       ids.push(next.classes.at(-1)!.id);
     }
-    for (const { id: _, from, to, ...fields } of copy.relations) {
+    const offset = place && { x: place.x - block.x, y: place.y - block.y };
+    for (const { id: _, from, to, bends, ...fields } of copy.relations) {
       const ends = { from: classIds.get(from), to: classIds.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
-      next = addRelation(next, { ...fields, from: ends.from, to: ends.to });
+      next = addRelation(next, {
+        ...fields,
+        from: ends.from,
+        to: ends.to,
+        ...(offset && bends ? { bends: shiftedBends(bends, offset) } : {}),
+      });
       ids.push(next.relations.at(-1)!.id);
     }
     return { diagram: next, ids };
