@@ -39,7 +39,7 @@ import { GridPreference } from '../../canvas/grid-preference';
 import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
-import { accentOf } from '../accent';
+import { accentOf } from '../../canvas/accent';
 import { onDiagramKeys } from '../diagram-keys';
 import { LineInsert } from '../line-insert';
 import { LineTextInPlace } from '../line-text-in-place';

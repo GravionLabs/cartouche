@@ -189,6 +189,40 @@
         }
       </div>
     }
+    @for (frame of annotated().frames; track frame.id) {
+      <div
+        fGroup
+        fDragHandle
+        class="cx-frame"
+        [style.--accent]="frame.accent"
+        tabindex="0"
+        (pointerdown)="pointerOnGroup = true"
+        (pointerup)="pointerOnGroup = false"
+        (pointercancel)="pointerOnGroup = false"
+        (focus)="onGroupFocus(frame.id)"
+        [fGroupId]="frame.id"
+        [attr.data-cx-id]="frame.id"
+        [fGroupPosition]="frame.position"
+        [fGroupSize]="frame.size"
+        [fGroupDraggingDisabled]="true"
+        [attr.aria-label]="labelOf(frame)"
+        [attr.data-severity]="severityOf(frame.id)"
+      >
+        <span class="cx-frame-edge top"></span>
+        <span class="cx-frame-edge right"></span>
+        <span class="cx-frame-edge bottom"></span>
+        <span class="cx-frame-edge left"></span>
+        @if (frame.name; as name) {
+          <span
+            class="cx-frame-name"
+            [style.left.px]="name.x"
+            [style.top.px]="name.y"
+            [style.width.px]="name.width"
+            >{{ name.text }}</span
+          >
+        }
+      </div>
+    }
     <!-- One loop each: f-canvas only takes a node that is the only root of its block. -->
     @for (node of portNodes(); track node.id) {
       <div
@@ -261,6 +295,35 @@
             aria-hidden="true"
           ></span>
         }
+      </div>
+    }
+    @for (note of annotated().notes; track note.id) {
+      <div
+        fNode
+        fDragHandle
+        class="cx-note"
+        [style.--accent]="note.accent"
+        [style.width.px]="note.size.width"
+        [style.height.px]="note.size.height"
+        [fNodeId]="note.id"
+        [attr.data-cx-id]="note.id"
+        [fNodePosition]="note.position"
+        [fNodeDraggingDisabled]="true"
+        [attr.aria-label]="labelOf(note)"
+        [attr.data-severity]="severityOf(note.id)"
+      >
+        @if (note.line; as line) {
+          <!-- Not a connection: f-flow would stop at it with the arrows and select it with all. -->
+          <svg class="cx-note-line" aria-hidden="true">
+            <line
+              [attr.x1]="line.from.x"
+              [attr.y1]="line.from.y"
+              [attr.x2]="line.to.x"
+              [attr.y2]="line.to.y"
+            />
+          </svg>
+        }
+        <div class="cx-note-text">{{ note.text }}</div>
       </div>
     }
   </f-canvas>

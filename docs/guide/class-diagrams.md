@@ -80,6 +80,12 @@ The six kinds are association, dependency, inheritance, aggregation, composition
 
 An association can say which class knows the other: choose **Navigable** in the inspector, and an open arrowhead stands at each navigable end. In the file it is the field `navigable`.
 
+## Notes and frames
+
+The [source](#the-text-saving-and-exporting) can hold notes and colored frames around elements, in the list [`annotations`](../specs/class-diagram-format.md#notes-and-frames). The canvas shows them where the exported picture has them: a note as a small card with a line to its element, a frame as a border around its elements.
+
+A click on a note, or on the border or name of a frame, selects it; a press inside a frame goes to what lies there. The arrow keys reach both, the search finds a note by its text and a frame by its name, and a problem of one is marked on it. They are added, changed and deleted in the source.
+
 ## Packages in packages
 
 A package can lie in another. Drag it over the other one, which is marked, and let go; or choose the other one in the field **Parent** of its inspector. In the [source](#the-text-saving-and-exporting) it is the `id` of the package around it, as its `parent`.

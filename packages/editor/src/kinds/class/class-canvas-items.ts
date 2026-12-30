@@ -9,7 +9,7 @@ import {
   type Relation,
 } from '@gravionlabs/cartouche-uml';
 import type { CanvasConnection, CanvasGroup, CanvasNode } from '../../canvas/canvas-model';
-import { accentOf } from '../accent';
+import { accentOf } from '../../canvas/accent';
 import { RELATION_KIND_TEXTS } from './relation-kinds';
 
 type Layout = ReturnType<typeof layoutClassDiagram>;
