@@ -26,6 +26,7 @@ const STEPS: Steps = {
       {
         ...box('frame', rect(-10, -28, 120, 188)),
         name: { text: 'Phase', x: 10, y: 5, width: 40, height: 18 },
+        around: ['top'],
       },
     ],
     notes: [{ ...box('note', rect(200, 0, 80, 30)), text: 'Because' }],

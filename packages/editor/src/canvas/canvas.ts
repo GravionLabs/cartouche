@@ -23,6 +23,7 @@ import {
 } from '@angular/core';
 import {
   EFMarkerType,
+  FA11yAnnouncer,
   F_CONNECTION_BUILDERS,
   FCanvasComponent,
   FChannelHub,
@@ -42,7 +43,7 @@ import {
   takeOne,
 } from '@foblex/flow';
 import type { AnnotationLayout, Rect } from '@gravionlabs/cartouche-format';
-import { deleteWithAnnotations } from '../documents/annotation-commands';
+import { deleteWithAnnotations, moveWithNotes } from '../documents/annotation-commands';
 import { DocumentStore } from '../documents/document-store';
 import { DocumentFindings } from '../documents/findings';
 import { DocumentView, SHOWN_ELEMENTS, Selection, Viewport } from '../documents/view-state';
@@ -50,7 +51,13 @@ import { isTextEntry } from '../shortcuts/shortcuts';
 import { AnnotationInput } from './annotation-input';
 import type { ArrowKey } from './annotation-steps';
 import { CANVAS_A11Y, KeyboardGrab } from './canvas-a11y';
-import { annotationsOf, NO_ANNOTATIONS } from './canvas-annotations';
+import {
+  annotationsOf,
+  dragParents,
+  framedElements,
+  movesOf,
+  NO_ANNOTATIONS,
+} from './canvas-annotations';
 import { CanvasControls, ZOOM_LIMITS } from './canvas-controls';
 import {
   CanvasConnection,
@@ -109,17 +116,19 @@ import { ViewMode } from './view-mode';
  * A double click on a text of a line is reported, and `editedText` puts the field of the `cxLineField`
  * template in the place of one.
  *
- * Notes and frames stand where `annotations` says, with the texts of the document. They are selected
- * and stay where they are; a press inside a frame goes to what is below.
+ * Notes and frames stand where `annotations` says, with the texts of the document; a press inside a
+ * frame goes to what is below. They are selected and moved as nodes are, unless the kind places all
+ * notes itself. A frame that is moved takes its elements along, which are reported as moved instead.
  *
  * With `menu`, a right click, Shift+F10 or the menu key opens the context menu, on an element,
  * which gets selected unless it is, or on the empty canvas. Text fields keep that of the system.
  *
- * But for deleting notes and frames, the canvas changes nothing itself; it says what was moved and
- * what is to be removed. The same with lines: on a `connectable` canvas, one drawn from the dot of a
- * node to another node (or with the key `c`), or an end of a selected one dragged elsewhere, is only
- * reported. Only there do Ctrl or Cmd with an arrow follow a line; an arrow with Alt is never a step
- * of the canvas. A line that is let go where nothing is, is reported too, with the place.
+ * But for deleting notes and frames and moving notes, the canvas changes nothing itself; it says what
+ * was moved and what is to be removed. The same with lines: on a `connectable` canvas, one drawn from
+ * the dot of a node to another node (or with the key `c`), or an end of a selected one dragged
+ * elsewhere, is only reported. Only there do Ctrl or Cmd with an arrow follow a line; an arrow with
+ * Alt is never a step of the canvas. A line that is let go where nothing is, is reported too, with the
+ * place.
  */
 @Component({
   selector: 'cx-canvas',
@@ -166,7 +175,10 @@ export class Canvas implements OnDestroy {
 
   /** The "+" of the line was pressed. */
   readonly insertRequested = output<CanvasLineInsert>();
-  /** Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. */
+  /**
+   * Nodes and groups were dragged or moved with the keyboard, all of one gesture at once. The canvas
+   * moves notes itself, in the same undo step.
+   */
   readonly moved = output<readonly CanvasMove[]>();
   /** Nodes or groups are being dragged with the pointer; `undefined` once that is over. */
   readonly draggedOver = output<CanvasDrag | undefined>();
@@ -216,6 +228,8 @@ export class Canvas implements OnDestroy {
 
   /** The notes and frames as they are drawn, with their texts from the document. */
   protected readonly annotated = computed(() => {
+    // Anew, as the positions, after a drag given up.
+    this.restores();
     const [layout, store] = [this.annotations(), this.store];
     const support = store?.kind.annotations;
     if (!layout || !support) return NO_ANNOTATIONS;
@@ -226,6 +240,13 @@ export class Canvas implements OnDestroy {
     const { frames, notes } = this.annotated();
     return [...this.groups(), ...frames, ...this.nodes(), ...notes];
   });
+
+  /** By id, what a frame takes along; every frame is in it, one that stays without elements. */
+  private readonly framed = computed(() => {
+    const elements = this.notesAreFree() ? [...this.nodes(), ...this.groups()] : [];
+    return framedElements(this.annotated(), elements);
+  });
+  private readonly noteIds = computed(() => new Set(this.annotated().notes.map(({ id }) => id)));
 
   /** What lines can end at. */
   private readonly ends = computed(() => [
@@ -261,6 +282,8 @@ export class Canvas implements OnDestroy {
     read: FCreateConnectionSession,
   });
   private readonly mediator = viewChild.required(FFlowComponent, { read: FMediator });
+  /** Tells a screen reader what f-flow does not tell itself. */
+  private readonly announcer = viewChild.required(FFlowComponent, { read: FA11yAnnouncer });
 
   private readonly view = inject(DocumentView, { optional: true });
   private readonly selection = inject(Selection, { optional: true });
@@ -289,8 +312,8 @@ export class Canvas implements OnDestroy {
   });
   /** Ends what {@link holdOffSystemMenu} has begun for the last menu key. */
   private releaseSystemMenu: (() => void) | undefined;
-  /** What f-flow does not know to be in its group while a pointer is down on a node or group. */
-  protected readonly detached = signal<ReadonlySet<string>>(new Set());
+  /** The parents f-flow is told while a pointer is down on an element, see {@link dragParents}. */
+  private readonly dragged = signal<ReadonlyMap<string, string | null>>(new Map());
   /** Set while a pointer is down on a group, whose focus is then not a choice by keyboard. */
   protected pointerOnGroup = false;
   /** Puts the center of a pressed handle back, see {@link onPointerDown}. */
@@ -397,7 +420,10 @@ export class Canvas implements OnDestroy {
     const elements = this.gesture.draggedElements;
     if (!elements || elements.givenUp) return;
     this.draggedTo = this.toCanvas(event.clientX, event.clientY);
-    this.draggedOver.emit({ ids: elements.ids, at: this.draggedTo });
+    // Only an element is dropped into another one, not a note or frame.
+    if (!this.isAnnotation(elements.pressed)) {
+      this.draggedOver.emit({ ids: elements.ids, at: this.draggedTo });
+    }
   }
 
   private onEscape(event: KeyboardEvent): void {
@@ -797,32 +823,22 @@ export class Canvas implements OnDestroy {
   }
 
   /**
-   * f-flow keeps the drag of a node or group inside the box of its group, so a press takes out of
-   * their groups all nodes and the groups that are dragged, except what lies, however deep, in a
-   * group that is dragged along. A drag of a group finds the rest in it, so that moves with it.
+   * A press gives the nodes and groups the parents that a drag needs, see {@link dragParents}.
    *
    * f-flow reads the parent at `mousedown`, which follows at once: the change is drawn here.
    */
   protected onElementPointerDown(id: string, event: PointerEvent): void {
-    if (event.button === 2) return;
+    if (event.button === 2 || this.isFixed(id)) return;
     const along = this.selected.includes(id) || event.ctrlKey || event.metaKey || event.shiftKey;
     const moving = new Set(along ? [...this.selected, id] : [id]);
-    this.gesture.grab(id, [...moving]);
-    const parents = new Map([...this.groups(), ...this.nodes()].map((e) => [e.id, e.parentId]));
-    const carried = (element: string) => {
-      for (let at = parents.get(element); at !== undefined; at = parents.get(at)) {
-        if (moving.has(at)) return true;
-      }
-      return false;
-    };
-    const dragged = this.groups().filter((group) => moving.has(group.id));
-    this.detached.set(
-      new Set(
-        [...this.nodes(), ...dragged]
-          .filter(({ id, parentId }) => parentId !== undefined && !carried(id))
-          .map((element) => element.id),
-      ),
+    const framed = this.framed();
+    const parents = dragParents(moving, this.nodes(), this.groups(), framed);
+    const ids = new Set([...moving].flatMap((moved) => framed.get(moved) ?? [moved]));
+    this.gesture.grab(
+      id,
+      [...ids].filter((moved) => !this.noteIds().has(moved)),
     );
+    this.dragged.set(parents);
     this.changes.detectChanges();
   }
 
@@ -867,7 +883,7 @@ export class Canvas implements OnDestroy {
       this.awaitSecond(release.click);
       this.uncoverClicked(release.settled);
     }
-    if (this.detached().size > 0) this.detached.set(new Set());
+    if (this.dragged().size > 0) this.dragged.set(new Map());
   }
 
   protected onMove(event: FMoveNodesEvent): void {
@@ -877,20 +893,107 @@ export class Canvas implements OnDestroy {
       this.restores.update((n) => n + 1);
       return;
     }
+    const moves = movesOf(event.nodes, this.framed(), this.drawnAt());
     if (!grabbed) {
-      this.moved.emit(event.nodes);
+      this.move(moves);
       return;
     }
+    // A frame has a margin around its elements, so one of these goes on the grid.
+    const held = this.framed().get(grabbed.pressed)?.[0] ?? grabbed.pressed;
     const snaps = this.grid.snap() && !this.unsnapped() && !grabbed.alt;
-    const nodes = snaps
-      ? snapped(event.nodes, grabbed.pressed, [...this.nodes(), ...this.groups()], this.grid.gap())
-      : event.nodes;
+    const nodes = snaps ? snapped(moves, held, this.boxes(), this.grid.gap()) : moves;
     // f-flow has placed what was dragged; snapping may leave all of it where it was.
     if (!nodes) {
       this.restores.update((n) => n + 1);
       return;
     }
-    this.moved.emit(nodes.map((n) => ({ ...n, at: this.draggedTo })));
+    // The pointer is on the note or the border of the frame, which says nothing of the elements.
+    if (this.isAnnotation(grabbed.pressed)) this.move(nodes);
+    else this.move(nodes.map((n) => ({ ...n, at: this.draggedTo })));
+  }
+
+  /**
+   * Stores the places of the notes and reports the other moves, in one undo step. Notes and frames go
+   * back to where the document has them if that changes nothing.
+   */
+  private move(moves: readonly CanvasMove[]): void {
+    const { store } = this;
+    const before = store?.model();
+    const elements = moves.filter(({ id }) => !this.noteIds().has(id));
+    const report = () => {
+      if (elements.length > 0) this.moved.emit(elements);
+    };
+    const drawn = this.drawnAt();
+    // One that was only picked up and put down gets no position.
+    const notes = moves.filter(({ id, position }) => {
+      const from = this.noteIds().has(id) && drawn.get(id);
+      return (
+        from &&
+        (Math.round(position.x) !== Math.round(from.x) ||
+          Math.round(position.y) !== Math.round(from.y))
+      );
+    });
+    if (store && notes.length > 0 && this.notesAreFree()) moveWithNotes(store, notes, report);
+    else report();
+    if (store?.model() === before && this.annotated() !== NO_ANNOTATIONS) this.putBack();
+  }
+
+  /**
+   * Moves all that is selected by one step of the grid, when a note or frame is among it and can be
+   * moved. Returns false when none is, and the kind moves its elements itself.
+   */
+  moveAnnotated(key: ArrowKey): boolean {
+    const { store } = this;
+    const ids = this.selection?.ids() ?? [];
+    if (!store || !this.notesAreFree() || !ids.some((id) => this.isAnnotation(id))) return false;
+    if (this.viewMode.readOnly() || this.grab.active) return true;
+    const direction = key.slice('Arrow'.length).toLowerCase();
+    const step = this.grid.gap() * (direction === 'left' || direction === 'up' ? -1 : 1);
+    const across = direction === 'left' || direction === 'right';
+    const drawn = this.drawnAt();
+    const moves = ids.flatMap((id): CanvasMove[] => {
+      const at = drawn.get(id);
+      if (!at || this.isFixed(id)) return [];
+      return [{ id, position: { x: at.x + (across ? step : 0), y: at.y + (across ? 0 : step) } }];
+    });
+    const before = store.model();
+    this.move(movesOf(moves, this.framed(), drawn));
+    if (store.model() === before) return true;
+    const places = this.places();
+    const rects = moves.flatMap(({ id }) => places.get(id) ?? []);
+    if (rects.length > 0) this.reveal(around(rects), false);
+    const [first, ...more] = moves;
+    const box = this.boxes().find(({ id }) => id === first!.id);
+    const what = more.length > 0 ? `${moves.length} elements` : (box?.label ?? first!.id);
+    this.announcer().announce(`${what} moved ${direction}`);
+    return true;
+  }
+
+  /** By id, where the nodes, groups, notes and frames are drawn. */
+  private drawnAt(): ReadonlyMap<string, CanvasPoint> {
+    return new Map(this.boxes().map(({ id, position }) => [id, position]));
+  }
+
+  /** Whether notes, and elements with their frames, have positions of their own in this kind. */
+  private notesAreFree(): boolean {
+    const support = this.store?.kind.annotations;
+    return !!support && !support.linkedNotesOnly;
+  }
+
+  private isAnnotation(id: string): boolean {
+    return this.noteIds().has(id) || this.framed().has(id);
+  }
+
+  /** Whether the id is that of a note or frame that cannot be moved. */
+  protected isFixed(id: string): boolean {
+    if (this.noteIds().has(id)) return !this.notesAreFree();
+    return this.framed().get(id)?.length === 0;
+  }
+
+  /** The parent f-flow is told, which during a press may be another than that of the kind. */
+  protected parentOf({ id, parentId }: CanvasNode | CanvasGroup): string | null | undefined {
+    const during = this.dragged().get(id);
+    return during === undefined ? parentId : during;
   }
 
   /** The arrows of f-flow pass groups by, so each is a tab stop, and reaching one selects it. */
@@ -1023,5 +1126,14 @@ export class Canvas implements OnDestroy {
 }
 
 const pointOf = ({ clientX, clientY }: MouseEvent): WindowPoint => ({ x: clientX, y: clientY });
+
+/** The smallest rectangle around all. */
+function around(rects: readonly Rect[]): Rect {
+  const x = Math.min(...rects.map((rect) => rect.x));
+  const y = Math.min(...rects.map((rect) => rect.y));
+  const right = Math.max(...rects.map((rect) => rect.x + rect.width));
+  const bottom = Math.max(...rects.map((rect) => rect.y + rect.height));
+  return { x, y, width: right - x, height: bottom - y };
+}
 
 const dotId = (nodeId: string): string => `${nodeId}~dot`;

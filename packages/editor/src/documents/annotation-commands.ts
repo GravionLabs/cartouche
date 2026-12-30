@@ -1,5 +1,6 @@
-// Adding and deleting notes and frames, and adding to a frame, (ADR 0975), the same for every kind that has them: the commands
-// the registry adds to those of a kind, and the delete key of the canvas.
+// Adding, moving and deleting notes and frames, and adding to a frame (ADR 0975), the same for every
+// kind that has them: what the registry adds to the commands and the layout of a kind, and the delete
+// key and the moves of the canvas.
 import { computed, inject } from '@angular/core';
 import type { AnnotationSupport, Rect } from '@gravionlabs/cartouche-format';
 import {
@@ -7,7 +8,10 @@ import {
   addNote,
   type AnnotationAdded,
   changeAnnotation,
-  placeNote,
+  clearNotePositions,
+  hasPlacedNotes,
+  moveNotes,
+  type NoteMove,
   removeAnnotations,
 } from '@gravionlabs/cartouche-format/annotation-edits';
 import { CanvasControls } from '../canvas/canvas-controls';
@@ -15,7 +19,7 @@ import { ViewMode } from '../canvas/view-mode';
 import { nextPlaces } from '../kinds/next-place';
 import { ANNOTATION_SHORTCUTS } from '../shortcuts/shortcuts';
 import { DocumentStore } from './document-store';
-import type { AddPlace, CommandContribution } from './editor-kind';
+import type { AddPlace, CommandContribution, LayoutContribution } from './editor-kind';
 import { Selection } from './view-state';
 
 // Material Icons (Apache 2.0): "sticky_note_2", "crop_din" and "library_add".
@@ -97,7 +101,7 @@ function addingCommands(
     // Beside another note, as the second one added in the middle would hide the first.
     const others: Rect[] = [...notes!].flatMap(([other, rect]) => (other === id ? [] : [rect]));
     const [at] = nextPlaces(size, place.at, others, undefined, place.gap);
-    return { model: placeNote(support, added.model, id, at!), id };
+    return { model: moveNotes(support, added.model, [{ id, position: at! }]), id };
   };
 
   const linkedOnly = !!support.linkedNotesOnly;
@@ -208,12 +212,55 @@ export function deleteWithAnnotations(
   }
   if (store.locked() || viewMode.on()) return;
   const elements = ids.filter((id) => !annotations.includes(id));
-  if (elements.length > 0) deleteElements(elements);
-  const remove = (model: unknown) => removeAnnotations(support, model, annotations);
-  // The kind may have deleted nothing, as for the root of a tree: then there is no step to complete.
-  if (store.model() === before) store.apply(remove);
-  else store.amend(remove);
+  inOneStep(
+    store,
+    () => elements.length > 0 && deleteElements(elements),
+    (model) => removeAnnotations(support, model, annotations),
+  );
   selection.set(selection.ids().filter((id) => !annotations.includes(id)));
+}
+
+/** Moves notes in one undo step with the elements, which `moveElements` of the kind moves. */
+export function moveWithNotes(
+  store: DocumentStore,
+  notes: readonly NoteMove[],
+  moveElements: () => void,
+): void {
+  const support = store.kind.annotations;
+  if (!support) moveElements();
+  else inOneStep(store, moveElements, (model) => moveNotes(support, model, notes));
+}
+
+/** The layout of a kind, which then also clears the positions of the notes. */
+export function withNoteLayout(
+  store: DocumentStore,
+  own: LayoutContribution | undefined,
+): LayoutContribution | undefined {
+  const support = store.kind.annotations;
+  if (!own || !support) return own;
+  return {
+    ...own,
+    arranged: computed(() => own.arranged() || hasPlacedNotes(support, store.model())),
+    layOutAnew: () =>
+      inOneStep(
+        store,
+        () => own.layOutAnew(),
+        (model) => clearNotePositions(support, model),
+      ),
+  };
+}
+
+/** What the kind does with its elements, then the `change` of notes and frames, as one undo step. */
+function inOneStep(
+  store: DocumentStore,
+  ofKind: () => void,
+  change: (model: unknown) => unknown,
+): void {
+  const before = store.model();
+  ofKind();
+  // The kind may have changed nothing, as for the root of a tree: then there is no step to complete.
+  if (store.model() === before) store.apply(change);
+  else store.amend(change);
 }
 
 function annotationsAmong(

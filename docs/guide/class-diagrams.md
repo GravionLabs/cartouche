@@ -114,10 +114,11 @@ A click on a note, or on the border or name of a frame, selects it; a press insi
 - **Add note** in the toolbar, in the context menu or with `T` adds a note with a line to the selected element. Without one selected element the note is free: it lies where the menu was opened, or in the middle of the view.
 - **Add frame**, also in the menu of an element or with `Shift+F`, adds a frame around the selected elements and needs at least one.
 - **Add to frame**, with one frame and elements outside it selected, adds these to the frame; it is also in the menu of an element.
+- **Move** a note by dragging it; it then stays at its place in the file. A frame is dragged by its border or name and takes its elements along; one around relations only stays. An element dragged out of a frame remains in it, and the frame grows. Notes, frames and elements that are selected together move together, also with the [keyboard](shortcuts.md#moving-with-the-keyboard).
 - `Delete` or **Delete** removes the selected notes and frames, alone or together with elements; the elements of a deleted frame stay.
 - When an element is deleted, its note stays without a line, a frame loses the element, and a frame without elements goes.
 
-Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way.
+Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way. In sequence diagrams and mind maps they cannot be moved, as they are placed automatically.
 
 The inspector changes a selected note or frame; `Enter` or a double click on a note goes to its text, on a frame to its name.
 
@@ -195,7 +196,7 @@ The inspector on the right shows what is selected. In a window of 800 px and mor
 
 ## Arrange
 
-Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](editor.md#grid); these are settings of your browser, not of the diagram.
+Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions, also those of notes; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](editor.md#grid); these are settings of your browser, not of the diagram.
 
 The same **layout** menu brings selected classes into line. With two or more selected, **Align left**, **center**, **right**, **top**, **middle** and **bottom** move them to that edge of the outermost one, or to the middle between the outer edges. With three or more, **Distribute across** and **Distribute down** leave the outer edges where they are and make the gaps between the classes equal. In the menu, the arrow keys move between the entries and `Enter` chooses one.
 

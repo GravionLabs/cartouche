@@ -111,7 +111,7 @@ export interface LayoutContribution {
   readonly arranged: Signal<boolean>;
   setDirection(direction: Direction): void;
   setSpacing(spacing: Spacing): void;
-  /** Clears the given positions. */
+  /** Clears the given positions; the registry adds those of notes. */
   layOutAnew(): void;
   /** Aligning and distributing the selection; left out by a kind without. */
   readonly arrange?: ArrangeContribution;
