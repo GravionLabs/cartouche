@@ -1,6 +1,6 @@
 # Format of data flow diagrams, version 1
 
-A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader and writer are in `packages/dfd/`; no program opens these diagrams yet.
+A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader, writer, findings and edits are in `packages/dfd/`; no program opens these diagrams yet.
 
 ```yaml
 kind: data-flow-diagram
@@ -111,6 +111,27 @@ Data flows from `from` to `to`; an answer is a flow of its own. Which trust boun
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+
+## Findings
+
+A diagram that can be read may still have mistakes. They are findings: they name an element or flow by its `id` and the place in the document by its path, and they never stop a diagram from being read or written. None of them is about threats.
+
+Each code with its severity and one sentence is on [the lint rules page](../guide/lint-rules.md).
+
+| Rule | Severity | Code | Path |
+| :-- | :-- | :-- | :-- |
+| `from` or `to` of a flow names no element | error | `unknown-element` | `flows[i].from` or `.to` |
+| `from` or `to` of a flow is a boundary | error | `boundary-flow` | `flows[i].from` or `.to` |
+| `parent` names no element | error | `unknown-parent` | `elements[i].parent` |
+| `parent` is no boundary | error | `parent-not-boundary` | `elements[i].parent` |
+| elements lie in each other in a circle; reported once, at the element that comes first | error | `parent-cycle` | `elements[i].parent` |
+| neither end of a flow is a process | warning | `flow-without-process` | `flows[i]` |
+| a flow has the same `from`, `to` and `text` as an earlier one | warning | `duplicate-flow` | `flows[i]` |
+| no flow leads to a process | warning | `process-without-incoming` | `elements[i]` |
+| no flow leaves a process | warning | `process-without-outgoing` | `elements[i]` |
+| a store or external entity has no flow | warning | `element-without-flow` | `elements[i]` |
+
+The findings on flows come first, then those on elements.
 
 ## Writing
 
