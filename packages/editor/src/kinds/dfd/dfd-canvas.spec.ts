@@ -377,6 +377,194 @@ describe('data flow diagram editor', () => {
     expect(saved.elements.find(({ id }) => id === 'orders')?.color).toBe('blue');
   });
 
+  describe('drawing flows', () => {
+    const textField = () =>
+      element.querySelector<HTMLTextAreaElement>('textarea.rename[aria-label="Text"]');
+    const nameField = () =>
+      element.querySelector<HTMLTextAreaElement>('textarea.rename[aria-label="Name"]');
+    const said = () => element.querySelector('cx-dfd-canvas .announcement')!.textContent;
+    const entries = () => [...globalThis.document.querySelectorAll<HTMLElement>('.hx-menu-item')];
+    const offered = () => entries().map((entry) => entry.textContent!.trim());
+    const choose = async (label: string) => {
+      await until(() => expect(entries()).not.toEqual([]));
+      entries()
+        .find((entry) => entry.textContent!.trim() === label)!
+        .click();
+      await settle();
+    };
+    const type = async (input: () => HTMLTextAreaElement | null, value: string, key = 'Enter') => {
+      await until(() => expect(globalThis.document.activeElement).toBe(input() ?? 'field'));
+      input()!.value = value;
+      await press(input()!, key);
+    };
+    const letGo = async (sourceId: string, at = { x: 1500, y: 1500 }) => {
+      canvas().lineLetGo.emit({ sourceId, at, point: { x: 100, y: 100 } });
+      await settle();
+    };
+    const plus = () =>
+      element.querySelector<HTMLButtonElement>('cx-dfd-canvas cx-next-element-button button');
+
+    // The focus only works in a page.
+    beforeEach(() => globalThis.document.body.append(element));
+    afterEach(() => element.remove());
+
+    it('adds a flow between two elements and asks for its text, as one step of undo', async () => {
+      const document = await open();
+      const before = model(document);
+
+      canvas().connectRequested.emit({ sourceId: 'web', targetId: 'customer' });
+      await settle();
+      expect(said()).toBe('Flow from Web to Customer added. Type its text, then press Enter.');
+      await type(textField, 'receipt');
+
+      expect(model(document).flows.at(-1)).toMatchObject({
+        from: 'web',
+        to: 'customer',
+        text: 'receipt',
+      });
+      document.store.undo();
+      expect(model(document)).toBe(before);
+    });
+
+    it('makes a boundary no end, and moves and deletes flows', async () => {
+      const document = await open();
+      const before = model(document);
+
+      canvas().connectRequested.emit({ sourceId: 'web', targetId: 'later' });
+      canvas().relinked.emit({ id: 'save', sourceId: 'web', targetId: 'later' });
+      await settle();
+      expect(model(document)).toBe(before);
+      expect(said()?.trim()).toBe('No flow from Web to Later');
+      expect(element.querySelector('[data-cx-id="later"] .f-node-input')).toBeNull();
+
+      canvas().relinked.emit({ id: 'save', sourceId: 'customer', targetId: 'orders' });
+      await settle();
+      expect(model(document).flows[1]).toMatchObject({ from: 'customer', to: 'orders' });
+      expect(lineOf('save')).not.toHaveProperty('fixedEnds');
+
+      canvas().deleteRequested.emit(['save']);
+      await settle();
+      expect(model(document).flows.map(({ id }) => id)).toEqual(['order']);
+    });
+
+    it('offers three elements on the empty canvas, a process first, after a store', async () => {
+      const document = await open();
+      const before = model(document);
+
+      await letGo('orders');
+      await until(() => expect(entries()).not.toEqual([]));
+      expect(offered()).toEqual(['Process', 'Data store', 'External entity']);
+      await choose('Process');
+      await type(nameField, 'Ship');
+      expect(said()).toBe('Named Ship. Type the text of the flow, then press Enter.');
+      await type(textField, 'address');
+
+      const added = model(document).elements.at(-1)!;
+      expect(added).toMatchObject({ type: 'process', name: 'Ship' });
+      expect(model(document).flows.at(-1)).toMatchObject({
+        from: 'orders',
+        to: added.id,
+        text: 'address',
+      });
+      document.store.undo();
+      expect(model(document)).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+    });
+
+    it('adds into the boundary under the pointer', async () => {
+      const document = await open();
+      const { x, y } = layoutDataFlowDiagram(model(document)).elements.get('later')!;
+
+      await letGo('web', { x: x + 5, y: y + 5 });
+      await choose('Data store');
+
+      expect(model(document).elements.at(-1)).toMatchObject({ type: 'store', parent: 'later' });
+    });
+
+    it.each([
+      ['the line that was let go', () => letGo('web')],
+      [
+        'the "+" of the selected element',
+        async () => {
+          await until(() => expect(plus()).not.toBeNull());
+          plus()!.click();
+          await settle();
+        },
+      ],
+    ])('leaves nothing after Escape in the name, from %s', async (_way, start) => {
+      const document = await open();
+      const before = model(document);
+      await select(document, 'web');
+
+      await start();
+      await choose('Data store');
+      await type(nameField, 'Gone', 'Escape');
+
+      expect(model(document)).toBe(before);
+      expect(document.store.canUndo()).toBe(false);
+      expect(said()).toBe('Nothing added');
+    });
+
+    it('adds the next element with the "+", which a boundary does not have', async () => {
+      const document = await open();
+      const before = model(document);
+      await select(document, 'cloud');
+      expect(plus()).toBeNull();
+
+      await select(document, 'orders');
+      await until(() => expect(plus()).not.toBeNull());
+      expect(plus()!.getAttribute('aria-label')).toBe('Add the next element after Orders');
+      plus()!.click();
+      await settle();
+      await until(() => expect(entries()).not.toEqual([]));
+      expect(offered()[0]).toBe('Process');
+      await choose('Process');
+      await type(nameField, 'Report');
+
+      const added = model(document).elements.at(-1)!;
+      expect(added).toMatchObject({ type: 'process', name: 'Report', parent: 'cloud' });
+      expect(model(document).flows.at(-1)).toMatchObject({ from: 'orders', to: added.id });
+      await type(textField, '', 'Escape');
+      document.store.undo();
+      expect(model(document)).toBe(before);
+    });
+
+    it('inserts an element into the selected flow', async () => {
+      const document = await open();
+      const before = model(document);
+      await select(document, 'order');
+
+      await until(() => expect(element.querySelector('button.cx-line-insert')).not.toBeNull());
+      canvas().insertRequested.emit({ lineId: 'order', point: { x: 100, y: 100 } });
+      await choose('Process');
+      await type(nameField, 'Gateway');
+
+      const added = model(document).elements.at(-1)!;
+      expect(model(document).flows).toMatchObject([
+        { id: 'order', from: 'customer', to: added.id, text: 'order', protocol: 'HTTPS' },
+        { id: 'save' },
+        { from: added.id, to: 'web' },
+      ]);
+      document.store.undo();
+      expect(model(document)).toBe(before);
+    });
+
+    it('draws and adds nothing while the document is locked', async () => {
+      const document = await open();
+      const before = model(document);
+      document.store.lock();
+      await select(document, 'web');
+
+      canvas().connectRequested.emit({ sourceId: 'web', targetId: 'customer' });
+      canvas().relinked.emit({ id: 'save', sourceId: 'customer', targetId: 'orders' });
+      await letGo('web');
+
+      expect(entries()).toEqual([]);
+      expect(plus()).toBeNull();
+      expect(model(document)).toBe(before);
+    });
+  });
+
   it('says why a pasted data flow diagram is not taken', async () => {
     const document = await open();
     const paste = new Event('paste', { bubbles: true, cancelable: true });

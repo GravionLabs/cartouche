@@ -20,8 +20,14 @@ export const DUPLICATE = shortcut('duplicate', 'Edit', 'Duplicate the selected e
   'Mod+D',
 ]);
 
+/** F2, the key that renames, does it too. */
+export const EDIT_TEXT = shortcut('edit-label', 'Edit', 'Edit the text of the selected flow', [
+  'Enter',
+]);
+
 export const DFD_SHORTCUTS = [
   ADD_BESIDE,
+  EDIT_TEXT,
   MOVE_SELECTION,
   // The canvas listens for the events of the clipboard, not for these keys.
   shortcut('copy', 'Edit', 'Copy the selected elements', ['Mod+C']),

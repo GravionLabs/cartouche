@@ -1,16 +1,34 @@
 <cx-canvas
-  [menu]="nested.menu"
+  [menu]="menu"
   #canvas
   label="Data flow diagram"
   [nodes]="nested.nodes()"
   [groups]="nested.groups()"
   [connections]="connections()"
   [markers]="markers"
+  connectable
+  [insertable]="inserting.line()"
+  (insertRequested)="inserting.open($event.lineId, $event.point)"
+  (connectRequested)="onConnect($event)"
+  (lineLetGo)="next.letGo($event)"
+  (relinked)="onRelinked($event)"
+  [editedText]="labeling.edited()"
+  (textDoubleClicked)="labeling.onDoubleClick($event)"
   (showing)="legend()?.arrange()"
   (moved)="nested.onMoved($event)"
   (draggedOver)="nested.onDraggedOver($event)"
   (deleteRequested)="nested.remove($event)"
 >
+  <ng-template cxLineField>
+    @if (labeling.edited(); as edited) {
+      <cx-rename-field
+        label="Text"
+        [rename]="labeling.field"
+        [elementId]="edited.lineId"
+        [name]="labeling.value()"
+      />
+    }
+  </ng-template>
   <ng-template cxGroup [cxGroupOf]="nested.groups()" let-group>
     <ng-container *ngTemplateOutlet="shape; context: { $implicit: group }" />
   </ng-template>
@@ -47,6 +65,31 @@
     </div>
   </div>
 </ng-template>
+<cx-next-element-button
+  [canvas]="canvas"
+  [from]="followed()"
+  [elements]="layout().elements"
+  [lines]="connections()"
+  (pressed)="chooseNext()"
+/>
+<cx-next-element-menu
+  #letGoMenu
+  label="Add the next element"
+  [elements]="next.elements()"
+  (chosen)="next.chosen($event.line, $event.type)"
+/>
+<cx-next-element-menu
+  #aheadMenu
+  label="Add the next element"
+  [elements]="followers"
+  (chosen)="addNext($event.line, $event.type)"
+/>
+<cx-next-element-menu
+  #insertMenu
+  label="Insert an element"
+  [elements]="followers"
+  (chosen)="inserting.add($event.line, $event.type)"
+/>
 <p class="announcement" role="status">{{ nested.announcement() }}</p>
 @if (legendRows().length) {
   <cx-relation-legend

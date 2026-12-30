@@ -1,14 +1,25 @@
-import { type DataFlowDiagram, parseDataFlowDiagram } from '@gravionlabs/cartouche-dfd';
+import {
+  type DataFlowDiagram,
+  layoutDataFlowDiagram,
+  parseDataFlowDiagram,
+} from '@gravionlabs/cartouche-dfd';
+import { addedNext, nextTypesOf } from '../next-changes';
 import {
   addElementAt,
   addElementBeside,
   addNewElement,
   DFD_NESTING,
+  addNextElement,
+  DFD_NEXT,
+  insertElement,
   isArranged,
   moveElements,
+  moveFlowEnd,
+  relate,
   removeElements,
   renameElement,
   setDirection,
+  setFlowText,
   setSpacing,
 } from './dfd-changes';
 import { droppedElements, markedTarget } from '../nested-changes';
@@ -183,5 +194,95 @@ elements:
 
     expect(elementOf(next, 'outer')).not.toHaveProperty('parent');
     expect(message).toBeUndefined();
+  });
+});
+
+describe('the flows of a data flow diagram', () => {
+  const ends = ({ flows }: DataFlowDiagram) => flows.map(({ from, to }) => `${from}>${to}`);
+
+  it('connects two elements, but no boundary and not an element with itself', () => {
+    const { diagram: next, id } = relate(diagram, { sourceId: 'web', targetId: 'customer' });
+
+    expect(next.flows.at(-1)).toEqual({ id, from: 'web', to: 'customer' });
+    expect(relate(diagram, { sourceId: 'web', targetId: 'cloud' })).toEqual({ diagram });
+    expect(relate(diagram, { sourceId: 'web', targetId: 'web' })).toEqual({ diagram });
+  });
+
+  it('moves an end of a flow, and sets and removes its text', () => {
+    const more = addNewElement(diagram, 'store');
+    const moved = moveFlowEnd(more.diagram, {
+      id: 'order',
+      sourceId: 'customer',
+      targetId: more.id!,
+    });
+
+    expect(ends(moved)).toEqual([`customer>${more.id}`]);
+    expect(moveFlowEnd(diagram, { id: 'order', sourceId: 'customer', targetId: 'zone' })).toBe(
+      diagram,
+    );
+    expect(moveFlowEnd(diagram, { id: 'order', sourceId: 'web', targetId: 'web' })).toBe(diagram);
+    expect(setFlowText(diagram, 'order', ' pay ').flows[0]!.text).toBe('pay');
+    expect(setFlowText(diagram, 'order', ' ').flows[0]).not.toHaveProperty('text');
+  });
+
+  it.each(['web', 'customer'])('offers all that ends a flow after %s, a process first', (from) => {
+    const at = { x: 3000, y: 3000 };
+
+    expect(nextTypesOf(DFD_NEXT, diagram, { sourceId: from, at }).types).toEqual([
+      'process',
+      'store',
+      'external',
+    ]);
+  });
+
+  it('adds into the boundary where the line was let go, with the flow', () => {
+    const { x, y, width, height } = layoutDataFlowDiagram(diagram).elements.get('cloud')!;
+    const at = { x: x + width - 2, y: y + height - 2 };
+
+    const { diagram: next, id } = addedNext(DFD_NEXT, diagram, {
+      sourceId: 'customer',
+      type: 'store',
+      kind: 'flow' as const,
+      at,
+    });
+
+    expect(elementOf(next, id)).toMatchObject({ type: 'store', parent: 'cloud' });
+    expect(ends(next)).toEqual(['customer>web', `customer>${id}`]);
+  });
+
+  it('adds outside of all boundaries elsewhere', () => {
+    const { diagram: next, id } = addedNext(DFD_NEXT, diagram, {
+      sourceId: 'web',
+      type: 'external',
+      kind: 'flow' as const,
+      at: { x: 3000, y: 3000 },
+    });
+
+    expect(elementOf(next, id)).not.toHaveProperty('parent');
+    expect(ends(next).at(-1)).toBe(`web>${id}`);
+  });
+
+  it('adds the next element in the boundary of the one before, without storing places', () => {
+    const { diagram: next, id } = addNextElement(diagram, 'web', 'store');
+
+    expect(elementOf(next, id)).toEqual({ id, type: 'store', name: 'Data store', parent: 'zone' });
+    expect(ends(next).at(-1)).toBe(`web>${id}`);
+    expect(isArranged(next)).toBe(false);
+    expect(addNextElement(diagram, 'zone', 'store')).toEqual({ diagram });
+    expect(addNextElement(diagram, 'gone', 'store')).toEqual({ diagram });
+  });
+
+  it('inserts into a flow, whose text stays with the first half', () => {
+    const { diagram: next, id } = insertElement(diagram, 'order', {
+      type: 'process',
+      at: { x: 0, y: 0 },
+    });
+
+    expect(next.flows[0]).toEqual({ ...diagram.flows[0], to: id });
+    expect(ends(next)).toEqual([`customer>${id}`, `${id}>web`]);
+    expect(elementOf(next, id)).not.toHaveProperty('parent');
+    expect(insertElement(diagram, 'gone', { type: 'process', at: { x: 0, y: 0 } })).toEqual({
+      diagram,
+    });
   });
 });

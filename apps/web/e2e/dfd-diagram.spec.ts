@@ -1,6 +1,7 @@
 // A data flow diagram against real clicks: make, add, rename, move, undo, save and open.
 
 import { readFile } from 'node:fs/promises';
+import type { Locator } from '@playwright/test';
 import { expect, newDiagram, openFile, test } from './fixtures';
 
 test('new, add, rename, move, save and open a data flow diagram', async ({ page }) => {
@@ -92,4 +93,65 @@ flows:
   await expect(crossing).toHaveCount(1);
   await page.keyboard.press('Control+z');
   await expect(crossing).toHaveCount(0);
+});
+
+test('draws a flow, and lets a line go on the empty canvas to add a process', async ({ page }) => {
+  const canvas = page.locator('cx-dfd-canvas');
+  await openFile(
+    page,
+    'flows.dfd.yaml',
+    `kind: data-flow-diagram
+version: 1
+name: Flows
+elements:
+  - { id: customer, type: external, name: Customer, position: { x: 0, y: 0 } }
+  - { id: billing, type: process, name: Bill, position: { x: 360, y: 0 } }
+flows: []
+`,
+  );
+  const customer = canvas.locator('.f-node[aria-label^="External entity Customer"]');
+  const billing = canvas.locator('.f-node[aria-label^="Process Bill"]');
+  const flows = canvas.locator('.f-connection[aria-label^="Flow"]');
+  const middle = async (element: Locator) => {
+    // Waits until it stays where it is: the view is fitted with an animation.
+    await element.click({ trial: true });
+    const box = (await element.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const dragFromCustomerTo = async (to: { x: number; y: number }) => {
+    // A click beside everything: the selected element has a panel over the canvas.
+    await page.keyboard.press('Escape');
+    await customer.hover();
+    const from = await middle(customer.locator(':scope > .cx-dot'));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await page.mouse.up();
+  };
+
+  await dragFromCustomerTo(await middle(billing));
+  const text = canvas.getByRole('textbox', { name: 'Text' });
+  await expect(text).toBeFocused();
+  await page.keyboard.type('order');
+  await page.keyboard.press('Enter');
+  await expect(flows).toHaveAttribute('aria-label', 'Flow from Customer to Bill, order');
+
+  const box = (await customer.boundingBox())!;
+  await dragFromCustomerTo({ x: box.x + box.width / 2, y: box.y + box.height + 120 });
+  const menu = page.getByRole('menu', { name: 'Add the next element' });
+  await expect(menu.getByRole('menuitem', { name: 'Process' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const name = canvas.getByRole('textbox', { name: 'Name' });
+  await expect(name).toBeFocused();
+  await page.keyboard.type('Take the order');
+  await page.keyboard.press('Enter');
+  await expect(text).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(canvas.locator('.f-node')).toHaveCount(3);
+  await expect(flows).toHaveCount(2);
+
+  // One step of undo.
+  await page.keyboard.press('Control+z');
+  await expect(canvas.locator('.f-node')).toHaveCount(2);
+  await expect(flows).toHaveCount(1);
 });
