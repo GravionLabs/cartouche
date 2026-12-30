@@ -1,4 +1,6 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { renderDataFlowDiagramDiffSvg } from './compare';
+import { diffDataFlowDiagrams } from './diff';
 import { type DataFlowDiagramLayout, layoutDataFlowDiagram } from './layout';
 import { DATA_FLOW_DIAGRAM_KIND, DATA_FLOW_DIAGRAM_VERSION, type DataFlowDiagram } from './model';
 import { parseDataFlowDiagram } from './parse';
@@ -27,6 +29,8 @@ export const dataFlowDiagramKind: DiagramKind<DataFlowDiagram, DataFlowDiagramLa
   svg: renderDataFlowDiagramSvg,
   exporters: [],
   validate: validateDataFlowDiagram,
+  diff: diffDataFlowDiagrams,
+  diffSvg: renderDataFlowDiagramDiffSvg,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

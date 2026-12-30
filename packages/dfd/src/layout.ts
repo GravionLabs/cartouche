@@ -48,6 +48,17 @@ export interface DataFlowDiagramLayout extends DiagramLayout {
  * Elements without a position are placed in layers, in the direction and spacing of the diagram.
  */
 export function layoutDataFlowDiagram(diagram: DataFlowDiagram): DataFlowDiagramLayout {
+  return layoutWithCrossings(diagram, crossingsOf(diagram));
+}
+
+/**
+ * `layoutDataFlowDiagram` with the flows that cross a boundary given, for a drawing of two states. The
+ * legend follows them.
+ */
+export function layoutWithCrossings(
+  diagram: DataFlowDiagram,
+  crossings: DataFlowDiagramLayout['crossings'],
+): DataFlowDiagramLayout {
   const { flows, direction, spacing } = diagram;
   const nested = inBoundaries(diagram.elements);
   const placed = layoutNested({
@@ -86,7 +97,6 @@ export function layoutDataFlowDiagram(diagram: DataFlowDiagram): DataFlowDiagram
       return [link.id, line as readonly Point[]];
     }),
   );
-  const crossings = crossingsOf(diagram);
   if (nested.length === 0) {
     return { bounds: { x: 0, y: 0, width: 0, height: 0 }, elements, routes, labels, crossings };
   }

@@ -1,6 +1,6 @@
 # Format of data flow diagrams, version 1
 
-A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader, writer, findings, edits, and [layout and drawing](#drawing) are in `packages/dfd/`. The web app and the desktop app open, draw and save these diagrams; the command `cartouche`, the viewer and the VS Code extension do not open them.
+A data flow diagram shows where data comes from, what works on it, where it rests and which trust boundaries it crosses on the way: the picture a threat model starts from ([ADR 0928](../adr/0928-data-flow-diagrams.md)). It is one YAML file named `*.dfd.yaml`; for exchange it can also be [JSON](#json). The rules every Cartouche document follows are in [ADR 0002](../adr/0002-uml-document-format.md). [data-flow-diagram.schema.json](data-flow-diagram.schema.json) describes the same fields for editors. Model, reader, writer, findings, edits, [layout and drawing](#drawing) and [comparison](#comparing) are in `packages/dfd/`. The web app and the desktop app open, draw and save these diagrams; the command `cartouche`, the viewer and the VS Code extension do not open them.
 
 ```yaml
 kind: data-flow-diagram
@@ -118,6 +118,14 @@ An external entity, a process and a store show their `name` and `description`, a
 A flow **crosses** each boundary that holds exactly one of its ends, directly or further in. A boundary does not hold itself: a flow from outside that ends at the boundary, and not at something in it, does not cross it. A flow that crosses a boundary has a thick line and a filled arrow, others a thin line and an open one. A legend below the diagram explains the shapes and lines that are drawn.
 
 The picture is a light or a dark SVG with the `name` as its title, and as its text alternative the `description`, how much there is, what lies in each boundary and a sentence for each flow, with the boundaries it crosses.
+
+## Comparing
+
+Two diagrams are compared by the `id` of their elements and flows; the order of the lists is not part of a diagram. Reported is what was added or removed, and for what stayed the fields that differ: `name`, `description`, `direction` and `spacing` of the diagram, `type`, `name`, `description`, `color` and `parent` of an element, `from`, `to`, `text` and `protocol` of a flow. A changed `position` is only counted, and listed on request.
+
+A flow that stayed also has the field `crosses`: the `id`s of the boundaries it [crosses](#drawing), sorted, or nothing. So a flow that crosses other boundaries than before is reported as changed, also when only the `parent` of an element or of a boundary changed.
+
+The picture of a comparison shows both states. What was added, removed and changed is marked with a color and a sign, what was removed is also dashed, and the rest is muted; a second legend explains the marks. A flow keeps the line and arrow of a [crossing](#drawing): a removed one as it crossed before, every other one as it crosses now.
 
 ## Reading
 

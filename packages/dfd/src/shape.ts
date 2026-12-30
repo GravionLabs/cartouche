@@ -6,7 +6,7 @@ import type { DataFlowElementType } from './model';
 import { DATA_FLOW_CARD } from './size';
 
 /** The radius of the corners of a type in a box. */
-function radiusOf(type: DataFlowElementType, { width, height }: Rect): number {
+export function radiusOf(type: DataFlowElementType, { width, height }: Rect): number {
   if (type === 'process') return Math.min(DATA_FLOW_CARD.round, width / 2, height / 2);
   return type === 'boundary' ? DATA_FLOW_CARD.frame : 0;
 }
