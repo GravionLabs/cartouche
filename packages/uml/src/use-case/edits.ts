@@ -5,6 +5,7 @@
 // edited and repaired.
 
 import {
+  annotationIds,
   type Direction,
   isNodeColor,
   type Point,
@@ -352,11 +353,13 @@ const slug = (name: string): string =>
     .replace(/^-|-$/g, '');
 
 /**
- * `base`, or `base-2`, `base-3` and so on: an id no element or relation has. Ids that are only
+ * `base`, or `base-2`, `base-3` and so on: an id no element, relation, note or frame has. Ids that are only
  * referred to are taken too, so that a new element does not silently repair a dangling reference.
  */
-function newId({ elements, relations }: UseCaseDiagram, base: string): string {
+function newId(diagram: UseCaseDiagram, base: string): string {
+  const { elements, relations } = diagram;
   const taken = new Set([
+    ...annotationIds(diagram),
     ...[...elements, ...relations].map(({ id }) => id),
     ...elements.map((e) => e.parent),
     ...relations.flatMap(({ from, to }) => [from, to]),

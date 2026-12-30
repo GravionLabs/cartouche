@@ -16,7 +16,7 @@ The extension can only be installed from the file of a release, without updates.
    - **Marketplace: trusted publishing.** A policy of the publisher names this repository and `release.yml`; `vsce publish --oidc` gets a token for this run from GitHub, and no token is stored. Only this job may ask for one.
    - **Open VSX: the repository secret `OVSX_PAT`**, which only the step that publishes reads.
 3. **A store that is not set up is skipped**, so a release works before that: the Marketplace without the variable `PUBLISH_MARKETPLACE`, Open VSX without its secret. A failed publish is a red job of its own; it neither undoes the release nor stops the other store. A second run skips a version that the store has.
-4. **Versions 0.x are pre-releases** in both stores, as the package is packed as one. From 1.0.0 on the stable channel is used.
+4. **Every version is a regular release** in both stores, also 0.x. Until 0.8.0 the versions 0.x were pre-releases; the owner changed that on 2026-12-30, because VS Code then warns everyone who installs the extension. That Cartouche is below 1.0 says enough about [the formats](0014-changes-of-version-1-until-1-0.md).
 5. `vsce` and `ovsx` are development dependencies of `apps/vscode` with a locked version. `ovsx` is EPL-2.0; it runs in the release only and is not part of anything that is shipped.
 
 ## Consequences

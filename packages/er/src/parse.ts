@@ -7,6 +7,7 @@ import {
   SPACINGS,
   isNodeColor,
   roundPoint,
+  readAnnotations,
 } from '@gravionlabs/cartouche-format';
 import { FIELDS } from './fields';
 import {
@@ -70,6 +71,7 @@ export function parseErDiagram(text: string): ErDiagram {
     }),
     relationships: list(file['relationships'], ['relationships'], (item, at): Relationship => {
       const record = element(item, FIELDS.relationship, at);
+      const bends = list(record['bends'], [...at, 'bends'], (bend, path) => point(bend, path)!);
       return compact<Relationship>({
         id: id(record, at),
         from: required(record['from'], [...at, 'from']),
@@ -77,8 +79,10 @@ export function parseErDiagram(text: string): ErDiagram {
         label: optional(record['label'], [...at, 'label']),
         identifying: flag(record['identifying'], [...at, 'identifying']),
         cardinality: cardinality(record['cardinality'], [...at, 'cardinality']),
+        bends: bends.length > 0 ? bends : undefined,
       });
     }),
+    annotations: readAnnotations(file['annotations'], id),
   });
 }
 

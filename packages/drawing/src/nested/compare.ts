@@ -1,14 +1,19 @@
 // Two states of a diagram whose elements lie in others, as one diagram. What was removed is put back
 // into the new one: in the element it lay in and at its old position, unless it would cover something
 // there; then both are laid out together, and what an element grown around it would cover makes room.
+// The notes and frames come last, as they move nothing.
 
 import {
+  type Annotated,
+  type Annotation,
   ancestorsOf,
+  annotationIds,
   type DiagramLayout,
   type ElementChange,
   nestingOf,
   type Rect,
 } from '@gravionlabs/cartouche-format';
+import { type Coverable, mergeAnnotations, withoutCovering } from '../annotations/compare';
 import type { Mark } from '../comparison';
 import { merge, pair } from '../diff';
 import { overlaps } from '../route/rect-index';
@@ -26,8 +31,11 @@ export interface NestedDrawing<D, E extends NestedElement, L extends NestedLink>
   readonly holds?: (element: E) => boolean;
 }
 
-/** The elements and links of the new diagram with the removed ones, and the mark of each. */
-export function together<D, E extends NestedElement, L extends NestedLink>(
+/**
+ * The elements, links, notes and frames of the new diagram with the removed ones, and the mark of
+ * each.
+ */
+export function together<D extends Annotated, E extends NestedElement, L extends NestedLink>(
   parts: NestedParts<D, E, L>,
   drawing: NestedDrawing<D, E, L>,
   from: D,
@@ -36,6 +44,8 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
 ): {
   elements: readonly E[];
   links: readonly L[];
+  /** `undefined` for none, as in a model. */
+  annotations: readonly Annotation[] | undefined;
   marks: ReadonlyMap<object, Mark>;
 } {
   const marks = new Map<object, Mark>();
@@ -47,20 +57,21 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
   const links = byId(oldLinks, newLinks);
 
   // An id of something removed may name something else in the new diagram, also where that refers
-  // to nothing: what is put back must not give it a meaning.
+  // to nothing or is a note or frame: what is put back must not give it a meaning.
   const taken = new Set([
     ...[...newElements, ...newLinks].map(({ id }) => id),
     ...newElements.flatMap((e) => e.parent ?? []),
     ...newLinks.flatMap((l) => [l.from, l.to]),
+    ...annotationIds(to),
   ]);
+  const free = (id: string) => {
+    let next = id;
+    while (taken.has(next)) next += '~';
+    taken.add(next);
+    return next;
+  };
   const rename = (removed: readonly { readonly id: string }[]) => {
-    const ids = new Map<string, string>();
-    for (const { id } of removed) {
-      let next = id;
-      while (taken.has(next)) next += '~';
-      taken.add(next);
-      ids.set(id, next);
-    }
+    const ids = new Map(removed.map(({ id }) => [id, free(id)]));
     return (id: string) => ids.get(id) ?? id;
   };
   const elementId = rename(elements.removed);
@@ -130,7 +141,50 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
   const placed = insideLeaves(drawing, parts, to, combined, marks);
   const clear = withoutCovered(drawing, parts, to, placed, marks);
   const roomy = withRoom(drawing, parts, to, clear, marks);
-  return { elements: parts.elements(roomy), links: allLinks, marks };
+
+  const oldLinkIds = new Set(oldLinks.map(({ id }) => id));
+  const merged = mergeAnnotations(from.annotations ?? [], to.annotations ?? [], {
+    idOf: free,
+    targetOf: (id) =>
+      oldIds.has(id) ? elementId(id) : oldLinkIds.has(id) ? linkId(id) : undefined,
+  });
+  for (const [annotation, mark] of merged.marks) marks.set(annotation, mark);
+  const annotations =
+    merged.annotations.length > 0
+      ? withoutCovering(
+          merged.annotations,
+          marks,
+          () => coverable(drawing, parts, from),
+          () =>
+            coverable(
+              drawing,
+              parts,
+              { ...roomy, annotations: merged.annotations },
+              (element) => marks.get(element) !== 'removed',
+            ),
+        )
+      : undefined;
+  return { elements: parts.elements(roomy), links: allLinks, annotations, marks };
+}
+
+/** What a removed note must not cover: every element, or the heading of one with others in it. */
+function coverable<D extends Annotated, E extends NestedElement, L extends NestedLink>(
+  drawing: NestedDrawing<D, E, L>,
+  parts: NestedParts<D, E, L>,
+  diagram: D,
+  stays: (element: E) => boolean = () => true,
+): Coverable {
+  const { elements, annotations: places } = drawing.layout(diagram);
+  const all = parts.elements(diagram);
+  const { childrenOf } = nestingOf(all);
+  const cards = new Map(
+    all.filter(stays).map((element) => {
+      const rect = elements.get(element.id)!;
+      const holds = childrenOf.has(element.id);
+      return [element.id, holds ? { ...rect, height: drawing.headingOf(element) } : rect] as const;
+    }),
+  );
+  return { cards, places };
 }
 
 function withoutPosition<E extends NestedElement>(element: E): E {

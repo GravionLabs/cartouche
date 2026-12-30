@@ -1,5 +1,6 @@
 <f-flow
   fDraggable
+  [cxFarZoom]="scale()"
   [attr.aria-label]="label()"
   [fCreateConnectionTrigger]="startsAtDot"
   [fConnectionWaypointsTrigger]="noWaypoints"
@@ -144,7 +145,7 @@
         [fGroupId]="group.id"
         [attr.data-cx-id]="group.inert ? null : group.id"
         [fGroupSelectionDisabled]="!!group.inert"
-        [fGroupParentId]="detached().has(group.id) ? null : group.parentId"
+        [fGroupParentId]="annotationMoves.parentOf(group)"
         [fGroupPosition]="positions().get(group.id)!"
         [fGroupSize]="group.size"
         [fGroupDraggingDisabled]="group.inert || group.draggable === false"
@@ -189,6 +190,50 @@
         }
       </div>
     }
+    @for (frame of annotated().frames; track frame.id) {
+      <div
+        fGroup
+        fDragHandle
+        class="cx-frame"
+        [style.--accent]="frame.accent"
+        tabindex="0"
+        (pointerdown)="pointerOnGroup = true; onElementPointerDown(frame.id, $event)"
+        (pointerup)="pointerOnGroup = false"
+        (pointercancel)="pointerOnGroup = false"
+        (focus)="onGroupFocus(frame.id)"
+        (dblclick)="annotationInput.doubleClick($event, frame.id)"
+        [fGroupId]="frame.id"
+        [attr.data-cx-id]="frame.id"
+        [fGroupPosition]="frame.position"
+        [fGroupSize]="frame.size"
+        [fGroupDraggingDisabled]="annotationMoves.isFixed(frame.id)"
+        [attr.aria-label]="labelOf(frame)"
+        [attr.data-severity]="severityOf(frame.id)"
+      >
+        <span class="cx-frame-edge top"></span>
+        <span class="cx-frame-edge right"></span>
+        <span class="cx-frame-edge bottom"></span>
+        <span class="cx-frame-edge left"></span>
+        @if (frame.name; as name) {
+          <span
+            class="cx-frame-name"
+            [style.left.px]="name.x"
+            [style.top.px]="name.y"
+            [style.width.px]="name.width"
+            >{{ name.text }}</span
+          >
+        }
+      </div>
+    }
+    <!-- With `fNodes` it goes into the layer of the nodes; first there, f-flow never moves it. -->
+    <cx-line-bend-handles
+      fNodes
+      [lines]="connections()"
+      [canvas]="this"
+      [off]="!!editedText()"
+      (dragged)="bendsDragged.emit($event)"
+      (changed)="bendsChanged.emit($event)"
+    />
     <!-- One loop each: f-canvas only takes a node that is the only root of its block. -->
     @for (node of portNodes(); track node.id) {
       <div
@@ -231,7 +276,7 @@
         [fNodeId]="node.id"
         [attr.data-cx-id]="node.id"
         (pointerdown)="onElementPointerDown(node.id, $event)"
-        [fNodeParentId]="detached().has(node.id) ? null : node.parentId"
+        [fNodeParentId]="annotationMoves.parentOf(node)"
         [fNodePosition]="positions().get(node.id)!"
         [fNodeDraggingDisabled]="node.draggable === false"
         [attr.data-severity]="severityOf(node.id)"
@@ -261,6 +306,37 @@
             aria-hidden="true"
           ></span>
         }
+      </div>
+    }
+    @for (note of annotated().notes; track note.id) {
+      <div
+        fNode
+        fDragHandle
+        class="cx-note"
+        [style.--accent]="note.accent"
+        [style.width.px]="note.size.width"
+        [style.height.px]="note.size.height"
+        [fNodeId]="note.id"
+        [attr.data-cx-id]="note.id"
+        [fNodePosition]="note.position"
+        [fNodeDraggingDisabled]="annotationMoves.isFixed(note.id)"
+        (pointerdown)="onElementPointerDown(note.id, $event)"
+        (dblclick)="annotationInput.doubleClick($event, note.id)"
+        [attr.aria-label]="labelOf(note)"
+        [attr.data-severity]="severityOf(note.id)"
+      >
+        @if (note.line; as line) {
+          <!-- Not a connection: f-flow would stop at it with the arrows and select it with all. -->
+          <svg class="cx-note-line" aria-hidden="true">
+            <line
+              [attr.x1]="line.from.x"
+              [attr.y1]="line.from.y"
+              [attr.x2]="line.to.x"
+              [attr.y2]="line.to.y"
+            />
+          </svg>
+        }
+        <div class="cx-note-text">{{ note.text }}</div>
       </div>
     }
   </f-canvas>

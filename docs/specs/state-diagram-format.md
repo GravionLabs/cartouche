@@ -85,6 +85,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `spacing` | no | `compact`, `normal`, `spacious` |
 | `states` | no | list of states |
 | `transitions` | no | list of transitions |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 ### State
 
@@ -124,10 +125,74 @@ There are no orthogonal regions and no deep history.
 
 A transition may start or end at a state with others inside, may cross its border and may lead back to the state it comes from.
 
+### Notes and frames
+
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). They have no meaning for the model.
+
+| Field of a note | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `note` |
+| `text` | yes | text |
+| `to` | no | the `id` of the state or transition its line leads to |
+| `color` | no | as for a state |
+| `position` | no | `x` and `y`, the top-left corner |
+
+| Field of a frame | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `frame` |
+| `name` | no | text |
+| `color` | no | as for a state |
+| `around` | yes | list of the `id`s of states and transitions, at least one |
+
+A frame has no position and no size: both follow from its elements. A note or frame cannot name another one.
+
+```yaml
+kind: state-diagram
+version: 1
+name: Order
+states:
+  - id: start
+    type: initial
+  - id: unpaid
+    name: Unpaid
+  - id: paid
+    name: Paid
+  - id: end
+    type: final
+transitions:
+  - id: create
+    from: start
+    to: unpaid
+  - id: pay
+    from: unpaid
+    to: paid
+    trigger: payment received
+  - id: close
+    from: paid
+    to: end
+annotations:
+  - id: why-events
+    type: note
+    text: Events, because billing may be down.
+    to: pay
+  - id: phase-one
+    type: frame
+    name: Phase 1
+    around: [unpaid, paid]
+```
+
+The picture shows a note as a small card with a line to its element. A note with a `position` stands there. Any other stands beside its element, or below the diagram when it has no known `to` or there is no room beside it, and covers no state, heading of a state with states inside, label or other note. A note that lies on its element has no line.
+
+A frame is a colored border behind its elements, with its name above them, or below them where another text stands above. A frame whose elements all lie in another frame is drawn inside that one. An unknown id in `around` is left out, and a frame without a known element is not drawn. Notes and frames do not move the elements.
+
+The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. In Mermaid and PlantUML text a note to a state is `note right of`, except to an initial or final state in Mermaid, which is `[*]` there, and to a history in PlantUML, which has no statement of its own; those, every other note and every frame are a comment (`%%`, `'`) with its text or name and the names of the elements. [Reading Mermaid](#reading-mermaid) leaves such a note out, with a notice, and does not keep the comments. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
+
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `states[2].position`.
-- The `id` of a state or transition is unique in the whole document.
+- The `id` of a state, transition, note or frame is unique in the whole document.
 - A `position` of a state that others lie in is an error. The JSON Schema cannot say this.
 - Whether `parent`, `from` and `to` name something that exists is not a matter of the format, and neither is whether states lie in each other in a circle: such a diagram opens.
 - An optional text that is empty is the same as an absent one.
@@ -160,6 +225,9 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | a history without `parent` | error | `history-outside-state` | `states[i]` |
 | a second history with the same parent | error | `duplicate-history` | `states[i]` |
 | more than one transition leaves a history | warning | `history-ways-out` | `states[i]` |
+| `to` of a note is no state or transition | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no state or transition | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
 Which states are reached follows from a walk that starts at the initial states of the diagram:
 

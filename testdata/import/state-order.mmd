@@ -1,0 +1,7 @@
+stateDiagram-v2
+  [*] --> New
+  New --> Paid : pay
+  Paid --> Shipped : ship
+  New --> Cancelled : cancel
+  Shipped --> [*]
+  Cancelled --> [*]

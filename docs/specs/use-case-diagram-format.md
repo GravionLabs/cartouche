@@ -93,6 +93,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `spacing` | no | `compact`, `normal`, `spacious` |
 | `elements` | no | list of elements |
 | `relations` | no | list of relations |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 ### Element
 
@@ -136,13 +137,75 @@ There are no extension points, packages or multiplicities.
 
 A diagram without `direction` goes to the right. A system encloses its use cases. An actor without a `position` stands outside of all systems and use cases, beside those it takes part in, on the side where its lines cross the fewest use cases. An actor is a stick figure with «stereotype» and name below, a use case an ellipse, a system a frame with its name at the top. Relations are straight lines from outline to outline: `include` and `extend` dashed with an open arrow and their keyword, `generalization` with a hollow triangle at the general element.
 
+### Notes and frames
+
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). They have no meaning for the model.
+
+| Field of a note | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `note` |
+| `text` | yes | text |
+| `to` | no | the `id` of the element or relation its line leads to |
+| `color` | no | as for an element |
+| `position` | no | `x` and `y`, the top-left corner |
+
+| Field of a frame | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `frame` |
+| `name` | no | text |
+| `color` | no | as for an element |
+| `around` | yes | list of the `id`s of elements and relations, at least one |
+
+A frame has no position and no size: both follow from its elements. A frame around an element that others lie in encloses all of it. A note or frame cannot name another one.
+
+```yaml
+kind: use-case-diagram
+version: 1
+name: Shop
+elements:
+  - id: order
+    name: Place an order
+  - id: pay
+    name: Pay
+  - id: customer
+    type: actor
+    name: Customer
+relations:
+  - id: customer-order
+    kind: association
+    from: customer
+    to: order
+  - id: order-pay
+    kind: include
+    from: order
+    to: pay
+annotations:
+  - id: why
+    type: note
+    text: Billing may be down.
+    to: order
+  - id: phase-one
+    type: frame
+    name: Phase 1
+    color: teal
+    around:
+      - order
+      - pay
+```
+
+The picture shows a note as a small card with a line to its element. A note with a `position` stands there. Any other stands beside its element, or below the diagram when it has no known `to` or there is no room beside it, and covers no element, label, heading or other note. A note that lies on its element has no line. A frame is a colored border behind its elements, with its name above them, or below them where another text stands above. A frame whose elements all lie in another frame is drawn inside that one. An unknown id in `around` is left out, and a frame without a known element is not drawn. Notes and frames do not move the elements.
+
+The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
+
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `elements[2].position`.
-- The `id` of an element or relation is unique in the whole document.
+- The `id` of an element, relation, note or frame is unique in the whole document.
 - A `stereotype` on a use case or a system is an error, also an empty one.
 - A `position` of a system that a use case names as its `parent` is an error. The JSON Schema cannot say this.
-- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked, and neither is a `parent` on an actor or a system: such a diagram opens.
+- Whether `parent`, `from`, `to` and `around` name something that exists, and something of a fitting type, is not checked, and neither is a `parent` on an actor or a system: such a diagram opens.
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
@@ -170,8 +233,11 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | an actor without any relation | warning | `unused-actor` | `elements[i]` |
 | two elements of the same type and parent have the same name | warning | `duplicate-element-name` | `elements[i].name` of the later one |
 | two relations of the same kind between the same two elements; for `association` in either direction | warning | `duplicate-relation` | `relations[i]` of the later one |
+| `to` of a note is no element or relation | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no element or relation | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
-The findings on relations come first, then those on elements. A circle is reported once for all relations of its kind that are connected both ways, at the first of them. A relation of an element with itself is only a `self-relation`, not also a circle or a wrong pair of types.
+The findings on relations come first, then those on elements, then those on notes and frames. A circle is reported once for all relations of its kind that are connected both ways, at the first of them. A relation of an element with itself is only a `self-relation`, not also a circle or a wrong pair of types.
 
 ## Writing
 

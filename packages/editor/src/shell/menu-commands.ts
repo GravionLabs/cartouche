@@ -22,6 +22,7 @@ import { DiagramPrinter } from './diagram-printer';
 import { DocumentFiles } from './document-files';
 import { NewDocuments } from './file-actions';
 import { FOLDER_OPENER } from './folder-opener';
+import { importFormats } from './import-formats';
 import { RecentFiles } from './recent-files';
 
 /** What only the frame of the editor can do. */
@@ -132,6 +133,7 @@ export class MenuCommands {
     const kinds = inject(EDITOR_KINDS);
     const documents = inject(NewDocuments);
     const files = inject(DocumentFiles);
+    const formats = files.available ? importFormats(kinds) : [];
     const pictures = inject(PictureCopier);
     const printer = inject(DiagramPrinter);
     const recent = inject(RecentFiles);
@@ -261,6 +263,11 @@ export class MenuCommands {
         ...(folders
           ? [command('open-folder', 'File', 'Open Folder…', () => folders.openFolder())]
           : []),
+        ...formats.map((format) =>
+          command(`import:${format.label}`, 'File', `Import ${format.label}…`, () => {
+            void files.importFiles(format);
+          }),
+        ),
         ...recent
           .files()
           .map((file) =>

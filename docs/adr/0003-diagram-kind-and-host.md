@@ -4,7 +4,7 @@
 - Date: 2026-12-22
 - Issues: #12, #2, #1, #19
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)
-- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer and JSON; [ADR 0020](0020-folder-explorer.md) (Accepted): the abilities `folders` and `folder-edit`
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer and JSON; [ADR 0020](0020-folder-explorer.md) (Accepted): the abilities `folders` and `folder-edit`; [ADR 0975](0975-notes-and-frames.md) (Accepted): the optional field `annotations` of `DiagramKind` and `DiagramLayout`; [ADR 1017](1017-open-a-referenced-diagram.md) (Proposed): the ability `linked-files`
 
 ## Context
 
@@ -34,6 +34,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   pathOf(model: T, elementId: string): DocumentPath | undefined;
   elementAt(model: T, path: DocumentPath): string | undefined;
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
+  readonly linkedFiles?: LinkedFileSupport<T>; // the other files a document names
   diff?(from: T, to: T, options?: { positions?: boolean }): DiagramDiff;
   diffSvg?(from: T, to: T, options: SvgOptions): string;
   part?(model: T, ids: readonly string[]): T | undefined;
@@ -42,12 +43,22 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   readonly exporters: readonly Exporter<T>[];
   readonly importers?: readonly Importer<T>[];
 }
+
+interface Importer<T> {
+  readonly id: string;
+  readonly label: string;
+  readonly filePatterns: readonly string[];    // the files it reads, for dialogs
+  readonly together?: boolean;                 // the files picked in one go are one document
+  accepts?(files: readonly InputFile[]): boolean;  // tells apart importers of the same files
+  import(files: readonly InputFile[]): Imported<T> | Promise<Imported<T>>;
+}
 ```
 
 - `T` is immutable. The shell stores it, compares it by identity and never looks inside.
 - `DiagramLayout` has the bounds of the diagram and the rectangle of each element by id. That is enough for the shell to fit the view and to show an element. A kind adds what its own canvas needs.
 - `pathOf` and `elementAt` connect diagram, source panel and findings.
 - `carry` is for a kind whose element ids do not all hold across two models of a document, such as the fragments and notes of a sequence diagram, named by their position: it finds the elements again in a newer text of the host, so that the selection never moves to another one (#158).
+- `linkedFiles` is for a kind whose documents name other files, as the reference of a sequence diagram does: `paths` lists the relative paths of a model, and `findings` says what is wrong once the caller has looked them up. The kind reads no file, so `validate` has none of these findings (#1018).
 - `diff` says which elements two models differ in, matched by their ids, with old and new values of the changed fields; positions are counted and only listed on request (#204). `cartouche diff` puts it in words; a picture and the editor can use the same data.
 - `diffSvg` draws both models in one picture and marks what was added, removed and changed; without a difference it is the `svg` of `to`. A kind without it cannot be drawn by `cartouche diff --to` (#205).
 - `part` makes a smaller model from a selection, to be drawn alone: the export menu offers "Selection only" for SVG and PNG with it (#201). It gives `undefined` when the selection has nothing to draw by itself, and a kind without it has no such choice. The model it gets is not changed.
@@ -55,7 +66,7 @@ interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
 - An `Exporter` has an id, a label and a function that returns one or more files, now or later. It gets the base name of the document's file to name them after. Mermaid and Markdown are exporters.
 - An element id is the kind's own name for an element, unique among all elements of a model, whether box or line. It need not be an id of the file.
 - `SvgOptions` has a `theme`, which a kind without a dark drawing ignores, and an `idPrefix` for the ids inside the SVG, so that several drawings can share a page.
-- An `Importer` names the files it reads and returns a model with notes.
+- An `Importer` names the files it reads and returns a model with notes. With `together` it gets all files of one dialog that it reads and makes one model of them, as source code needs it; without, each file becomes a document of its own (#998).
 
 `createKindRegistry(kinds)` holds the kinds of a program. `openDocument(text, registry)` is the only way from a text to a model.
 
@@ -115,7 +126,7 @@ Changed with #110: the editor part holds no `DiagramKind` itself, so that readin
 - `shortcuts` are the keys only this kind has and its canvas listens for. The shared list holds those that work for every kind. The dialog of `?` shows the shared ones and those of the active document, from `shortcuts` and the commands; without a document only those that work then.
 - `layout` gives direction, spacing and "lay out anew" of a document (#78). The shell shows the layout menu for a kind that has it. The grid menu is the same for every kind; the grid is a choice on the device.
 - `details` gives name and description of a document (#79). The shell shows a card at the top left of the canvas for a kind that has it: the name, editable in place, folding out for the description. Each change is one undo step. The card tells `CanvasControls` what it covers, so that Fit keeps the diagram below it.
-- `searchable` gives the elements of a document and the texts they are found by, in the order of the hits (#197). The shell has the search field over the canvas, its key and its button for a kind that has it; it selects a hit and has the canvas reveal it. It is a signal, so that the texts are collected once per change of the model and only while the field is open.
+- `searchable` gives the elements of a document and the texts they are found by, in the order of the hits (#197). The shell has the search field over the canvas, its key and its button for a kind that has it; it selects a hit and has the canvas reveal it. It is a signal, so that the texts are collected once per change of the model and only while the field is open. The registry of the documents adds the notes and frames that `DiagramKind.annotations` lists (#987), and to the `commands` of such a kind those that add notes and frames; its `delete` then takes them too (#988).
 - The toolbar reaches the canvas of a document through `CanvasControls`, where a `cx-canvas` registers itself. A canvas that is not a `cx-canvas` has no zoom and fit.
 
 ### `Host`

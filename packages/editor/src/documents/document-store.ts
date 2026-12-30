@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import type { DiagramKind } from '@gravionlabs/cartouche-format';
-// The errors alone: the package as a whole brings YAML and the layout into the first bundle.
+// Single files: the package as a whole brings YAML and the layout into the first bundle.
+import { withoutDangling } from '@gravionlabs/cartouche-format/annotation-edits';
 import { DiagramFormatError } from '@gravionlabs/cartouche-format/errors';
 import { schemaLineOf, withSchemaLine } from '@gravionlabs/cartouche-format/schema-line';
 import { patchState, signalState } from '@ngrx/signals';
@@ -171,9 +172,12 @@ export class DocumentStore<T = unknown> {
     return withSchemaLine(schemaLine, this.kind.serialize(model));
   }
 
-  /** Applies one edit as one undo step. An edit that returns the model it got records nothing. */
+  /**
+   * Applies one edit as one undo step. An edit that returns the model it got records nothing. The
+   * notes and frames of an element that the edit removes let go of it in the same step.
+   */
   apply(change: (model: T) => T): void {
-    if (!this.locked()) this.record(change(this.current()));
+    if (!this.locked()) this.record(this.edit(change));
   }
 
   /**
@@ -222,7 +226,7 @@ export class DocumentStore<T = unknown> {
   amend(change: (model: T) => T): void {
     if (this.locked()) return;
     const before = this.current();
-    const next = change(before);
+    const next = this.edit(change);
     if (next === before) return;
     this.change({ model: next, future: [], error: null });
   }
@@ -284,8 +288,9 @@ export class DocumentStore<T = unknown> {
       if (!(error instanceof DiagramFormatError)) throw error;
       return error;
     }
-    if (this.kind.serialize(next) !== this.kind.serialize(this.current())) this.apply(() => next);
-    if (!this.locked()) this.change({ schemaLine: schemaLineOf(text) });
+    if (this.locked()) return null;
+    if (this.kind.serialize(next) !== this.kind.serialize(this.current())) this.record(next);
+    this.change({ schemaLine: schemaLineOf(text) });
     return null;
   }
 
@@ -349,6 +354,12 @@ export class DocumentStore<T = unknown> {
     } catch {
       // The text of an earlier model stays.
     }
+  }
+
+  /** The model after an edit made here, not in the text: what a person wrote there is kept as it is. */
+  private edit(change: (model: T) => T): T {
+    const before = this.current();
+    return withoutDangling(this.kind, before, change(before));
   }
 
   private current(): T {

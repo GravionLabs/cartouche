@@ -1,6 +1,7 @@
-//! The files of the desktop app. The web part never names a path: it names a file the user chose by
-//! the number [`Grants`] gave it, or the folder the user chose and what a listing holds of it, so
-//! that there is nothing to refuse but an unknown number.
+//! The files of the desktop app. The web part names a file the user chose by the number [`Grants`]
+//! gave it, or the folder the user chose and what a listing holds of it, so that there is nothing to
+//! refuse but an unknown number. The one path it passes on is that of a reference in a document,
+//! which [`linked`] holds to the folder of that document or the opened one.
 
 #[cfg(test)]
 mod dev_profile;
@@ -8,6 +9,7 @@ mod edit;
 mod error;
 mod folder;
 mod grants;
+mod linked;
 mod location;
 mod menu;
 mod read;
@@ -25,6 +27,7 @@ pub use edit::{create, delete, rename};
 pub use error::{Code, Error};
 pub use folder::{Cut, Folder, LIMITS, LastFolder, Limits, Listed, Listing, list};
 pub use grants::{Grants, Id};
+pub use linked::{Linked, linked};
 pub use location::location;
 pub use menu::{Command, Entry, Menu, Native, QUIT, accelerator, menu_bar};
 pub use read::{Document, read, stamp};

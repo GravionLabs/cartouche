@@ -1,6 +1,8 @@
 import {
   accentColor,
   alternativeText,
+  annotationSentence,
+  drawAnnotations,
   bar,
   type Comparison,
   diamond,
@@ -85,7 +87,13 @@ export function drawStateDiagram(
     .map((state) => ({ state, depth: ancestorsOf(nesting, state.id).length }))
     .sort((a, b) => a.depth - b.depth)
     .map(({ state }) => state);
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint)
+    : {};
+
   const drawn: Drawn[] = [
+    ...behind,
     ...holders.map((state) => holderBox(state, rect(state.id), theme, paint)),
     ...transitions.map(({ transition, points }) =>
       transitionLine(transition, points, theme, prefix, paint),
@@ -105,6 +113,7 @@ export function drawStateDiagram(
           paint,
         )
       : []),
+    ...front,
   ];
   let view = viewOf(drawn.map(({ box }) => box));
   if (paint) {
@@ -119,7 +128,13 @@ export function drawStateDiagram(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(diagram.annotations ?? [], annotations, paint),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },

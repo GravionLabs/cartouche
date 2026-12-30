@@ -122,7 +122,7 @@ export function labelPlace(
 }
 
 /** The point this share of its length along a line. */
-function pointAlong(points: readonly Point[], share: number): Point {
+export function pointAlong(points: readonly Point[], share: number): Point {
   let rest =
     share * points.slice(1).reduce((sum, point, i) => sum + distance(points[i]!, point), 0);
   for (let i = 1; i < points.length; i++) {

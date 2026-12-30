@@ -1,0 +1,15 @@
+@startuml
+actor User
+participant Client
+participant Server
+participant Storage
+User ->o Client : choose a file
+activate Client #DDDDDD
+Client -> Server --++ : send
+note over Client, Server #yellow : in pieces
+Server -> Storage ++ : write
+Storage -->> Server -- : written
+rnote left of Server : checked
+Server \\-- Storage : clean up
+return accepted
+@enduml

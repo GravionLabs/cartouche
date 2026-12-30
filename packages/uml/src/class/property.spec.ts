@@ -1,4 +1,4 @@
-import { DIRECTIONS, NODE_COLORS, type NodeColor, SPACINGS } from '@gravionlabs/cartouche-format';
+import { ANNOTATION_FIELDS, DIRECTIONS, SPACINGS } from '@gravionlabs/cartouche-format';
 import {
   CLASS_DIAGRAM_KIND,
   CLASS_DIAGRAM_VERSION,
@@ -17,9 +17,13 @@ import {
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  annotations,
+  bends,
+  color,
   itRefusesBadInput,
   itRoundTrips,
   nonEmpty,
+  point,
   record,
   reference,
   RUNS,
@@ -28,12 +32,6 @@ import {
 } from '../testing-arbitraries';
 import { FIELDS } from './fields';
 
-const color: fc.Arbitrary<NodeColor> = fc.oneof(
-  fc.constantFrom(...NODE_COLORS),
-  fc.stringMatching(/^#[0-9a-fA-F]{6}$/).map((value) => value as NodeColor),
-);
-const coordinate = fc.oneof(fc.integer({ min: -2000, max: 2000 }), fc.maxSafeInteger());
-const point = record({ x: coordinate, y: coordinate }, ['x', 'y']);
 const extent = fc.oneof(fc.integer({ min: 0, max: 2000 }), fc.maxSafeNat());
 const size = record({ width: extent, height: extent }, ['width', 'height']);
 const visibility = fc.constantFrom(...VISIBILITIES);
@@ -99,6 +97,7 @@ const relation = (classes: readonly string[]) =>
       multiplicity: record({ from: nonEmpty, to: nonEmpty }, []).filter(
         (ends) => Object.keys(ends).length > 0,
       ),
+      bends,
     },
     ['id', 'kind', 'from', 'to'],
   );
@@ -121,9 +120,11 @@ const diagrams: fc.Arbitrary<ClassDiagram> = list(packageValue)
       const id = uniquely();
       packages.forEach((p) => id(p.id));
       const classes = withIds(unnamed, id);
-      return list(relation(classes.map((c) => c.id))).chain((relations) => {
+      return list(relation(classes.map((c) => c.id))).chain((generated) => {
         const next = uniquely();
         [...packages, ...classes].forEach((element) => next(element.id));
+        const relations = withIds(generated, next);
+        const elements = [...packages, ...classes, ...relations].map((element) => element.id);
         return record(
           {
             kind: fc.constant(CLASS_DIAGRAM_KIND),
@@ -134,7 +135,8 @@ const diagrams: fc.Arbitrary<ClassDiagram> = list(packageValue)
             spacing: fc.constantFrom(...SPACINGS),
             packages: fc.constant(packages),
             classes: fc.constant(classes),
-            relations: fc.constant(withIds(relations, next)),
+            relations: fc.constant(relations),
+            annotations: annotations(elements),
           },
           ['kind', 'version', 'name', 'packages', 'classes', 'relations'],
         );
@@ -152,7 +154,7 @@ describe('class diagram file, property-based', () => {
     parse,
     serialize,
     { kind: CLASS_DIAGRAM_KIND, version: CLASS_DIAGRAM_VERSION, name: 'A' },
-    [...new Set(Object.values(FIELDS).flat())],
+    [...new Set([...Object.values(FIELDS), ...Object.values(ANNOTATION_FIELDS)].flat())],
   );
 });
 

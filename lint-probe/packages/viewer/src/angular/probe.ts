@@ -1,5 +1,6 @@
 import '@angular/core';
 import '@angular/common/http';
+import '@gravionlabs/cartouche-code'; // forbidden
 import '@gravionlabs/cartouche-markdown'; // forbidden
 import '@gravionlabs/cartouche-viewer';
 import '@gravionlabs/cartouche'; // forbidden

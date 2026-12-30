@@ -1,11 +1,12 @@
 // What differs between two entity-relationship diagrams. Entities and relationships are matched by
 // their id, whatever their order. Attributes have none: they are matched within their entity by their
-// name, those of a repeated name in their order.
+// name, those of a repeated name in their order. Notes and frames follow them.
 
 import type { DiagramDiff, DiffOptions, ElementChange } from '@gravionlabs/cartouche-format';
 import {
   changed,
   content,
+  diffAnnotations,
   fieldChanges,
   type Fields,
   pair,
@@ -20,9 +21,9 @@ export function diffErDiagrams(
   { positions = false }: DiffOptions = {},
 ): DiagramDiff {
   let positionsChanged = 0;
-  /** The position, when it differs and is to be listed. */
-  const moved = (before: Entity, after: Entity) => {
-    const fields = fieldChanges({ position: before.position }, { position: after.position });
+  /** The position or bends, when they differ and are to be listed. */
+  const moved = (before: Fields, after: Fields) => {
+    const fields = fieldChanges(before, after);
     if (fields.length > 0) positionsChanged++;
     return positions ? fields : [];
   };
@@ -61,21 +62,24 @@ export function diffErDiagrams(
     (old, now) => [
       ...changed('entity', now.name, now.id, [
         ...fieldChanges(entityFields(old), entityFields(now)),
-        ...moved(old, now),
+        ...moved({ position: old.position }, { position: now.position }),
       ]),
       ...attributeChanges(old, now),
     ],
   );
   list('relationship', byId(from.relationships, to.relationships), relationshipName, (old, now) =>
-    changed(
-      'relationship',
-      relationshipName(now),
-      now.id,
-      fieldChanges(relationshipFields(old), relationshipFields(now)),
-    ),
+    changed('relationship', relationshipName(now), now.id, [
+      ...fieldChanges(relationshipFields(old), relationshipFields(now)),
+      // Where the line runs is a matter of places, not of content.
+      ...moved({ bends: old.bends }, { bends: now.bends }),
+    ]),
   );
 
-  return { changes, positionsChanged };
+  const annotations = diffAnnotations(from.annotations ?? [], to.annotations ?? [], { positions });
+  return {
+    changes: [...changes, ...annotations.changes],
+    positionsChanged: positionsChanged + annotations.positionsChanged,
+  };
 }
 
 /** The attributes of an entity in its two states, paired by their name. */

@@ -17,16 +17,19 @@ interface End {
   readonly id: string;
   readonly side: Side;
   readonly point: Point;
-  /** Where the other card is, along the side: the ends are put in this order, so lines cross less. */
+  /**
+   * Where the next bend or else the other card is, along the side: the ends are put in this order, so
+   * lines cross less.
+   */
   readonly towards: number;
   readonly put: (point: Point) => void;
 }
 
 /**
  * The line of each relationship between known entities, from the border of `from` to the border of
- * `to`. It starts out straight from middle to middle; ends that would share a side of a card move
- * apart. A relationship of an entity to itself is a loop around its top right corner, each further one
- * around the one before.
+ * `to`. It starts out straight from middle to middle, or over its bends; ends that would share a side
+ * of a card move apart. A relationship of an entity to itself is a loop around its top right corner,
+ * each further one around the one before.
  */
 export function relationshipRoutes(
   relationships: readonly Relationship[],
@@ -44,16 +47,17 @@ export function relationshipRoutes(
       routes.set(id, loop(cards.get(from)!, index));
       continue;
     }
-    const line = [route[0]!, route[1]!];
+    const line = [...route];
+    const last = line.length - 1;
     routes.set(id, line);
-    for (const [at, card, other] of [
-      [0, from, to],
-      [1, to, from],
+    for (const [at, card, next, other] of [
+      [0, from, line[1]!, to],
+      [last, to, line[last - 1]!, from],
     ] as const) {
       const point = line[at]!;
       const side = sideOf(point, cards.get(card)!);
-      const { x, y, width, height } = cards.get(other)!;
-      const towards = side === 'top' || side === 'bottom' ? x + width / 2 : y + height / 2;
+      const { x, y } = last > 1 ? next : middleOf(cards.get(other)!);
+      const towards = side === 'top' || side === 'bottom' ? x : y;
       ends.push({ id: card, side, point, towards, put: (moved) => (line[at] = moved) });
     }
   }
@@ -95,6 +99,11 @@ function spread(ends: End[], card: Rect, loops: ReadonlyMap<string, number>): vo
     end.put(flat ? { x: place, y: end.point.y } : { x: end.point.x, y: place });
   });
 }
+
+const middleOf = ({ x, y, width, height }: Rect): Point => ({
+  x: x + width / 2,
+  y: y + height / 2,
+});
 
 /** The side of a card a point of its border is on; at a corner the top or bottom one. */
 function sideOf({ x, y }: Point, card: Rect): Side {

@@ -22,8 +22,19 @@
   ],
   "rules": [
     {
+      "paths": [
+        "packages/c4/src/__snapshots__/",
+        "packages/er/src/testing/__snapshots__/",
+        "packages/flowchart/src/__snapshots__/",
+        "packages/mindmap/src/__snapshots__/"
+      ],
+      "tests": ["packages/uml"],
+      "why": "its PlantUML reader has to refuse their golden files"
+    },
+    {
       "paths": ["docs/guide/lint-rules.md"],
       "tests": [
+        "packages/format",
         "packages/uml",
         "packages/er",
         "packages/c4",
@@ -145,6 +156,16 @@
       "why": "fixtures of their tests"
     },
     {
+      "paths": ["testdata/code/"],
+      "tests": ["packages/code", "packages/cartouche"],
+      "why": "the source files that its tests read"
+    },
+    {
+      "paths": ["testdata/import/"],
+      "tests": ["packages/cartouche"],
+      "why": "its tests convert each of the files"
+    },
+    {
       "paths": ["testdata/saga-kind/"],
       "tests": ["packages/format"],
       "why": "the third kind that its tests and its typecheck use"
@@ -207,7 +228,9 @@
         "scripts/check-adr-numbers.sh",
         "scripts/check-agents-md.mjs",
         "scripts/check-agents-md.test.mjs",
-        "scripts/ci-workflow.test.mjs"
+        "scripts/ci-workflow.test.mjs",
+        "scripts/check-release.sh",
+        "scripts/check-release.test.mjs"
       ],
       "why": "they always run"
     },
@@ -220,7 +243,12 @@
       "why": "only the check of its size and its test read it, which always run"
     },
     {
-      "paths": ["scripts/test-image.sh", "Dockerfile", ".dockerignore", "compose.yaml"],
+      "paths": ["Dockerfile"],
+      "tests": ["apps/desktop", "apps/web"],
+      "why": "a test of the desktop app compares its content security policy, and a browser test opens the web app under it"
+    },
+    {
+      "paths": ["scripts/test-image.sh", ".dockerignore", "compose.yaml"],
       "why": "the container image, which the gate does not build"
     },
     {

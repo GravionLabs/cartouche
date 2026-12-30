@@ -1,3 +1,4 @@
+import '@gravionlabs/cartouche-code'; // forbidden
 import '@gravionlabs/cartouche-format';
 import '@gravionlabs/cartouche-uml';
 import '@gravionlabs/cartouche-markdown'; // forbidden

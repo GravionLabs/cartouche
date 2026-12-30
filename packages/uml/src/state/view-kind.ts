@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { stateDiagramAnnotations } from './annotations';
 import { renderStateDiagramDiffSvg } from './compare';
 import { diffStateDiagrams } from './diff';
 import { layoutStateDiagram, type StateDiagramLayout } from './layout';
@@ -6,17 +7,16 @@ import { renderStateDiagramMarkdown } from './markdown';
 import { renderStateDiagramMermaid } from './mermaid';
 import { renderStateDiagramPlantUml } from './plantuml';
 import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type StateDiagram } from './model';
-import { stateDiagramPart } from './part';
 import { parseStateDiagram } from './parse';
 import { serializeStateDiagram, serializeStateDiagramJson } from './serialize';
 import { renderStateDiagramSvg } from './svg';
 import { validateStateDiagram } from './validate';
 
-const LISTS = ['states', 'transitions'] as const;
+const LISTS = ['states', 'transitions', 'annotations'] as const;
 
 /**
- * The kind without what reads files of other tools, for a program that only shows documents: its
- * bundle then does not carry the reader.
+ * The kind without `part` and what reads files of other tools, for a program that only shows
+ * documents: its bundle then does not carry them.
  */
 export const stateDiagramViewKind: DiagramKind<StateDiagram, StateDiagramLayout> = {
   id: STATE_DIAGRAM_KIND,
@@ -37,20 +37,21 @@ export const stateDiagramViewKind: DiagramKind<StateDiagram, StateDiagramLayout>
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
-      const index = model[list].findIndex(({ id }) => id === elementId);
+      const index = model[list]?.findIndex(({ id }) => id === elementId) ?? -1;
       if (index >= 0) return [list, index];
     }
     return undefined;
   },
   elementAt(model, [list, index]) {
     const known = LISTS.find((name) => name === list);
-    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+    return known && typeof index === 'number' ? model[known]?.[index]?.id : undefined;
   },
 
   svg: renderStateDiagramSvg,
+  annotations: stateDiagramAnnotations,
+
   diff: diffStateDiagrams,
   diffSvg: renderStateDiagramDiffSvg,
-  part: stateDiagramPart,
   exporters: [
     {
       id: 'mermaid',

@@ -76,6 +76,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `spacing` | no | `compact`, `normal`, `spacious` |
 | `elements` | no | list of elements |
 | `relations` | no | list of relations |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 ### Element
 
@@ -110,13 +111,63 @@ There are no ports.
 
 `provides` and `requires` lead from the component to the interface. `depends-on` connects components and packages; to an interface a component has `requires`.
 
+### Notes and frames
+
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). They have no meaning for the model.
+
+| Field of a note | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `note` |
+| `text` | yes | text |
+| `to` | no | the `id` of the component, package, interface or relation its line leads to |
+| `color` | no | as for an element |
+| `position` | no | `x` and `y`, the top-left corner |
+
+| Field of a frame | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `frame` |
+| `name` | no | text |
+| `color` | no | as for an element |
+| `around` | yes | list of the `id`s of elements and relations, at least one |
+
+A frame has no position and no size: both follow from its elements. A frame around an element that others lie in encloses all of it. A note or frame cannot name another one.
+
+```yaml
+kind: component-diagram
+version: 1
+name: Shop
+elements:
+  - id: storefront
+    name: Storefront
+  - id: orders
+    name: Orders
+annotations:
+  - id: why
+    type: note
+    text: Billing may be down.
+    to: storefront
+  - id: phase-one
+    type: frame
+    name: Phase 1
+    color: teal
+    around:
+      - storefront
+      - orders
+```
+
+The picture shows a note as a small card with a line to its element. A note with a `position` stands there. Any other stands beside its element, or below the diagram when it has no known `to` or there is no room beside it, and covers no element, label, heading or other note. A note that lies on its element has no line. A frame is a colored border behind its elements, with its name above them, or below them where another text stands above. A frame whose elements all lie in another frame is drawn inside that one. An unknown id in `around` is left out, and a frame without a known element is not drawn. Notes and frames do not move the elements.
+
+The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
+
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `elements[2].position`.
-- The `id` of an element or relation is unique in the whole document.
+- The `id` of an element, relation, note or frame is unique in the whole document.
 - A `stereotype` on a package or an interface is an error, also an empty one.
 - A `position` of an element that others lie in is an error. The JSON Schema cannot say this.
-- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked: such a diagram opens.
+- Whether `parent`, `from`, `to` and `around` name something that exists, and something of a fitting type, is not checked: such a diagram opens.
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
@@ -141,8 +192,11 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | an element has the same name as an earlier one of the same type and parent | warning | `duplicate-element-name` | `elements[i].name` |
 | a relation has the same kind, `from` and `to` as an earlier one | warning | `duplicate-relation` | `relations[i]` |
 | a component both provides and requires an interface; reported once | warning | `provided-and-required` | `relations[i]`, the later one |
+| `to` of a note is no element or relation | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no element or relation | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
-The findings on relations come first, then those on elements. An interface that is required and not provided is no finding: its provider may lie outside the diagram.
+The findings on relations come first, then those on elements, then those on notes and frames. An interface that is required and not provided is no finding: its provider may lie outside the diagram.
 
 ## Writing
 

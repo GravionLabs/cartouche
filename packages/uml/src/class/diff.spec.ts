@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { diffClassDiagrams } from './diff';
 import { classDiagramKind } from './kind';
 import type { Class, ClassDiagram } from './model';
+import { parseClassDiagram } from './parse';
 
 const order: Class = {
   id: 'order',
@@ -211,6 +212,35 @@ describe('the diff of static and abstract members', () => {
     };
     expect(diffClassDiagrams(base, added).changes).toMatchObject([
       { change: 'added', name: 'Order.+static create(): Order' },
+    ]);
+  });
+});
+
+describe('the comparison of bends', () => {
+  const bent = (bends: string) =>
+    parseClassDiagram(`kind: class-diagram
+version: 1
+name: Bent
+classes:
+  - { id: a, name: A }
+  - { id: b, name: B }
+relations:
+  - { id: r, kind: association, from: a, to: b${bends} }
+`);
+
+  it('counts changed bends as a changed position, not as changed content', () => {
+    const before = bent('');
+    const after = bent(', bends: [{ x: 1, y: 2 }]');
+
+    expect(diffClassDiagrams(before, after)).toEqual({ changes: [], positionsChanged: 1 });
+    expect(diffClassDiagrams(before, after, { positions: true }).changes).toEqual([
+      {
+        change: 'changed',
+        element: 'relation',
+        name: 'A → B',
+        id: 'r',
+        fields: [{ field: 'bends', old: null, new: [{ x: 1, y: 2 }] }],
+      },
     ]);
   });
 });

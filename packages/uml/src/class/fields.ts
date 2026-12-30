@@ -12,6 +12,7 @@ export const FIELDS = {
     'packages',
     'classes',
     'relations',
+    'annotations',
   ],
   package: ['id', 'name', 'parent', 'layer', 'description', 'position', 'size'],
   class: [
@@ -29,7 +30,7 @@ export const FIELDS = {
   ],
   attribute: ['visibility', 'static', 'name', 'type'],
   method: ['visibility', 'static', 'abstract', 'name', 'params', 'returns'],
-  relation: ['id', 'kind', 'from', 'to', 'navigable', 'label', 'multiplicity'],
+  relation: ['id', 'kind', 'from', 'to', 'navigable', 'label', 'multiplicity', 'bends'],
   multiplicity: ['from', 'to'],
   point: ['x', 'y'],
   size: ['width', 'height'],

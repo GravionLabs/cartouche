@@ -1,4 +1,4 @@
-import { DIRECTIONS, SPACINGS } from '@gravionlabs/cartouche-format';
+import { DIRECTIONS, SPACINGS, readAnnotations } from '@gravionlabs/cartouche-format';
 import {
   color,
   compact,
@@ -73,6 +73,7 @@ export function parseStateDiagram(text: string): StateDiagram {
         action: optional(record['action'], [...at, 'action']),
       });
     }),
+    annotations: readAnnotations(file['annotations'], id),
   });
 
   // Only now are all states known that others lie in.

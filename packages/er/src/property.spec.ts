@@ -1,3 +1,4 @@
+import { ANNOTATION_FIELDS } from '@gravionlabs/cartouche-format';
 import {
   ER_DIAGRAM_KIND,
   ER_DIAGRAM_VERSION,
@@ -23,21 +24,32 @@ import {
 import { DIRECTIONS, SPACINGS } from '@gravionlabs/cartouche-format';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { erDiagramAnnotations } from './annotations';
 import { FIELDS } from './fields';
-import { RUNS, itRefusesBadInput, itRoundTrips, record, text } from './testing-arbitraries';
+import {
+  RUNS,
+  annotated,
+  bends,
+  itRefusesBadInput,
+  itRoundTrips,
+  record,
+  text,
+} from './testing-arbitraries';
 import { cardinality, color, diagrams } from './testing-diagrams';
 
 const parse = (input: string) => erDiagramKind.parse(input).model;
 const serialize = (model: ErDiagram) => erDiagramKind.serialize(model);
 
+const withAnnotations = annotated(diagrams, (diagram) => erDiagramAnnotations.targets(diagram));
+
 describe('entity-relationship diagram file, property-based', () => {
-  itRoundTrips(diagrams, parse, serialize);
+  itRoundTrips(withAnnotations, parse, serialize);
   itRefusesBadInput(
-    diagrams,
+    withAnnotations,
     parse,
     serialize,
     { kind: ER_DIAGRAM_KIND, version: ER_DIAGRAM_VERSION, name: 'A' },
-    [...new Set(Object.values(FIELDS).flat())],
+    [...new Set([...Object.values(FIELDS), ...Object.values(ANNOTATION_FIELDS)].flat())],
   );
 });
 
@@ -116,6 +128,11 @@ const edit: fc.Arbitrary<Edit> = fc.oneof(
           identifying,
           cardinality,
         }),
+  ),
+  fc.tuple(index, orUndefined(fc.oneof(bends, fc.constant([])))).map(
+    ([n, bends]): Edit =>
+      (d) =>
+        changeRelationship(d, pick(d.relationships, n), { bends }),
   ),
   fc.tuple(index, index).map(
     ([n, to]): Edit =>

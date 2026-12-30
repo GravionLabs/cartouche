@@ -1,0 +1,29 @@
+{
+  "name": "@gravionlabs/cartouche-code",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "description": "Class diagrams from source code: a reader for each language and the step from what they read to the diagram. No framework.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "perf": "vitest run -c vitest.perf.config.ts",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.node.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "fast-check": "^4.11.0",
+    "tree-sitter-c-sharp": "^0.25.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@gravionlabs/cartouche-format": "workspace:*",
+    "@gravionlabs/cartouche-uml": "workspace:*",
+    "web-tree-sitter": "^0.27.2"
+  }
+}

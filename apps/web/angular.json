@@ -18,7 +18,29 @@
             "browser": "src/main.ts",
             "index": "src/index.html",
             "tsConfig": "tsconfig.app.json",
-            "assets": [{ "glob": "**/*", "input": "public" }],
+            "assets": [
+              { "glob": "**/*", "input": "public" },
+              {
+                "glob": "tree-sitter-c_sharp.wasm",
+                "input": "node_modules/tree-sitter-c-sharp",
+                "output": "wasm"
+              },
+              {
+                "glob": "LICENSE",
+                "input": "node_modules/tree-sitter-c-sharp",
+                "output": "wasm/tree-sitter-c-sharp"
+              },
+              {
+                "glob": "web-tree-sitter.wasm",
+                "input": "node_modules/web-tree-sitter",
+                "output": "wasm"
+              },
+              {
+                "glob": "LICENSE",
+                "input": "node_modules/web-tree-sitter",
+                "output": "wasm/web-tree-sitter"
+              }
+            ],
             "styles": [
               "src/generated/helix-tokens.css",
               "src/generated/helix-core.css",

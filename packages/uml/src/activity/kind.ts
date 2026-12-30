@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { activityDiagramAnnotations } from './annotations';
 import { renderActivityDiagramDiffSvg } from './compare';
 import { diffActivityDiagrams } from './diff';
 import { layoutActivityDiagram, type ActivityDiagramLayout } from './layout';
@@ -12,7 +13,7 @@ import { serializeActivityDiagram, serializeActivityDiagramJson } from './serial
 import { renderActivityDiagramSvg } from './svg';
 import { validateActivityDiagram } from './validate';
 
-const LISTS = ['lanes', 'nodes', 'flows'] as const;
+const LISTS = ['lanes', 'nodes', 'flows', 'annotations'] as const;
 
 /** Activity diagrams as a kind. */
 export const activityDiagramKind: DiagramKind<ActivityDiagram, ActivityDiagramLayout> = {
@@ -45,6 +46,8 @@ export const activityDiagramKind: DiagramKind<ActivityDiagram, ActivityDiagramLa
   },
 
   svg: renderActivityDiagramSvg,
+  annotations: activityDiagramAnnotations,
+
   diff: diffActivityDiagrams,
   diffSvg: renderActivityDiagramDiffSvg,
   part: activityDiagramPart,

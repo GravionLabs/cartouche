@@ -3,8 +3,10 @@ import {
   type DocumentPath,
   type Finding,
   type KindRegistry,
+  type LinkedFile,
   locatePath,
   openDocument,
+  type OpenedDocument,
   type Severity,
 } from '@gravionlabs/cartouche-format';
 import { kindRegistry } from './kinds';
@@ -22,13 +24,16 @@ export interface LocatedFinding {
 
 /**
  * What there is to say about the text of one document: why it cannot be read, or the findings of its
- * kind. The kind is the one the registry gives for the text.
+ * kind. The kind is the one the registry gives for the text. `look` says what stands at a relative
+ * path that the document names, or `undefined` when it cannot tell; without it, nothing is said
+ * about other files.
  */
 export function lintDocument(
   text: string,
   registry: KindRegistry = kindRegistry,
+  look?: (path: string) => LinkedFile | undefined,
 ): readonly LocatedFinding[] {
-  let opened: ReturnType<typeof openDocument>;
+  let opened: OpenedDocument;
   try {
     opened = openDocument(text, registry);
   } catch (error) {
@@ -38,7 +43,8 @@ export function lintDocument(
   }
 
   const { kind, model } = opened;
-  return kind.validate(model).map((finding) => {
+  const findings = [...kind.validate(model), ...linkedFileFindings(opened, look)];
+  return findings.map((finding) => {
     const { severity, code, message, elementId } = finding;
     const path =
       pathIn(finding) ?? (elementId === undefined ? undefined : kind.pathOf(model, elementId));
@@ -50,6 +56,19 @@ export function lintDocument(
       ...(elementId !== undefined && { elementId }),
     };
   });
+}
+
+function linkedFileFindings(
+  { kind: { linkedFiles }, model }: OpenedDocument,
+  look: ((path: string) => LinkedFile | undefined) | undefined,
+): readonly Finding[] {
+  if (!linkedFiles || !look) return [];
+  const files = new Map<string, LinkedFile>();
+  for (const path of linkedFiles.paths(model)) {
+    const file = look(path);
+    if (file) files.set(path, file);
+  }
+  return linkedFiles.findings(model, files);
 }
 
 /** A kind may name the exact value a finding is about, which is closer than its element. */

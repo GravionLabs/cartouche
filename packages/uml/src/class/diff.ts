@@ -1,11 +1,12 @@
 // What differs between two class diagrams. Packages, classes and relations are matched by their id,
 // whatever their order. Members have none: they are matched within their class by their name,
-// overloaded methods first by their parameters.
+// overloaded methods first by their parameters. Notes and frames follow them.
 
 import type { DiagramDiff, DiffOptions, ElementChange } from '@gravionlabs/cartouche-format';
 import {
   changed,
   content,
+  diffAnnotations,
   type Fields,
   fieldChanges,
   pair,
@@ -21,7 +22,7 @@ export function diffClassDiagrams(
   { positions = false }: DiffOptions = {},
 ): DiagramDiff {
   let positionsChanged = 0;
-  /** The fields of position and size that differ, when they are to be listed. */
+  /** The fields of position, size and bends that differ, when they are to be listed. */
   const moved = (before: Fields, after: Fields) => {
     const fields = fieldChanges(before, after);
     if (fields.length > 0) positionsChanged++;
@@ -89,15 +90,18 @@ export function diffClassDiagrams(
     ],
   );
   list('relation', byId(from.relations, to.relations), relationName, (old, now) =>
-    changed(
-      'relation',
-      relationName(now),
-      now.id,
-      fieldChanges(relationFields(old), relationFields(now)),
-    ),
+    changed('relation', relationName(now), now.id, [
+      ...fieldChanges(relationFields(old), relationFields(now)),
+      // Where the line runs is a matter of places, not of content.
+      ...moved({ bends: old.bends }, { bends: now.bends }),
+    ]),
   );
 
-  return { changes, positionsChanged };
+  const annotations = diffAnnotations(from.annotations ?? [], to.annotations ?? [], { positions });
+  return {
+    changes: [...changes, ...annotations.changes],
+    positionsChanged: positionsChanged + annotations.positionsChanged,
+  };
 }
 
 export const attributeSignature = ({ name }: Attribute): string => content(name);

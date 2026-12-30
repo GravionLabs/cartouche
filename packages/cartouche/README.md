@@ -74,6 +74,18 @@ diagram, `2` wrong use. `png` is refused, since its bytes are not tested to be t
 not go with `--check`. A file in the folder that no diagram gives is not reported.
 
 ```sh
+cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>]
+                 [--public-only] [--without-members] [--dependencies] [--force]
+```
+
+Writes one class diagram in YAML of the types in C# files and folders, with namespaces as packages, to `--out` or to
+standard output; fields, properties and methods, with
+inheritances, realizations and associations, and with `--dependencies` the dependencies of methods. `--public-only`
+leaves out what is not public, `--without-members` the attributes and methods, but no relation. What is not read is named on standard error. Exit codes: `0`
+written, `1` no type or more than the limit of 200 (`--max-types`), `2` wrong use. The
+[guide](https://github.com/GravionLabs/cartouche/blob/main/docs/guide/command-line.md#import-code) has the details.
+
+```sh
 cartouche convert <file> --to yaml|json [--out <path>] [--force]
 ```
 
@@ -84,10 +96,19 @@ of the diagram is lost, but comments, anchors and `$schema` are not kept. An exi
 `convert` also reads six kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state
 (`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`), mind maps (`mindmap`) and
 flowcharts (`flowchart` or `graph`), from a `*.mmd` or `*.mermaid` file or a `*.md` or `*.markdown` file with exactly
-one Mermaid block. What Cartouche has no place for is left out and named on standard error.
+one Mermaid block. It reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, and no other kind of PlantUML.
+It reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL, SQLite, MySQL or MariaDB as an entity-relationship
+diagram, with keys and foreign keys as relationships. It reads the tables and references of a DBML file (`*.dbml`), the
+language of dbdiagram.io, as such a diagram too.
+What Cartouche has no place for is left out and named on standard error.
+
+It reads a Docker Compose file too, one whose name ends in `compose.yaml` or `compose.yml`, or is like `compose.dev.yml`, and that has no field `kind`
+at its top, into a deployment diagram: a node per service with its image in it, and a communication path per
+dependency. The description of a node lists its networks, its named volumes with their paths in the container and its
+published ports. No other values of the file, such as those of `environment`, get into the diagram, a notice or an error.
 
 `lint`, `export` and `convert` read the diagram from standard input when the file is `-`, as in
-`cartouche export - --to svg < shop.uml.yaml`: YAML or JSON only, a Mermaid text needs a file name. A finding names it
+`cartouche export - --to svg < shop.uml.yaml`: YAML or JSON only, a Mermaid, PlantUML, SQL or DBML text or a Compose file needs a file name. A finding names it
 `<stdin>`. `export - --to md` needs `--out`, which names the picture of the page. A file that is named `-` is given as
 `./-`.
 
@@ -107,7 +128,7 @@ Elements are matched by id; the attributes and methods of a class and the attrib
 their name; fragments and notes of a sequence diagram by what they hold. The order of the participants, messages and
 fragments of a sequence diagram, of the lanes of an activity diagram and of the topics of a mind map among their siblings
 counts; no other order does. A topic that moved to another parent is one change, whatever is below it. A mind map has no
-positions. Changed positions, and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
+positions. The notes and frames in `annotations` are compared in every kind. Changed positions, and sizes of packages of a class diagram, are only counted, unless `--positions` is given.
 
 With `--to` it draws the new diagram with what was removed put back, and marks what was added (green, plus), removed
 (red, minus, dashed) and changed (amber, wave); the rest is muted and a legend names the signs. Without a difference
@@ -137,7 +158,7 @@ it is the picture of `export`. The exit codes are the same. `drawDocumentDiff` d
 | `kind` | the kind of both diagrams |
 | `changes[].change` | `added`, `removed` or `changed` |
 | `changes[].element` | what changed; [by kind](#elements-and-fields-by-kind) |
-| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message, note or topic |
+| `changes[].name` | what a reader knows it by: a name, `Class.member`, the label or ends of a relation, the text of a message, note or topic; of a note in `annotations` the start of its text, of a frame its name or else its id |
 | `changes[].id` | the element id; of the class or entity for a member, of the old diagram for a removed element, none for `diagram`; a fragment or note has one made of its place, such as `@messages[2]` |
 | `changes[].fields` | for `changed`: `field`, `old` and `new`; `null` for a value that is not set |
 | `positionsChanged` | the number of elements whose position or size differs, listed or not |
@@ -192,6 +213,8 @@ package of a class diagram, are listed only with `--positions`.
 | `data-flow-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
 | | `external`, `process`, `store`, `boundary` | `type`, `name`, `description`, `color`, `parent`, `position` |
 | | `flow` | `from`, `to`, `text`, `protocol`, `crosses` |
+| state, component, use case, deployment, C4 and data flow diagrams, flowcharts | `note` | `text`, `to`, `color`, `position` |
+| | `frame` | `name`, `color`, `around` (sorted) |
 
 A field is one of the file, or `crosses` (the ids of the trust boundaries a flow of a data flow diagram crosses), `order` (for a lane that moved among the lanes, as `first` or `after <name>`; for a
 participant, message, reference or fragment that moved: what it follows among the participants, or in its list of

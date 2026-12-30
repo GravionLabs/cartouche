@@ -4,8 +4,10 @@ import {
   ancestorsOf,
   nestingOf,
   overlaps,
+  type PastedPart,
   placesFor,
   type Point,
+  shiftedBends,
   type Rect,
   type Size,
   unionRects as union,
@@ -22,7 +24,8 @@ import {
 /**
  * The selected classes and packages as a diagram of their own, or `undefined` when there are none:
  * the packages and classes inside a selected package come with it, and so do the relations whose two
- * ends are copied. A class or package whose package is not copied is in none. Each element has the place it is drawn at.
+ * ends are copied, with their bends. A class or package whose package is not copied is in none. Each
+ * element has the place it is drawn at.
  */
 export function copyClassElements(
   diagram: ClassDiagram,
@@ -81,14 +84,16 @@ export function copyClassElements(
  * copies then stand beside the originals, and a copy whose package was not copied joins that of its
  * original. Without originals they stand around `middle`. They get free places as their positions
  * if what is there is then drawn where it was; else the automatic layout places them, as where a
- * position would move elements it places.
+ * position would move elements it places. The bends of the added relations move with their block;
+ * without a place they have none.
  */
 export function pasteClassElements(
   diagram: ClassDiagram,
   copy: ClassDiagram,
   middle?: Point,
-): { diagram: ClassDiagram; ids: readonly string[] } {
-  if (copy.packages.length === 0 && copy.classes.length === 0) return { diagram, ids: [] };
+): PastedPart<ClassDiagram> {
+  if (copy.packages.length === 0 && copy.classes.length === 0)
+    return { diagram, ids: [], idOf: new Map() };
 
   const original = (element: { readonly id: string; readonly name: string }) =>
     [...diagram.packages, ...diagram.classes].find(
@@ -152,7 +157,6 @@ export function pasteClassElements(
       return { x: x + place!.x - block.x, y: y + place!.y - block.y };
     };
     let next = diagram;
-    const ids: string[] = [];
     const packageIds = new Map<string, string>();
     const classIds = new Map<string, string>();
     for (const { id, parent: _parent, position: _, size, ...fields } of copy.packages) {
@@ -161,7 +165,6 @@ export function pasteClassElements(
         ...(place ? { position: moved(id), ...(size ? { size } : {}) } : {}),
       });
       packageIds.set(id, next.packages.at(-1)!.id);
-      ids.push(next.packages.at(-1)!.id);
     }
     // Only now, as a parent may follow what lies in it.
     for (const p of copy.packages) {
@@ -187,15 +190,21 @@ export function pasteClassElements(
         ...(place ? { position: moved(id) } : {}),
       });
       classIds.set(id, next.classes.at(-1)!.id);
-      ids.push(next.classes.at(-1)!.id);
     }
-    for (const { id: _, from, to, ...fields } of copy.relations) {
+    const idOf = new Map([...packageIds, ...classIds]);
+    const offset = place && { x: place.x - block.x, y: place.y - block.y };
+    for (const { id, from, to, bends, ...fields } of copy.relations) {
       const ends = { from: classIds.get(from), to: classIds.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
-      next = addRelation(next, { ...fields, from: ends.from, to: ends.to });
-      ids.push(next.relations.at(-1)!.id);
+      next = addRelation(next, {
+        ...fields,
+        from: ends.from,
+        to: ends.to,
+        ...(offset && bends ? { bends: shiftedBends(bends, offset) } : {}),
+      });
+      idOf.set(id, next.relations.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, ids: [...idOf.values()], idOf };
   };
 
   /** Whether all that was there is drawn where it was; a joined package may have grown. */

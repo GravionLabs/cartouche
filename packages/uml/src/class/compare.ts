@@ -2,14 +2,24 @@
 // where it stays at its old position unless something new stands there; then both are laid out
 // together, and what a card with removed members would cover makes room for it.
 
-import { ancestorsOf, nestingOf, type Rect, type SvgOptions } from '@gravionlabs/cartouche-format';
+import {
+  ancestorsOf,
+  annotationIds,
+  bendsAfterMove,
+  nestingOf,
+  type Point,
+  type Rect,
+  type SvgOptions,
+} from '@gravionlabs/cartouche-format';
 import {
   BADGE,
   changeSummary,
   type Mark,
   fieldChanges,
   merge,
+  mergeAnnotations,
   pair,
+  withoutCovering,
 } from '@gravionlabs/cartouche-drawing';
 import {
   attributeSignature,
@@ -52,23 +62,30 @@ function together(
   const relations = byId(from.relations, to.relations);
 
   // An id of something removed may name something else in the new diagram, also where a package
-  // names an unknown one as its parent: what is put back must not give that a meaning.
+  // names an unknown one as its parent, or a note or frame names one: what is put back must not give
+  // that a meaning.
   const taken = new Set([
     ...[...to.packages, ...to.classes, ...to.relations].map(({ id }) => id),
     ...to.packages.flatMap((p) => p.parent ?? []),
+    ...annotationIds(to),
   ]);
+  const free = (id: string) => {
+    let next = id;
+    while (taken.has(next)) next += '~';
+    taken.add(next);
+    return next;
+  };
   const renamed = new Map<object, string>();
   const newIds = new Map<string, string>();
   for (const value of [...packages.removed, ...classes.removed, ...relations.removed]) {
-    let { id } = value;
-    while (taken.has(id)) id += '~';
-    taken.add(id);
-    renamed.set(value, id);
+    renamed.set(value, free(value.id));
   }
   for (const value of [...packages.removed, ...classes.removed]) {
     newIds.set(value.id, renamed.get(value)!);
   }
   const at = (id: string) => newIds.get(id) ?? id;
+  /** The removed relation each one that is put back stands for. */
+  const originals = new Map<Relation, Relation>();
 
   const changedIds = (element: string) =>
     new Set(
@@ -148,16 +165,93 @@ function together(
       to.relations,
       relations,
       (r) => ({ ...r }),
-      (r) => ({ ...r, id: renamed.get(r)!, from: at(r.from), to: at(r.to) }),
+      (r) => {
+        const ghost = { ...r, id: renamed.get(r)!, from: at(r.from), to: at(r.to) };
+        originals.set(ghost, r);
+        return ghost;
+      },
     ),
   };
-  const clear = withoutCovered(diagram, to, marks);
+  const clear = withBends(withoutCovered(diagram, to, marks), from, to, originals, marks);
   const room = spread(clear, new Map(to.classes.map((c) => [c.id, c])));
   for (const [old, now] of room.moved) {
     const mark = marks.get(old);
     if (mark) marks.set(now, mark);
   }
-  return { diagram: room.diagram, marks };
+
+  const targets = new Map([
+    ...[...from.packages, ...from.classes, ...from.relations].map(({ id }) => [id, id] as const),
+    ...[...renamed].map(([value, id]) => [(value as { id: string }).id, id] as const),
+  ]);
+  const merged = mergeAnnotations(from.annotations ?? [], to.annotations ?? [], {
+    idOf: free,
+    targetOf: (id) => targets.get(id),
+  });
+  for (const [annotation, mark] of merged.marks) marks.set(annotation, mark);
+  if (merged.annotations.length === 0) return { diagram: room.diagram, marks };
+  const both = { ...room.diagram, annotations: merged.annotations };
+  const annotations = withoutCovering(
+    merged.annotations,
+    marks,
+    () => coverable(from),
+    () => coverable(both, (value) => marks.get(value) !== 'removed'),
+  );
+  return { diagram: { ...both, annotations }, marks };
+}
+
+/** What a removed note must not cover: every class, and every package or the head of a full one. */
+function coverable(diagram: ClassDiagram, stays: (value: Class | Package) => boolean = () => true) {
+  const { elements, annotations: places } = layoutClassDiagram(diagram);
+  const holders = new Set([
+    ...diagram.packages.flatMap((p) => p.parent ?? []),
+    ...diagram.classes.flatMap((c) => c.package ?? []),
+  ]);
+  const cards = new Map(
+    [...diagram.packages, ...diagram.classes].filter(stays).map(({ id }) => {
+      const rect = elements.get(id)!;
+      return [id, holders.has(id) ? { ...rect, height: PACKAGE_HEAD } : rect] as const;
+    }),
+  );
+  return { cards, places };
+}
+
+/**
+ * `diagram` with the bends where its lines are drawn: a relation whose two ends stand elsewhere than
+ * in the diagram it comes from, by the same offset, takes its bends along.
+ */
+function withBends(
+  diagram: ClassDiagram,
+  from: ClassDiagram,
+  to: ClassDiagram,
+  originals: ReadonlyMap<Relation, Relation>,
+  marks: Map<object, Mark>,
+): ClassDiagram {
+  if (!diagram.relations.some((r) => r.bends)) return diagram;
+  const drawn = layoutClassDiagram(diagram).elements;
+  const old = layoutClassDiagram(from).elements;
+  const now = layoutClassDiagram(to).elements;
+  return {
+    ...diagram,
+    relations: diagram.relations.map((relation) => {
+      if (!relation.bends) return relation;
+      const original = originals.get(relation);
+      const source = original ?? relation;
+      const was = original ? old : now;
+      const offset = (id: string, sourceId: string): Point | undefined => {
+        const [a, b] = [was.get(sourceId), drawn.get(id)];
+        return a && b && { x: b.x - a.x, y: b.y - a.y };
+      };
+      const start = offset(relation.from, source.from);
+      const end = offset(relation.to, source.to);
+      if (!start || !end) return relation;
+      const bends = bendsAfterMove(relation.bends, start, end);
+      if (bends === relation.bends) return relation;
+      const next = { ...relation, bends };
+      const mark = marks.get(relation);
+      if (mark) marks.set(next, mark);
+      return next;
+    }),
+  };
 }
 
 /** The members of a kept class with the removed ones, each marked. */

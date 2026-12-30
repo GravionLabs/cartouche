@@ -1,5 +1,6 @@
 import guide from '../../../../docs/guide/shortcuts.md' with { loader: 'text' };
 import {
+  ANNOTATION_SHORTCUTS,
   ariaKeys,
   keyCaps,
   keyText,
@@ -71,6 +72,10 @@ describe('the list of shortcuts', () => {
       'A',
       'M',
       'Enter',
+      // The handles on the bends of a relation.
+      'Enter',
+      '↑, ↓, ←, →',
+      'Delete, Backspace',
       'C',
       'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
       'Alt+↑, Alt+↓, Alt+←, Alt+→',
@@ -195,6 +200,7 @@ describe('the list of shortcuts', () => {
 
     const lists = [
       ['All', SHORTCUTS],
+      ['With notes and frames', Object.values(ANNOTATION_SHORTCUTS)],
       ['Class', CLASS_SHORTCUTS],
       ['Entity-relationship', ER_SHORTCUTS],
       ['Sequence', SEQUENCE_SHORTCUTS],

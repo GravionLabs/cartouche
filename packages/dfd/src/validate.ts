@@ -1,9 +1,12 @@
 import {
+  type AnnotationFindingCode,
+  annotationFindings,
   type DocumentPath,
   type Finding,
   parentCyclesOf,
   type Severity,
 } from '@gravionlabs/cartouche-format';
+import { dataFlowDiagramAnnotations } from './annotations';
 import type { DataFlowDiagram, DataFlowElementType } from './model';
 import { hasProcess, holdsElements, mayFlow } from './rules';
 
@@ -23,8 +26,8 @@ export const DATA_FLOW_FINDING_SEVERITY = {
 
 export type DataFlowFindingCode = keyof typeof DATA_FLOW_FINDING_SEVERITY;
 
-export interface DataFlowFinding extends Finding<DataFlowFindingCode> {
-  /** The id of the flow or element the finding is about. */
+export interface DataFlowFinding extends Finding<DataFlowFindingCode | AnnotationFindingCode> {
+  /** The id of the flow, element, note or frame the finding is about. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
@@ -155,5 +158,6 @@ export function validateDataFlowDiagram(diagram: DataFlowDiagram): readonly Data
     }
   });
 
+  findings.push(...annotationFindings(diagram, dataFlowDiagramAnnotations.targets(diagram)));
   return findings;
 }

@@ -224,7 +224,8 @@ export class SessionSync {
       document.store.takeOverSchemaLine(schemaLine);
     } else {
       if (document) this.registry.close(document.id);
-      document = this.registry.openLoaded(module, { model, name: editor.label, schemaLine });
+      const { file } = host;
+      document = this.registry.openLoaded(module, { model, name: editor.label, schemaLine, file });
     }
     const { injector, store } = document;
     if (host.readOnly && !this.locked.has(document)) {

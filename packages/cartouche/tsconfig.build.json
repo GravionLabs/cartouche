@@ -13,7 +13,8 @@
     "../mindmap/src/**/*.ts",
     "../flowchart/src/**/*.ts",
     "../dfd/src/**/*.ts",
+    "../code/src/**/*.ts",
     "../markdown/src/**/*.ts"
   ],
-  "exclude": ["../*/src/**/*.spec.ts", "../*/src/**/*.perf.ts"]
+  "exclude": ["../*/src/**/*.spec.ts", "../*/src/**/*.perf.ts", "../code/src/testing-*.ts"]
 }

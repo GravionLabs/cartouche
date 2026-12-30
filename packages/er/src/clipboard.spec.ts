@@ -50,9 +50,14 @@ describe('copy and paste of entities', () => {
   it('pastes them beside the originals under new ids', () => {
     const copy = copyErElements(SHOP, ['customer', 'order'])!;
 
-    const { diagram, ids } = pasteErElements(SHOP, copy);
+    const { diagram, ids, idOf } = pasteErElements(SHOP, copy);
 
     expect(ids).toEqual(['customer-2', 'order-2', 'customer-order']);
+    expect([...idOf]).toEqual([
+      ['customer', 'customer-2'],
+      ['order', 'order-2'],
+      ['places', 'customer-order'],
+    ]);
     expect(diagram.entities.slice(0, 3)).toEqual(SHOP.entities);
     expect(diagram.relationships.at(-1)).toMatchObject({
       from: 'customer-2',
@@ -124,5 +129,45 @@ describe('align and distribute entities', () => {
 
     expect(rects(next).get('item')).toEqual(rects(before).get('item'));
     expect(next.entities.every((e) => e.position)).toBe(true);
+  });
+});
+
+describe('pasting relationships with bends', () => {
+  const BENT: ErDiagram = {
+    ...SHOP,
+    relationships: SHOP.relationships.map((r) => ({
+      ...r,
+      bends: [
+        { x: 300, y: 100 },
+        { x: 300, y: 250 },
+      ],
+    })),
+  };
+
+  it('moves the bends with the pasted block', () => {
+    const { diagram } = pasteErElements(BENT, copyErElements(BENT, ['customer', 'order'])!);
+
+    const { x, y } = diagram.entities.find((e) => e.id === 'customer-2')!.position!;
+    // The original stands at 0, 0.
+    expect({ x, y }).not.toEqual({ x: 0, y: 0 });
+    expect(diagram.relationships.at(-1)!.bends).toEqual([
+      { x: 300 + x, y: 100 + y },
+      { x: 300 + x, y: 250 + y },
+    ]);
+  });
+
+  it('gives pasted relationships none when the block gets no place', () => {
+    // A position here would move what the layout places.
+    const target: ErDiagram = {
+      ...SHOP,
+      entities: [{ id: 'here', name: 'Here', attributes: [] }],
+      relationships: [],
+    };
+
+    const { diagram } = pasteErElements(target, copyErElements(BENT, ['customer', 'order'])!);
+
+    expect(diagram.entities.at(-1)!.position).toBeUndefined();
+    expect(diagram.relationships).toHaveLength(1);
+    expect(diagram.relationships[0]).not.toHaveProperty('bends');
   });
 });

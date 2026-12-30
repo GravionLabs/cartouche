@@ -1,5 +1,6 @@
 import {
   type Point,
+  annotationEntries,
   omitUnset,
   roundPoint,
   writeJson,
@@ -32,6 +33,7 @@ function documentEntry(diagram: ClassDiagram): object {
     packages: diagram.packages.map(packageEntry),
     classes: diagram.classes.map(classEntry),
     relations: diagram.relations.map(relationEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 
@@ -80,7 +82,8 @@ function methodEntry(method: Method): object {
   });
 }
 
-function relationEntry({ id, kind, from, to, navigable, label, multiplicity }: Relation): object {
+function relationEntry(relation: Relation): object {
+  const { id, kind, from, to, navigable, label, multiplicity, bends } = relation;
   return omitUnset({
     id,
     kind,
@@ -89,6 +92,7 @@ function relationEntry({ id, kind, from, to, navigable, label, multiplicity }: R
     navigable,
     label,
     multiplicity: multiplicity && omitUnset({ from: multiplicity.from, to: multiplicity.to }),
+    bends: bends?.length ? bends.map(pointEntry) : undefined,
   });
 }
 

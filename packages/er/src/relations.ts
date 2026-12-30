@@ -3,7 +3,7 @@
 import {
   byPair,
   labelPlace,
-  orthogonal,
+  orthogonalThrough,
   pairOf,
   PARALLEL_GAP,
   RectIndex,
@@ -11,8 +11,8 @@ import {
   textSize,
 } from '@gravionlabs/cartouche-drawing';
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
-import { END_ROOM, type ErDiagramLayout } from './layout';
-import { SIGN } from './markers';
+import type { ErDiagramLayout } from './layout';
+import { END_ROOM, SIGN } from './markers';
 import type { ErDiagram, Relationship } from './model';
 import { oneLine } from './size';
 
@@ -55,9 +55,11 @@ export function drawErRelationships(
     const points =
       relationship.from === relationship.to
         ? route
-        : orthogonal(
+        : orthogonalThrough(
             route[0]!,
             route[route.length - 1]!,
+            // The bends; without any it is the automatic line.
+            route.slice(1, -1),
             rect(relationship.from),
             rect(relationship.to),
             obstacles,

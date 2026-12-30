@@ -5,11 +5,14 @@
   [groups]="groups()"
   [nodes]="nodes()"
   [connections]="connections()"
+  [annotations]="layout().annotations"
   [markers]="markers"
   connectable
   (connectRequested)="onConnect($event)"
   (lineLetGo)="onLineLetGo($event)"
   (relinked)="onRelinked($event)"
+  (bendsDragged)="bending.set($event)"
+  (bendsChanged)="onBendsChanged($event)"
   (moved)="onMoved($event)"
   (draggedOver)="onDraggedOver($event)"
   (deleteRequested)="onDelete($event)"
@@ -53,7 +56,12 @@
     </div>
   </ng-template>
   <ng-template cxNode [cxNodeOf]="nodes()" let-node>
-    <div class="class-card" [style.--accent]="node.accent" [style.min-width.px]="node.width">
+    <div
+      class="class-card"
+      [style.--accent]="node.accent"
+      [style.--cx-card-height]="node.height + 'px'"
+      [style.min-width.px]="node.width"
+    >
       @let adds = addingTo(node.id);
       <div class="part head">
         @if (adds === 'stereotype') {

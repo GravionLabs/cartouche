@@ -1,4 +1,5 @@
 export { classDiagramKind } from './class/kind';
+export { classDiagramViewKind } from './class/view-kind';
 export { copyClassElements, pasteClassElements } from './class/clipboard';
 export { renderClassDiagramDiffSvg } from './class/compare';
 export { diffClassDiagrams } from './class/diff';
@@ -6,6 +7,8 @@ export { renderClassDiagramMarkdown } from './class/markdown';
 export { renderClassDiagramMermaid } from './class/mermaid';
 export { renderClassDiagramPlantUml } from './class/plantuml';
 export { readClassDiagramMermaid } from './class/mermaid-read';
+export { readClassDiagramPlantUml } from './class/plantuml-read';
+export { plantUmlKind, type PlantUmlKind } from './plantuml-kind';
 export {
   CLASS_MARKERS,
   CLASS_RELATION_STYLES,
@@ -44,6 +47,10 @@ export { formatAttribute, formatMethod, parseMemberLine, type MemberLine } from 
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
 export {
+  addBend,
+  moveBend,
+  moveBendsAlong,
+  removeBend,
   addAttribute,
   addValue,
   addClass,
@@ -91,6 +98,7 @@ export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
 export { renderSequenceDiagramPlantUml } from './sequence/plantuml';
 export { readSequenceDiagramMermaid } from './sequence/mermaid-read';
+export { readSequenceDiagramPlantUml } from './sequence/plantuml-read';
 export {
   PARTICIPANT_ICONS,
   SEQUENCE_MESSAGE_STYLES,
@@ -102,6 +110,7 @@ export {
   pasteSequenceElements,
   selectedSequenceItems,
 } from './sequence/clipboard';
+export { framedSequenceIds } from './sequence/part';
 export { sequenceElements, type SequenceElement } from './sequence/elements';
 export {
   FRAGMENT_KINDS,
@@ -424,6 +433,8 @@ export { copyDeploymentElements, pasteDeploymentElements } from './deployment/cl
 export { renderDeploymentDiagramDiffSvg } from './deployment/compare';
 export { diffDeploymentDiagrams } from './deployment/diff';
 export { deploymentDiagramKind } from './deployment/kind';
+export { deploymentDiagramViewKind } from './deployment/view-kind';
+export { readDeploymentDiagramCompose } from './deployment/compose-read';
 export { renderDeploymentDiagramMarkdown } from './deployment/markdown';
 export { renderDeploymentDiagramMermaid } from './deployment/mermaid';
 export { renderDeploymentDiagramPlantUml } from './deployment/plantuml';

@@ -1,7 +1,7 @@
 // What the command `cartouche` does with its arguments; `cli.ts` connects it to the process. Its output
 // and exit codes are a promise to the scripts of users.
 
-import { existsSync, globSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { text as readStream } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
@@ -16,6 +16,8 @@ import { diffDocuments, DiffError, type DiffInput, diffLines, drawDocumentDiff }
 import { baseNameOf, FORMS, TARGETS } from './targets';
 import type { Exported } from './export';
 import { lintDocument, type LocatedFinding } from './lint';
+import { linkedFilesBeside } from './linked-files';
+import { checkJsonName, checkOutput, type CommandIO, exists, UsageError, write } from './output';
 import type { Reduction } from './png';
 import { RenderError } from './render-error';
 
@@ -29,6 +31,8 @@ const USAGE = `Usage: cartouche lint [--format text|json|github] [--max-warnings
        cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
                         [--theme light|dark|auto] [--background none]
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
+       cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--public-only]
+                        [--without-members] [--dependencies] [--force]
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
        cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force] [--exit-zero]
        cartouche --version
@@ -38,12 +42,28 @@ deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.e
 context or container diagram (*.c4.yaml, *.c4.json), a mind map (*.mindmap.yaml, *.mindmap.json), a
 flowchart (*.flow.yaml, *.flow.json) or a data flow diagram (*.dfd.yaml, *.dfd.json).
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
-Mermaid text needs a file name. Findings name it <stdin>. "export - --to md" needs --out, which names
-the picture of the page. A file that is named "-" is given as ./-.
+Mermaid, PlantUML, SQL or DBML text or a Compose file needs a file name. Findings name it <stdin>. "export - --to md"
+needs --out, which names the picture of the page. A file that is named "-" is given as ./-.
 convert also reads a Mermaid class, sequence, state or entity-relationship diagram, mind map or
-flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file); what it leaves out is named on
-standard error.
-lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
+flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file), and a PlantUML class or
+sequence diagram (*.puml, *.plantuml), and the CREATE TABLE statements of an SQL file of PostgreSQL,
+SQLite, MySQL or MariaDB (*.sql) and a DBML file (*.dbml) as an entity-relationship diagram; what it leaves out is named on
+standard error. It reads a Docker Compose
+file (a name that ends in compose.yaml or compose.yml, or is like compose.dev.yml, without a field "kind" at its top) into a deployment
+diagram: services, images, dependencies, networks, named volumes with their paths in the container and
+published ports, no other values.
+import reads C# files and writes one class diagram in YAML, to --out or to standard output, with
+namespaces as packages, fields and properties as attributes, and methods. Bases become inheritances and
+realizations, a field or property of a type of the diagram an association; --dependencies adds one to each
+type that only methods use. --public-only leaves out types and members that are not public,
+--without-members attributes and methods, but no relation. A folder is read with everything below it, without bin/, obj/, node_modules/,
+folders with a leading dot, *.g.cs, *.Designer.cs and symbolic links; a file that is named is always
+read. --name sets the name of the diagram, else it is that of the first folder or file. More than 200
+types are no diagram; --max-types raises the limit. What is not read is named on standard error, one
+line each, "path:line: message". --force is as for export; --out takes no name for JSON.
+Exit codes: 0 written, 1 no type or too many types, 2 wrong use.
+lint checks diagram files, and whether the file that a reference of a sequence diagram names is there and
+a sequence diagram too; not for standard input. Exit codes: 0 no errors, 1 errors, 2 wrong use.
 --max-warnings <n> also exits 1 when the files have more than n warnings in all; infos do not count. Without it
 warnings do not change the exit code. The option takes a whole number from 0.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
@@ -84,6 +104,7 @@ const OPTIONS = {
   lint: ['format', 'max-warnings'],
   export: ['to', 'out', 'out-dir', 'name', 'theme', 'scale', 'background', 'force', 'check'],
   convert: ['to', 'out', 'force'],
+  import: ['out', 'name', 'max-types', 'public-only', 'without-members', 'dependencies', 'force'],
   diff: ['format', 'positions', 'exit-zero', 'to', 'out', 'theme', 'force'],
 } as const;
 
@@ -91,25 +112,11 @@ const OPTIONS = {
 const STDIN = '-';
 const nameOf = (file: string): string => (file === STDIN ? '<stdin>' : file);
 
-/** A mistake in how the command was called, or a file it names that cannot be read. */
-class UsageError extends Error {}
-
-/** What the command has of the process that runs it. */
-export interface CommandIO {
-  readonly stdin: AsyncIterable<string | Uint8Array>;
-  readonly stdout: {
-    /** One line of words. */
-    print(line: string): void;
-    /** The content of a written file, as it is. */
-    write(content: string | Uint8Array): void;
-  };
-  readonly stderr: { print(line: string): void };
-  readonly stdoutIsTerminal: boolean;
-}
-
 interface FileFinding extends LocatedFinding {
   readonly file: string;
 }
+
+export type { CommandIO } from './output';
 
 /** Runs `cartouche` with the arguments after its name and returns the exit code. */
 export async function run(args: string[], io: CommandIO): Promise<number> {
@@ -135,7 +142,7 @@ async function dispatch(args: string[], io: CommandIO): Promise<number> {
 
   const [command, ...rest] = positionals;
   if (command === undefined) throw new UsageError('No command.');
-  if (command !== 'lint' && command !== 'export' && command !== 'convert' && command !== 'diff') {
+  if (!isOneOf(Object.keys(OPTIONS) as (keyof typeof OPTIONS)[], command)) {
     throw new UsageError(`Unknown command "${command}".`);
   }
   const allowed: readonly string[] = OPTIONS[command];
@@ -144,6 +151,11 @@ async function dispatch(args: string[], io: CommandIO): Promise<number> {
 
   if (command === 'lint') return lint(rest, values, io);
   if (command === 'diff') return diff(rest, values, io);
+  if (command === 'import') {
+    // Loaded here: only `import` reads code, and only it needs the parser.
+    const { importCommand } = await import('./import-code');
+    return importCommand(rest, values, io);
+  }
   if (values['out-dir'] !== undefined) return exportInto(values['out-dir'], rest, values, io);
   if (values.name !== undefined) throw new UsageError('"--name" needs --out-dir.');
   return writeDocument(command, rest, values, io);
@@ -171,11 +183,16 @@ async function lint(
   // All files are read before the first line of output: a wrong use prints no findings.
   const inputs: { file: string; text: string }[] = [];
   for (const file of filesOf(patterns)) {
-    inputs.push({ file: nameOf(file), text: await readInput(file, io) });
+    inputs.push({ file, text: await readInput(file, io) });
   }
-  const findings: FileFinding[] = inputs.flatMap(({ file, text }) =>
-    lintDocument(text).map((finding) => ({ file, ...finding })),
-  );
+  const findings: FileFinding[] = inputs.flatMap(({ file, text }) => {
+    // Standard input has no folder to look from.
+    const look = file === STDIN ? undefined : linkedFilesBeside(file);
+    return lintDocument(text, undefined, look).map((finding) => ({
+      file: nameOf(file),
+      ...finding,
+    }));
+  });
 
   if (format === 'json') {
     io.stdout.print(JSON.stringify({ findings }, undefined, 2));
@@ -302,14 +319,6 @@ function themeOf(theme: string | undefined, to: string): SvgOptions['theme'] {
   return theme;
 }
 
-/** What can be told about the output before the work; the write checks again. */
-function checkOutput(to: string, out: string | undefined, force: boolean, io: CommandIO): void {
-  if (to === 'png' && out === undefined && io.stdoutIsTerminal) {
-    throw new UsageError('A PNG is not text; name a file with --out or pipe the output.');
-  }
-  if (out !== undefined && !force && existsSync(out)) throw exists(out);
-}
-
 function emit(
   content: string | Uint8Array,
   out: string | undefined,
@@ -370,11 +379,7 @@ async function writeDocument(
       `"${out}" is a name for YAML; JSON is named *.uml.json, *.er.json, *.c4.json, *.mindmap.json, *.flow.json or *.dfd.json.`,
     );
   }
-  if (out !== undefined && to === 'yaml' && /\.json$/i.test(out)) {
-    throw new UsageError(
-      `"${out}" is a name for JSON; YAML is named *.uml.yaml, *.er.yaml, *.c4.yaml, *.mindmap.yaml, *.flow.yaml or *.dfd.yaml.`,
-    );
-  }
+  if (to === 'yaml') checkJsonName(out);
   // There is no name of an input to take it from.
   if (to === 'md' && file === STDIN && out === undefined) {
     throw new UsageError('"--to md" of standard input needs --out, which names its picture.');
@@ -388,7 +393,7 @@ async function writeDocument(
   let reduced: Reduction | undefined;
   if (command === 'convert') {
     const { importDocument, importProblem, isImported } = await import('./import');
-    if (isImported(file)) {
+    if (isImported(file, text)) {
       try {
         const imported = await importDocument(basename(file), text);
         for (const note of imported.notes) io.stderr.print(`cartouche: ${note}`);
@@ -596,18 +601,6 @@ const escapeData = (value: string): string =>
 const escapeProperty = (value: string): string =>
   escapeData(value).replaceAll(':', '%3A').replaceAll(',', '%2C');
 
-const exists = (path: string) => new UsageError(`"${path}" exists; --force replaces it.`);
-
-function write(path: string, content: string | Uint8Array, force: boolean): void {
-  try {
-    writeFileSync(path, content, { flag: force ? 'w' : 'wx' });
-  } catch (error) {
-    const { code, message } = error as NodeJS.ErrnoException;
-    if (code === 'EEXIST') throw exists(path);
-    throw new UsageError(`Cannot write "${path}": ${message}`);
-  }
-}
-
 function parse(args: string[]) {
   try {
     return parseArgs({
@@ -620,9 +613,13 @@ function parse(args: string[]) {
         out: { type: 'string' },
         'out-dir': { type: 'string' },
         name: { type: 'string' },
+        'max-types': { type: 'string' },
         theme: { type: 'string' },
         scale: { type: 'string' },
         background: { type: 'string' },
+        'public-only': { type: 'boolean' },
+        'without-members': { type: 'boolean' },
+        dependencies: { type: 'boolean' },
         force: { type: 'boolean' },
         check: { type: 'boolean' },
         positions: { type: 'boolean' },

@@ -1,3 +1,4 @@
+import { ANNOTATION_FIELDS } from '@gravionlabs/cartouche-format';
 import { Ajv2020 } from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
 import { DIRECTIONS, NODE_COLORS, SPACINGS, readYaml } from '@gravionlabs/cartouche-format';
@@ -29,6 +30,12 @@ const withRelationship = (fields: object) => ({
 });
 
 describe('the JSON Schema of entity-relationship diagrams', () => {
+  it('has the fields of notes and frames', () => {
+    for (const name of ['note', 'frame'] as const) {
+      expect(Object.keys(schema.$defs[name].properties)).toEqual(ANNOTATION_FIELDS[name]);
+    }
+  });
+
   it('has the fields of the reader', () => {
     const { $defs, properties } = schema;
     expect(Object.keys(properties)).toEqual(['$schema', ...FIELDS.diagram]);
@@ -64,6 +71,10 @@ describe('the JSON Schema of entity-relationship diagrams', () => {
     ['fractional positions', withEntity({ position: { x: -1.5, y: 2 } })],
     ['all flags', withAttribute({ key: true, foreign: true, unique: false, optional: false })],
     ['a relationship', withRelationship({ label: '', identifying: false })],
+    ['bends', withRelationship({ bends: [{ x: 1.5, y: 2 }] })],
+    ['no bends in the list', withRelationship({ bends: [] })],
+    ['a free note', { ...HEAD, annotations: [{ id: 'n', type: 'note', text: 'N', color: 'red' }] }],
+    ['a frame', { ...HEAD, annotations: [{ id: 'f', type: 'frame', around: ['x'] }] }],
   ])('and the reader both accept %s', (_what, document) => {
     expect(validate(document)).toBe(true);
     expect(reads(JSON.stringify(document))).toBe(true);
@@ -88,6 +99,12 @@ describe('the JSON Schema of entity-relationship diagrams', () => {
     ['half a cardinality', withRelationship({ cardinality: { to: 'one' } })],
     ['an unknown cardinality', withRelationship({ cardinality: { from: 'two', to: 'one' } })],
     ['a text as identifying', withRelationship({ identifying: 'yes' })],
+    ['half a bend', withRelationship({ bends: [{ x: 1 }] })],
+    ['a note without text', { ...HEAD, annotations: [{ id: 'n', type: 'note' }] }],
+    [
+      'a frame without elements',
+      { ...HEAD, annotations: [{ id: 'f', type: 'frame', around: [] }] },
+    ],
   ])('and the reader both refuse %s', (_what, document) => {
     const json = JSON.stringify(document);
     expect(validate(JSON.parse(json))).toBe(false);

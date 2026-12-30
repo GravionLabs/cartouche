@@ -1,9 +1,10 @@
 // Follows Ariadne (https://github.com/GravionLabs/ariadne): apps/vscode/src/saga-editor-provider.ts
 // at commit 58d8016414153d1d95d87b334252690f5e75b6d6.
 
-import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { EditorSession } from './editor-session';
+import { openLinked } from './open-linked';
+import { randomHex } from './random';
 import { isShown } from './tabs';
 import { VIEW_TYPE, type Views } from './views';
 import { webviewHtml } from './webview-html';
@@ -37,6 +38,7 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
           text: document.getText(),
           version: document.version,
           ...(writable ? {} : { readOnly: true as const }),
+          ...(document.isUntitled ? {} : { file: document.uri.path.split('/').pop()! }),
         }),
         // VS Code refuses the edit if the document changes before it is applied, as the extension
         // host sends the version it knows along. One edit is one undo step.
@@ -64,6 +66,7 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
           return chosen?.id ?? null;
         },
         copy: (text) => vscode.env.clipboard.writeText(text),
+        openLinked: (path) => openLinked(document, path, this.views),
       },
     );
 
@@ -81,7 +84,10 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
       // VS Code closes a diagram without asking when the change came too late for it to know. The
       // change is then applied here and the diagram shown again, unsaved.
       const applied = await session.close();
-      if ((applied || document.isDirty) && !isShown(document.uri)) {
+      // An untitled document stays dirty when it is closed with "Don't Save", which it must be. VS
+      // Code knows that it has changes from the start, so it always asks.
+      const unsaved = document.isDirty && !document.isUntitled;
+      if ((applied || unsaved) && !isShown(document.uri)) {
         this.views.ask(document.uri);
         await vscode.commands.executeCommand('vscode.openWith', document.uri, VIEW_TYPE);
       }
@@ -93,7 +99,7 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
     );
     webview.html = webviewHtml(new TextDecoder().decode(index), {
       cspSource: webview.cspSource,
-      nonce: randomBytes(16).toString('base64url'),
+      nonce: randomHex(16),
       baseUri: webview.asWebviewUri(this.webviewRoot).toString(),
     });
   }

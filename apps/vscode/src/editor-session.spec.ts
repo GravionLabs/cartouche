@@ -1,11 +1,13 @@
 import { type HostMessage, PROTOCOL_VERSION } from '@gravionlabs/cartouche-editor-protocol';
 import { EditorSession, type SessionDocument } from './editor-session';
+import { LinkedPathError } from './linked-path';
 
 const v = PROTOCOL_VERSION;
 
 /** A document as VS Code keeps it, with CRLF if asked for. */
 function fake(text = 'one', eol = '\n') {
   const posted: HostMessage[] = [];
+  const openLinked = vi.fn<(path: string) => Promise<void>>(async () => {});
   const state = { text, version: 1, writable: true, readOnly: false, undo: [] as string[] };
   let before: () => void = () => {};
   let after: () => void = () => {};
@@ -36,6 +38,7 @@ function fake(text = 'one', eol = '\n') {
     copy: async () => {
       throw new Error('no clipboard');
     },
+    openLinked,
   });
   const edit = async (id: string, next: string, version: number) => {
     session.receive({ v, type: 'edit', id, text: next, version });
@@ -45,6 +48,7 @@ function fake(text = 'one', eol = '\n') {
     session,
     state,
     posted,
+    openLinked,
     change,
     edit,
     beforeApply: (run: () => void) => (before = run),
@@ -212,6 +216,40 @@ describe('EditorSession', () => {
     change('theirs');
 
     expect(posted).toEqual([{ v, type: 'changed', text: 'theirs', version: 2 }]);
+  });
+
+  it('opens the diagram of a reference, by the path as it is written', async () => {
+    const { session, posted, openLinked } = fake();
+    session.receive({ v, type: 'open-linked', id: 'a', path: './sub/b.uml.yaml' });
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+
+    expect(openLinked.mock.calls).toEqual([['./sub/b.uml.yaml']]);
+    expect(posted).toEqual([{ v, type: 'opened', id: 'a' }]);
+  });
+
+  it.each([
+    [new LinkedPathError('denied', 'Refused.'), 'denied', 'Refused.'],
+    [new LinkedPathError('not-found', 'Gone.'), 'not-found', 'Gone.'],
+    [new Error('No connection.'), 'other', 'No connection.'],
+  ])('answers when the diagram of a reference does not open: %s', async (error, code, message) => {
+    const { session, posted, openLinked } = fake();
+    openLinked.mockRejectedValue(error);
+    session.receive({ v, type: 'open-linked', id: 'a', path: 'b.uml.yaml' });
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+
+    expect(posted).toEqual([{ v, type: 'failed', id: 'a', code, message }]);
+  });
+
+  it('opens nothing for a message with a wrong shape', async () => {
+    const { session, posted, openLinked } = fake();
+    session.receive({ v, type: 'open-linked', id: 'a' });
+    session.receive({ v, type: 'open-linked', id: 'a', path: 1 });
+    session.receive({ v, type: 'open-linked', path: 'b.uml.yaml' });
+    session.receive({ v, type: 'read', id: 'b' });
+    await session.idle();
+
+    expect(openLinked).not.toHaveBeenCalled();
+    expect(posted.map((message) => message.type)).toEqual(['document']);
   });
 
   it('ignores what is not part of the protocol, and answers a failure', async () => {

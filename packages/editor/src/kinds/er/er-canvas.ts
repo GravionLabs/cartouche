@@ -17,7 +17,6 @@ import {
   type Attribute,
   type AttributeRow,
   type Cardinalities,
-  drawErRelationships,
   ENTITY_CARD,
   type Entity,
   entityCompartments,
@@ -31,7 +30,7 @@ import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import { GridPreference } from '../../canvas/grid-preference';
 import type {
-  CanvasConnection,
+  CanvasBends,
   CanvasLink,
   CanvasMove,
   CanvasNode,
@@ -43,15 +42,15 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { ViewMode } from '../../canvas/view-mode';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
-import { accentOf } from '../accent';
-import { DiagramClipboard } from '../diagram-clipboard';
+import { accentOf } from '../../canvas/accent';
+import { cutFrom, DiagramClipboard } from '../diagram-clipboard';
 import { moveSelection } from '../move-selection';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineTextInPlace } from '../line-text-in-place';
 import { RenameField } from '../rename-field';
 import { CardinalityChoice } from './cardinality-choice';
-import { CARDINALITY_TEXTS } from './cardinality-texts';
 import { copyText, duplicate, pasteText } from './er-clipboard';
+import { relationshipConnections } from './er-canvas-items';
 import { ADD_ATTRIBUTE, ADD_BESIDE, DUPLICATE, EDIT_LABEL, MOVE_SELECTION } from './er-shortcuts';
 import {
   addAttributeLine,
@@ -60,6 +59,7 @@ import {
   addNewEntity,
   attributeLine,
   changeAttributeLine,
+  changeBends,
   moveElements,
   moveRelationshipEnd,
   relate,
@@ -212,7 +212,7 @@ export class ErCanvas {
     });
   }
 
-  private readonly layout = computed(() => layoutErDiagram(this.store.model()));
+  protected readonly layout = computed(() => layoutErDiagram(this.store.model()));
 
   protected readonly nodes = computed<readonly EntityNode[]>(() => {
     const { elements } = this.layout();
@@ -235,38 +235,20 @@ export class ErCanvas {
 
   protected readonly markers = ER_MARKERS;
 
-  /** The relationships as the SVG draws them: the same lines, signs and texts in the same places. */
-  protected readonly connections = computed<readonly CanvasConnection[]>(() => {
-    const diagram = this.store.model();
-    const { relationships, texts } = drawErRelationships(diagram, this.layout());
-    const names = new Map(diagram.entities.map((e) => [e.id, e.name]));
-    return relationships.map(({ relationship, points }) => {
-      const { id, from, to, cardinality, identifying, label } = relationship;
-      return {
-        id,
-        sourceId: from,
-        targetId: to,
-        path: points,
-        dashed: !identifying,
-        startMarker: `${cardinality.from}-start`,
-        endMarker: `${cardinality.to}-end`,
-        label: [
-          `${identifying ? 'Identifying relationship' : 'Relationship'} from ` +
-            `${names.get(from)} (${CARDINALITY_TEXTS[cardinality.from]}) to ` +
-            `${names.get(to)} (${CARDINALITY_TEXTS[cardinality.to]})`,
-          label && oneLine(label),
-        ]
-          .filter(Boolean)
-          .join(', '),
-        texts: texts
-          .filter((text) => text.relationshipId === id)
-          .map(({ text, x, y }) => ({
-            key: 'label',
-            text,
-            position: { x, y },
-          })),
-      };
-    });
+  /** The bends of a relationship while one is dragged: shown, but no part of the document yet. */
+  protected readonly bending = signal<CanvasBends | undefined>(undefined);
+  private readonly bendingId = computed(() => this.bending()?.id);
+  /** The document as the first bend changes it, so that not every movement places the entities. */
+  private readonly bendable = computed(() => {
+    const id = this.bendingId();
+    const model = this.store.model();
+    return id === undefined ? model : changeBends(model, { id, bends: [{ x: 0, y: 0 }] });
+  });
+  protected readonly connections = computed(() => {
+    const bending = this.bending();
+    if (!bending) return relationshipConnections(this.store.model(), this.layout());
+    const model = changeBends(this.bendable(), bending);
+    return relationshipConnections(model, layoutErDiagram(model));
   });
 
   /** The label of a relationship, edited on its line. */
@@ -299,8 +281,8 @@ export class ErCanvas {
     locked: () => this.store.locked(),
     busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
-    cut: ({ ids }) => {
-      this.store.apply((model) => removeElements(model, ids));
+    cut: (copied) => {
+      cutFrom(this.store, copied, (model) => removeElements(model, copied.ids));
       this.selection.clear();
     },
     paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
@@ -766,6 +748,15 @@ export class ErCanvas {
 
   protected onRelinked(change: CanvasRelink): void {
     this.store.apply((model) => moveRelationshipEnd(model, change));
+  }
+
+  protected onBendsChanged(change: CanvasBends): void {
+    const before = this.store.model();
+    const count = before.relationships.find((r) => r.id === change.id)?.bends?.length ?? 0;
+    this.store.apply((model) => changeBends(model, change));
+    if (this.store.model() === before) return;
+    const more = change.bends.length - count;
+    this.announce(`Bend ${more > 0 ? 'added' : more < 0 ? 'removed' : 'moved'}`);
   }
 
   protected addEntity(): void {

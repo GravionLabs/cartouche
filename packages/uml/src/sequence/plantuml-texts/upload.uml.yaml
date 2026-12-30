@@ -1,0 +1,66 @@
+# Colors and other styles of arrows and activations are left out.
+# Circles at the ends of arrows are left out.
+# Half arrowheads are drawn as whole ones.
+# Notes left or right are read as notes on a participant.
+# Shapes of hnote and rnote are drawn as notes.
+# Colors of notes are left out.
+# An activation ends after the next reply of its participant; other ends are lost.
+kind: sequence-diagram
+version: 1
+name: Untitled
+participants:
+  - id: User
+    name: User
+    kind: actor
+  - id: Client
+    name: Client
+    kind: participant
+  - id: Server
+    name: Server
+    kind: participant
+  - id: Storage
+    name: Storage
+    kind: participant
+messages:
+  - id: m1
+    from: User
+    to: Client
+    text: choose a file
+    kind: sync
+    activate: true
+  - id: m2
+    from: Client
+    to: Server
+    text: send
+    kind: sync
+    activate: true
+  - id: m3
+    from: Server
+    to: Storage
+    text: write
+    kind: sync
+    activate: true
+  - id: m4
+    from: Storage
+    to: Server
+    text: written
+    kind: reply
+  - id: m5
+    from: Storage
+    to: Server
+    text: clean up
+    kind: reply
+  - id: m6
+    from: Server
+    to: Client
+    text: accepted
+    kind: reply
+notes:
+  - on:
+      - Client
+      - Server
+    after: m2
+    text: in pieces
+  - on: Server
+    after: m4
+    text: checked

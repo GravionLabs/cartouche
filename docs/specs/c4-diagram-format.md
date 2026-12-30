@@ -100,6 +100,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `spacing` | no | `compact`, `normal`, `spacious` |
 | `elements` | no | list of elements |
 | `relations` | no | list of relations |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 ### Element
 
@@ -132,13 +133,17 @@ The list of elements is flat: an element that lies in another, usually a contain
 
 There is one kind of relation; it leads from `from` to `to`.
 
+### Notes and frames
+
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). Its fields, how it is written and how it is drawn are those of [class diagrams](class-diagram-format.md#notes-and-frames); here `to` and `around` name an element or a relation. They have no meaning for the model and do not move the elements. A note never covers the legend: the legend stands below the notes and frames too. The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
+
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `elements[2].position`.
-- The `id` of an element or relation is unique in the whole document.
+- The `id` of an element, relation, note or frame is unique in the whole document.
 - A `technology` or `shape` on another type than `container` is an error, also an empty one or `application`.
 - A `position` of a boundary that other elements lie in is an error. The JSON Schema cannot say this.
-- Whether `parent`, `from` and `to` name something that exists, and something of a fitting type, is not checked while reading: such a diagram opens, with [findings](#findings).
+- Whether `parent`, `from`, `to` and `around` name something that exists, and something of a fitting type, is not checked while reading: such a diagram opens, with [findings](#findings).
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
@@ -160,8 +165,11 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | a person, system or container has no relation, in a diagram that has a relation | warning | `element-without-relation` | `elements[i]` |
 | an element has the same name as an earlier one | warning | `duplicate-element-name` | `elements[i].name` |
 | no element lies in a boundary | warning | `empty-boundary` | `elements[i]` |
+| `to` of a note is no element or relation | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no element or relation | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
-The findings on relations come first, then those on elements.
+The findings on relations come first, then those on elements, then those on notes and frames.
 
 ## Writing
 

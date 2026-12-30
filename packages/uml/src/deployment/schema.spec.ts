@@ -1,6 +1,12 @@
 import { Ajv2020 } from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
-import { DIRECTIONS, NODE_COLORS, SPACINGS, readYaml } from '@gravionlabs/cartouche-format';
+import {
+  ANNOTATION_FIELDS,
+  DIRECTIONS,
+  NODE_COLORS,
+  SPACINGS,
+  readYaml,
+} from '@gravionlabs/cartouche-format';
 import {
   DEPLOYMENT_ELEMENT_TYPES,
   DEPLOYMENT_RELATION_KINDS,
@@ -29,6 +35,8 @@ const RELATION = { id: 'r', kind: 'depends-on', from: 'e', to: 'e' };
 const withElement = (fields: object) => ({ ...HEAD, elements: [{ ...ELEMENT, ...fields }] });
 const withRelation = (fields: object) => ({ ...HEAD, relations: [{ ...RELATION, ...fields }] });
 
+const withAnnotation = (annotation: object) => ({ ...HEAD, annotations: [annotation] });
+
 describe('the JSON Schema of deployment diagrams', () => {
   it('has the fields of the reader', () => {
     const { $defs, properties } = schema;
@@ -37,6 +45,7 @@ describe('the JSON Schema of deployment diagrams', () => {
     for (const name of ['element', 'relation', 'point'] as const) {
       expect({ [name]: of($defs[name]) }).toEqual({ [name]: FIELDS[name] });
     }
+    expect({ note: of($defs.note), frame: of($defs.frame) }).toEqual(ANNOTATION_FIELDS);
   });
 
   it('has the values of the reader', () => {
@@ -44,7 +53,7 @@ describe('the JSON Schema of deployment diagrams', () => {
     expect(properties.direction.enum).toEqual(DIRECTIONS);
     expect(properties.spacing.enum).toEqual(SPACINGS);
     expect($defs.element.properties.type.enum).toEqual(DEPLOYMENT_ELEMENT_TYPES);
-    expect($defs.element.properties.color.anyOf[0]!.enum).toEqual(NODE_COLORS);
+    expect($defs.color.anyOf[0]!.enum).toEqual(NODE_COLORS);
     expect($defs.relation.properties.kind.enum).toEqual(DEPLOYMENT_RELATION_KINDS);
   });
 
@@ -65,6 +74,8 @@ describe('the JSON Schema of deployment diagrams', () => {
     ['fractional positions', withElement({ position: { x: -1.5, y: 2 } })],
     ['a communication path', withRelation({ kind: 'communication-path' })],
     ['a relation with an empty label', withRelation({ label: '' })],
+    ['a free note', withAnnotation({ id: 'n', type: 'note', text: 'N', color: 'red' })],
+    ['a frame', withAnnotation({ id: 'f', type: 'frame', name: '', around: ['e'] })],
   ])('and the reader both accept %s', (_what, document) => {
     expect(validate(document)).toBe(true);
     expect(reads(JSON.stringify(document))).toBe(true);
@@ -91,6 +102,9 @@ describe('the JSON Schema of deployment diagrams', () => {
     ['a relation without source', withRelation({ from: undefined })],
     ['a relation without target', withRelation({ to: undefined })],
     ['a number as label', withRelation({ label: 1 })],
+    ['a note without text', withAnnotation({ id: 'n', type: 'note' })],
+    ['a frame without elements', withAnnotation({ id: 'f', type: 'frame', around: [] })],
+    ['an unknown type of annotation', withAnnotation({ id: 'n', type: 'line', text: 'N' })],
   ])('and the reader both refuse %s', (_what, document) => {
     const json = JSON.stringify(document);
     expect(validate(JSON.parse(json))).toBe(false);

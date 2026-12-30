@@ -8,6 +8,7 @@ publish = false
 
 # No Tauri, and nothing that needs a library of the system to build: the tests run everywhere.
 [dependencies]
+filepath = "0.2.0"
 trash = "5.4.2"
 
 [lints.rust]

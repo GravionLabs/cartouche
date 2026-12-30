@@ -1,14 +1,20 @@
 // Taking a part of an entity-relationship diagram over into the same or another one, as pure
 // functions.
 
-import { placesFor, type Point, unionRects } from '@gravionlabs/cartouche-format';
+import {
+  type PastedPart,
+  placesFor,
+  type Point,
+  shiftedBends,
+  unionRects,
+} from '@gravionlabs/cartouche-format';
 import { addEntity, addRelationship } from './edits';
 import { layoutErDiagram } from './layout';
 import { ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
 
 /**
  * The selected entities as a diagram of their own, or `undefined` when there are none, with the
- * relationships whose two ends are copied. Each entity has the place it is drawn at.
+ * relationships whose two ends are copied, with their bends. Each entity has the place it is drawn at.
  */
 export function copyErElements(diagram: ErDiagram, ids: readonly string[]): ErDiagram | undefined {
   const selected = new Set(ids);
@@ -36,14 +42,15 @@ export function copyErElements(diagram: ErDiagram, ids: readonly string[]): ErDi
  * An entity is taken for the original of a copied one when it has its id and name. The copies then
  * stand beside the originals; without originals they stand around `middle`. They get free places as
  * their positions if what is there is then drawn where it was; else the automatic layout places
- * them, as where a position would move entities it places.
+ * them, as where a position would move entities it places. The bends of the added relationships move
+ * with their block; without a place they have none.
  */
 export function pasteErElements(
   diagram: ErDiagram,
   copy: ErDiagram,
   middle?: Point,
-): { diagram: ErDiagram; ids: readonly string[] } {
-  if (copy.entities.length === 0) return { diagram, ids: [] };
+): PastedPart<ErDiagram> {
+  if (copy.entities.length === 0) return { diagram, ids: [], idOf: new Map() };
 
   const drawn = layoutErDiagram(diagram).elements;
   const shape = layoutErDiagram(copy).elements;
@@ -61,24 +68,29 @@ export function pasteErElements(
   /** The diagram with the copies, their block at `place`; without one they have no positions. */
   const add = (place: Point | undefined) => {
     let next = diagram;
-    const ids: string[] = [];
+    const offset = place && { x: place.x - block.x, y: place.y - block.y };
     const entityIds = new Map<string, string>();
     for (const { id, position: _, ...fields } of copy.entities) {
       const { x, y } = shape.get(id)!;
       next = addEntity(next, {
         ...fields,
-        ...(place ? { position: { x: x + place.x - block.x, y: y + place.y - block.y } } : {}),
+        ...(offset ? { position: { x: x + offset.x, y: y + offset.y } } : {}),
       });
       entityIds.set(id, next.entities.at(-1)!.id);
-      ids.push(next.entities.at(-1)!.id);
     }
-    for (const { id: _, from, to, ...fields } of copy.relationships) {
+    const idOf = new Map(entityIds);
+    for (const { id, from, to, bends, ...fields } of copy.relationships) {
       const ends = { from: entityIds.get(from), to: entityIds.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
-      next = addRelationship(next, { ...fields, from: ends.from, to: ends.to });
-      ids.push(next.relationships.at(-1)!.id);
+      next = addRelationship(next, {
+        ...fields,
+        from: ends.from,
+        to: ends.to,
+        ...(offset && bends ? { bends: shiftedBends(bends, offset) } : {}),
+      });
+      idOf.set(id, next.relationships.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, ids: [...idOf.values()], idOf };
   };
 
   /** Whether all entities that were there are drawn where they were. */

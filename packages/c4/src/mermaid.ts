@@ -1,6 +1,7 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { c4DiagramNameOf } from './annotations';
 import { describeC4Diagram } from './describe';
 import type { C4Diagram, C4Element, C4ElementType } from './model';
 import { liesIn, nestingOf, type C4Nesting } from './nesting';
@@ -80,6 +81,7 @@ export function renderC4DiagramMermaid(diagram: C4Diagram): string {
     lines.push(`  ${EXTERNAL}`, `  class ${external.join(',')} external`);
   }
 
+  comments.push(...mermaidAnnotations(diagram.annotations, c4DiagramNameOf(diagram)));
   return `${[...lines, ...comments].join('\n')}\n`;
 }
 

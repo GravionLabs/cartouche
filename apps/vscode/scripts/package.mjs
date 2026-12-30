@@ -3,7 +3,7 @@
 //   pnpm --filter cartouche-vscode package [version] [--no-build] [--out <folder>]
 //
 // The version is major.minor.patch (VS Code takes nothing else); the default is the one in package.json,
-// which is not changed. A 0.x version is packed as a pre-release. `--no-build` packs what is built.
+// which is not changed. `--no-build` packs what is built.
 //
 // Three files of the package are written here and not committed: `icon.png` from the icon of Cartouche,
 // `LICENSE` with both license texts (vsce takes one file) and `CHANGELOG.md`, which git-cliff makes from
@@ -20,12 +20,12 @@ import { writeIcon } from './icon.mjs';
 
 /**
  * The most bytes the .vsix may have. Who installs the extension downloads all of it, and a dependency, font or
- * WebAssembly that is bundled by accident shows in its size only. It had 2.76 MB when this was set (2026-12-26):
- * about 20 % are left for features, less than a second copy of the WebAssembly of the PNG export (0.95 MB
- * packed) needs. It is raised only for something that is meant to be in the file, with the reason and the new
+ * WebAssembly that is bundled by accident shows in its size only. It had 3.61 MB when this was set (2026-12-30),
+ * with the parser of "Class Diagram from Code…" (tree-sitter and the grammar of C#): about 20 % are left for
+ * features, less than a second copy of the WebAssembly of the PNG export (0.95 MB packed) needs. It is raised only for something that is meant to be in the file, with the reason and the new
  * size in the pull request, never only to make a check pass.
  */
-const SIZE_BUDGET = 3_300_000;
+const SIZE_BUDGET = 4_300_000;
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const repository = resolve(root, '../..');
@@ -69,6 +69,7 @@ const inExtension = [
   'packages/markdown',
 ];
 const drawnWith = [
+  'packages/code',
   'packages/format',
   'packages/drawing',
   'packages/uml',
@@ -100,7 +101,6 @@ await createVSIX({
   cwd: root,
   packagePath,
   version,
-  preRelease: version.startsWith('0.'),
   // Everything the extension needs is bundled into `dist`: no node_modules.
   dependencies: false,
   updatePackageJson: false,

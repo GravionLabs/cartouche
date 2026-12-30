@@ -5,7 +5,7 @@ import { DocumentRegistry } from '../documents/document-registry';
 import type { DocumentStore } from '../documents/document-store';
 import { provideEditorKinds } from '../documents/editor-kind';
 import { addBox, boxEditor, boxKind, type Boxes } from '../documents/testing-kind';
-import { HOST_ABILITIES, type HostAbility } from '../host/host';
+import { HOST_ABILITIES, type HostAbility, HostError } from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { DocumentFiles } from './document-files';
@@ -51,7 +51,7 @@ const importer: Importer<Boxes> = {
 };
 const editor = {
   ...boxEditor,
-  importPatterns: importer.filePatterns,
+  imports: [{ label: importer.label, patterns: importer.filePatterns }],
   load: async () => ({
     ...(await boxEditor.load()),
     kind: { ...kind, importers: [importer] },
@@ -150,6 +150,136 @@ describe('file actions of the shell', () => {
     expect(host.readFile('shop.boxes')).toBe(
       kind.serialize({ title: 'shop.MMD', boxes: ['a', 'b'] }),
     );
+  });
+
+  /** A kind whose importer shares the ending of its name with diagrams, as `*compose.yaml`. */
+  const importingYaml = (accepts?: Importer<Boxes>['accepts']) => ({
+    ...editor,
+    imports: [{ label: 'Lines', patterns: ['*stack.yaml'] }],
+    load: async () => ({
+      ...(await boxEditor.load()),
+      kind: { ...kind, importers: [{ ...importer, filePatterns: ['*stack.yaml'], accepts }] },
+    }),
+  });
+  const notADiagram: Importer<Boxes>['accepts'] = ([file]) => !file!.content.startsWith('{"kind"');
+
+  it('imports a file with the name of a diagram when an importer accepts it', async () => {
+    await setUp(undefined, [importingYaml(notADiagram)]);
+
+    await drop('my-stack.yaml', 'a');
+
+    expect(store().name()).toBe('my-stack');
+    expect(store().file()).toBeNull();
+    expect(store().dirty()).toBe(true);
+    host.saveNextAs('shop.boxes');
+    await files.save();
+    expect(host.readFile('my-stack.yaml')).toBe('a');
+  });
+
+  it.each([
+    ['that no importer accepts', notADiagram],
+    ['of an importer that cannot judge the content', undefined],
+  ])('reads a file with the name of a diagram %s as a diagram', async (_, accepts) => {
+    await setUp(undefined, [importingYaml(accepts)]);
+
+    await drop('stack.yaml', text('a'));
+
+    expect(store().name()).toBe('stack.yaml');
+    expect(store().file()?.name).toBe('stack.yaml');
+    expect(store().dirty()).toBe(false);
+    await change();
+    await files.save();
+    expect(host.readFile('stack.yaml')).toBe(text('a', 'b'));
+  });
+
+  it('opens an import and a diagram of such names picked together, in their order', async () => {
+    await setUp(undefined, [importingYaml(notADiagram)]);
+    host.writeFile('stack.yaml', 'x');
+    host.writeFile('old-stack.yaml', text('a'));
+    host.pickNext('stack.yaml', 'old-stack.yaml');
+
+    await files.open();
+    await settle();
+
+    expect(registry.documents().map((document) => document.store.name())).toEqual([
+      'stack',
+      'old-stack.yaml',
+    ]);
+    expect(files.messages()).toEqual([]);
+  });
+
+  it('imports a file with any name before the ending when its format was chosen', async () => {
+    await setUp(undefined, [importingYaml(notADiagram)]);
+    host.writeFile('other.yaml', 'a');
+    host.writeFile('old.yaml', text('b'));
+    host.pickNext('other.yaml', 'old.yaml');
+
+    await files.importFiles({ label: 'Lines', patterns: ['*stack.yaml'] });
+    await settle();
+
+    expect(files.messages()).toEqual([]);
+    expect(registry.documents().map(({ store }) => [store.name(), store.file()?.name])).toEqual([
+      ['other', undefined],
+      ['old.yaml', 'old.yaml'],
+    ]);
+  });
+
+  const LINES = { label: 'Lines', patterns: ['*.mmd', '*.mermaid'] };
+
+  it('imports a file of another format than the chosen one, as Open does', async () => {
+    await setUp();
+    host.writeFile('a.mmd', 'a');
+    host.pickNext('a.mmd');
+
+    await files.importFiles({ label: 'Other', patterns: ['*stack.yaml'] });
+    await settle();
+
+    expect(files.messages()).toEqual([]);
+    expect(store().name()).toBe('a');
+    expect(store().file()).toBeNull();
+  });
+
+  it('imports the files picked in a dialog for one format, as Open reads them', async () => {
+    await setUp();
+    host.writeFile('a.mmd', 'a');
+    host.writeFile('b.mermaid', 'b');
+    host.pickNext('a.mmd', 'b.mermaid');
+    const open = vi.spyOn(host, 'open');
+
+    await files.importFiles(LINES);
+    await settle();
+
+    expect(open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: [{ description: 'Lines', patterns: ['*.mmd', '*.mermaid'] }],
+        multiple: true,
+      }),
+    );
+    expect(registry.documents().map(({ store }) => [store.name(), store.file()])).toEqual([
+      ['a', null],
+      ['b', null],
+    ]);
+  });
+
+  it('changes nothing when the import is cancelled', async () => {
+    await setUp();
+    host.cancelNextDialog();
+
+    await files.importFiles(LINES);
+
+    expect(registry.documents()).toEqual([]);
+    expect(files.messages()).toEqual([]);
+  });
+
+  it('says why the dialog of an import failed', async () => {
+    await setUp();
+    vi.spyOn(host, 'open').mockRejectedValue(new HostError('other', 'No dialog.'));
+
+    await files.importFiles(LINES);
+
+    expect(files.messages().map(({ text }) => text)).toEqual([
+      'The file could not be opened: No dialog.',
+    ]);
   });
 
   it('says where a file of another tool cannot be read', async () => {

@@ -1,4 +1,10 @@
-import { omitUnset, roundPoint, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
+import {
+  annotationEntries,
+  omitUnset,
+  roundPoint,
+  writeJson,
+  writeYaml,
+} from '@gravionlabs/cartouche-format';
 import type { Flowchart, FlowchartLine, FlowchartNode } from './model';
 
 /**
@@ -26,6 +32,7 @@ function documentEntry(flowchart: Flowchart): object {
     spacing,
     nodes: flowchart.nodes.map((node) => nodeEntry(node, parents.has(node.id))),
     lines: flowchart.lines.map(lineEntry),
+    annotations: annotationEntries(flowchart),
   });
 }
 

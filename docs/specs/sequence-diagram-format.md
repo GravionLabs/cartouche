@@ -72,7 +72,8 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `participants` | no | list of participants, from left to right |
 | `groups` | no | list of groups of participants |
 | `messages` | no | list of messages, references and fragments, from top to bottom |
-| `notes` | no | list of notes |
+| `notes` | no | list of [notes](#note) at participants |
+| `annotations` | no | list of [notes with a line, and frames](#notes-and-frames) |
 
 With `numbered: true` every message is shown with a number: from 1, in the order of the file, also inside fragments. A reference has none. The numbers are not in the file.
 
@@ -153,7 +154,7 @@ A reference to another interaction (UML's interaction use). It stands wherever a
 | `id` | yes | text |
 | `ref` | yes | text: what it refers to |
 | `over` | yes | list of `id`s of participants, at least one |
-| `file` | no | a relative path to another diagram; nothing opens it |
+| `file` | no | a path to another diagram, relative to the folder of this file; an editor opens it when the user asks for it, and `cartouche lint` [checks it](#validation) |
 
 ```yaml
 kind: sequence-diagram
@@ -216,9 +217,70 @@ notes:
 
 Mermaid and PlantUML write `note over` with the first and the last participant. Reading Mermaid keeps the participants the note names. A Cartouche that only knows a single `id` refuses a file with a list.
 
+### Notes and frames
+
+The list `annotations` holds notes with a line to an element, and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). They have no meaning for the model.
+
+| Field of a note | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `note` |
+| `text` | yes | text |
+| `to` | yes | the `id` of the participant, group, message or reference its line leads to |
+| `color` | no | as for a [group](#group) |
+
+| Field of a frame | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `frame` |
+| `name` | no | text |
+| `color` | no | as for a [group](#group) |
+| `around` | yes | list of the `id`s of participants, groups, messages and references, at least one |
+
+A note here always leads to an element and is placed automatically, as the elements are: one without `to` or with a `position` is refused at reading. A frame has no position and no size either. A note or frame cannot name another one. Nor can it name a fragment or one of the `notes` of the diagram, which have no `id`; those `notes` are something else and stay as they are.
+
+```yaml
+kind: sequence-diagram
+version: 1
+name: Pay
+participants:
+  - id: shop
+    name: Shop
+    kind: control
+  - id: bank
+    name: Bank
+    kind: boundary
+messages:
+  - id: charge
+    from: shop
+    to: bank
+    text: charge
+    kind: sync
+  - id: charged
+    from: bank
+    to: shop
+    kind: reply
+annotations:
+  - id: why-retry
+    type: note
+    text: Sent again after 5 s.
+    to: charge
+  - id: phase-one
+    type: frame
+    name: Phase 1
+    color: teal
+    around:
+      - charge
+      - charged
+```
+
+The picture shows a note as a small card with a line to its element, beside it or, without room there, below the diagram. It covers no head, message text, activation, name of a group, label of a fragment, reference or note. A frame is a colored border behind its elements, with its name above them, or below them where something stands above, and it moves along the border where both ends are taken; of a participant it encloses the head, not the lifeline. Notes and frames move no element, and the picture grows for them. A note whose `to` is unknown stands below the diagram without a line; an unknown `id` in `around` is left out, and a frame without a known element is not drawn.
+
+The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
+
 ## Element ids
 
-`pathOf` and `elementAt` of the kind connect the diagram with its file. Participants, groups, messages and references are named by their `id`. Fragments and notes have no `id` in the file; each is named `@` followed by its path, e.g.
+`pathOf` and `elementAt` of the kind connect the diagram with its file. Participants, groups, messages, references and the entries of `annotations` are named by their `id`. Fragments and the entries of `notes` have no `id` in the file; each is named `@` followed by its path, e.g.
 
 | Element | Name |
 | :-- | :-- |
@@ -226,16 +288,17 @@ Mermaid and PlantUML write `note over` with the first and the last participant. 
 | a fragment in a further branch of it | `@messages[2].else[0].messages[1]` |
 | the first note | `@notes[0]` |
 
-If a participant, group or message has that very `id`, a further `@` is put in front until the name is free. A name of this form holds only for the model it was made from: inserting or moving an entry changes it.
+If a participant, group, message or entry of `annotations` has that very `id`, a further `@` is put in front until the name is free. A name of this form holds only for the model it was made from: inserting or moving an entry changes it.
 
 `elementAt` gives the innermost element that holds the value at a path. A branch is not an element of its own: its `label` belongs to the fragment.
 
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `messages[2].else[0].messages[0].to`.
-- The `id` of a participant, group, message or reference is unique among all of them, also those inside fragments.
-- Whether `from`, `to`, `on`, `after` and the `participants` of a group name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
-- An optional text that is empty is the same as an absent one, and so is an empty `else`, `groups` or `notes`.
+- The `id` of a participant, group, message, reference or entry of `annotations` is unique among all of them, also those inside fragments.
+- Whether `from`, `to`, `on`, `after`, `around` and the `participants` of a group name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
+- An optional text that is empty is the same as an absent one, and so is an empty `else`, `groups`, `notes` or `annotations`.
+- A note in `annotations` without `to`, or with an empty one, and one with a `position` are errors.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
@@ -257,11 +320,18 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | a group names no participant | warning | `empty-group` | `groups[i]` |
 | an entry of `over` of a reference is no participant | error | `unknown-participant` | path of the reference, `.over[i]` |
 | the `file` of a reference is an absolute path or has a scheme, such as `https:` or a drive letter | warning | `file-not-relative` | path of the reference, `.file` |
+| the `file` of a reference does not exist | warning | `file-not-found` | path of the reference |
+| the `file` of a reference is there but is no sequence diagram | warning | `file-not-a-sequence-diagram` | path of the reference |
 | a message goes to a participant after a `destroy` message to it | error | `destroyed-participant` | path of the message, `.to` |
 | a `create` message goes to a participant that already took part, as sender or receiver | error | `created-participant-exists` | path of the message, `.to` |
 | `after` of a note is no message or reference | error | `unknown-message` | `notes[i].after` |
 | a `reply` has no earlier `sync` message in the other direction | warning | `reply-without-call` | path of the message |
 | a fragment has no message in any of its branches | info | `empty-fragment` | path of the fragment |
+| `to` of a note in `annotations` is no participant, group, message or reference | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no participant, group, message or reference | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
+
+The last two rules on `file` need the files beside the diagram, so only `cartouche lint` and the **Problems** list of VS Code have them, not that of the editor in the browser and the desktop app. The path is taken from the folder of the diagram, also with `../`. A folder, or a file that cannot be read as a diagram, is no sequence diagram. There is no such finding for a diagram from standard input or one that was never saved, for a path that is not relative, and for a file that may not be read or is larger than the 5 MB of a diagram. A finding says nothing of the content of the named file, and the references in that file are not followed.
 
 A participant in `over` of a reference has taken part, so a later `create` message to it is an error.
 
@@ -302,7 +372,7 @@ Reading Mermaid makes a group of each `box`. Its color is kept when it is a name
 
 ### PlantUML
 
-The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written. [Cartouche reads such a text back](../guide/sequence-diagrams.md#from-plantuml).
 
 `numbered` is written as `autonumber`, in PlantUML as in Mermaid. A message that is left out or written as a comment has no number there, so those after it are numbered one lower than in the diagram.
 

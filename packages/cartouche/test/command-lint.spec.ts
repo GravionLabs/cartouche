@@ -1,9 +1,18 @@
 // `lint`, the options of every command, and standard input, without a process.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { lintDocument } from '../src/lint';
 import { call } from './command-run';
 
 // The renderer and its fonts are in the built package only; what is written is what these tests ask.
@@ -403,6 +412,140 @@ describe('cartouche without the renderers', () => {
     expect({ status, loaded }).toEqual({ status: 0, loaded: [] });
     vi.doUnmock('../src/export');
     vi.doUnmock('../src/png');
+  });
+});
+
+describe('cartouche lint with a reference to a file', () => {
+  const sequence = (...files: string[]): string =>
+    [
+      'kind: sequence-diagram',
+      'version: 1',
+      'name: Order',
+      'participants:',
+      '  - id: shop',
+      '    name: Shop',
+      '    kind: participant',
+      'messages:',
+      ...files.flatMap((file, i) => [
+        `  - id: ref${i}`,
+        '    ref: Payment',
+        '    over:',
+        '      - shop',
+        `    file: ${JSON.stringify(file)}`,
+      ]),
+      '',
+    ].join('\n');
+
+  /** A file of a folder of its own, `refs/diagrams` being the one of the checked files. */
+  const put = (path: string, content: string): void =>
+    writeFileSync(join(project, 'refs', path), content);
+  /** Lints a diagram whose one reference names the file, from above its folder. */
+  const lintFor = (file: string) => {
+    put('diagrams/checked.uml.yaml', sequence(file));
+    return cartouche('lint', 'refs/diagrams/checked.uml.yaml');
+  };
+  const quiet = { status: 0, stdout: '', stderr: '' };
+  const warning = (code: string, message: string) => ({
+    status: 0,
+    stdout: `refs/diagrams/checked.uml.yaml:9:5: warning ${code}: ${message}\n`,
+    stderr: '',
+  });
+
+  beforeAll(() => {
+    mkdirSync(join(project, 'refs', 'diagrams', 'folder'), { recursive: true });
+    put('diagrams/pay.uml.yaml', sequence());
+    put('above.uml.yaml', sequence());
+    put('diagrams/class.uml.yaml', VALID);
+    put('diagrams/secret.txt', 'password: hunter2\n');
+    put('diagrams/syntax.uml.yaml', 'kind: sequence-diagram\nname: [hunter2\n');
+    put('diagrams/empty.uml.yaml', '');
+    // Only where the command runs, not beside the checked file.
+    writeFileSync(join(project, 'elsewhere.uml.yaml'), sequence());
+  });
+
+  it.each(['pay.uml.yaml', './pay.uml.yaml', '../above.uml.yaml', '../diagrams/pay.uml.yaml'])(
+    'accepts the sequence diagram %s, from the folder of the checked file',
+    async (file) => {
+      expect(await lintFor(file)).toEqual(quiet);
+    },
+  );
+
+  it.each([
+    'missing.uml.yaml',
+    'elsewhere.uml.yaml',
+    '../missing.uml.yaml',
+    'pay.uml.yaml/below.uml.yaml',
+  ])('warns at the line of the reference that %s does not exist', async (file) => {
+    expect(await lintFor(file)).toEqual(
+      warning('file-not-found', `The file "${file}" of the reference "ref0" does not exist`),
+    );
+  });
+
+  // The whole line is compared, so nothing of the content is in it.
+  it.each(['class.uml.yaml', 'secret.txt', 'syntax.uml.yaml', 'empty.uml.yaml', 'folder'])(
+    'warns that %s is no sequence diagram, and says nothing of what is in it',
+    async (file) => {
+      expect(await lintFor(file)).toEqual(
+        warning(
+          'file-not-a-sequence-diagram',
+          `The file "${file}" of the reference "ref0" is not a sequence diagram`,
+        ),
+      );
+    },
+  );
+
+  it('reads a file up to the size limit of a diagram and says nothing of a larger one', async () => {
+    const start = `${VALID}#`;
+    put('diagrams/limit.uml.yaml', start.padEnd(5_000_000, 'x'));
+    put('diagrams/large.uml.yaml', start.padEnd(5_000_001, 'x'));
+
+    expect((await lintFor('limit.uml.yaml')).stdout).toContain('file-not-a-sequence-diagram');
+    expect(await lintFor('large.uml.yaml')).toEqual(quiet);
+  });
+
+  // Windows has no such mode, and root reads every file.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'says nothing of a file that may not be read',
+    async () => {
+      put('diagrams/locked.uml.yaml', VALID);
+      chmodSync(join(project, 'refs/diagrams/locked.uml.yaml'), 0o000);
+
+      expect(await lintFor('locked.uml.yaml')).toEqual(quiet);
+    },
+  );
+
+  it('only says of a path that is not relative that it is not', async () => {
+    const { stdout } = await lintFor('/nowhere/missing.uml.yaml');
+
+    expect(stdout.match(/file-[a-z-]+/g)).toEqual(['file-not-relative']);
+  });
+
+  it('says nothing for a diagram from standard input', async () => {
+    const input = sequence('missing.uml.yaml');
+
+    expect(await call(['lint', '-'], { cwd: project, input })).toEqual(quiet);
+  });
+
+  it('is checked by lintDocument only when it is told what stands at the path', () => {
+    const text = sequence('a.uml.yaml');
+
+    expect(lintDocument(text)).toEqual([]);
+    expect(lintDocument(text, undefined, () => ({ found: false }))).toEqual([
+      expect.objectContaining({ line: 9, column: 5, code: 'file-not-found', elementId: 'ref0' }),
+    ]);
+  });
+
+  it('counts the warnings for --max-warnings', async () => {
+    put('diagrams/two.uml.yaml', sequence('missing.uml.yaml', 'class.uml.yaml'));
+
+    const { status, stderr } = await cartouche(
+      'lint',
+      '--max-warnings=1',
+      'refs/diagrams/two.uml.yaml',
+    );
+
+    expect(status).toBe(1);
+    expect(stderr).toBe('cartouche: 2 warnings, 1 allowed.\n');
   });
 });
 

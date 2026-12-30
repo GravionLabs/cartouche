@@ -1,4 +1,5 @@
 import {
+  annotationEntries,
   type Point,
   omitUnset,
   roundPoint,
@@ -31,6 +32,7 @@ function documentEntry(diagram: ErDiagram): object {
     spacing,
     entities: diagram.entities.map(entityEntry),
     relationships: diagram.relationships.map(relationshipEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 
@@ -63,6 +65,7 @@ function relationshipEntry({
   label,
   identifying,
   cardinality,
+  bends,
 }: Relationship): object {
   return omitUnset({
     id,
@@ -71,6 +74,7 @@ function relationshipEntry({
     label,
     identifying: identifying || undefined,
     cardinality: { from: cardinality.from, to: cardinality.to },
+    bends: bends?.length ? bends.map(pointEntry) : undefined,
   });
 }
 

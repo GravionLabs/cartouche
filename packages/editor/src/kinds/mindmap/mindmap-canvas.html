@@ -6,6 +6,7 @@
   fixedByKeys
   [nodes]="nodes()"
   [connections]="connections()"
+  [annotations]="layout().annotations"
   (deleteRequested)="onDelete($event)"
   (draggedOver)="onDraggedOver($event)"
   (moved)="onMoved($event)"

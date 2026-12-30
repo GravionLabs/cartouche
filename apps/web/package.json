@@ -37,6 +37,7 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@gravionlabs/cartouche-c4": "workspace:*",
+    "@gravionlabs/cartouche-code": "workspace:*",
     "@gravionlabs/cartouche-dfd": "workspace:*",
     "@gravionlabs/cartouche-er": "workspace:*",
     "@gravionlabs/cartouche-flowchart": "workspace:*",
@@ -47,7 +48,9 @@
     "dejavu-fonts-ttf": "^2.37.3",
     "jsdom": "^31.0.1",
     "sharp": "^0.35.6",
+    "tree-sitter-c-sharp": "^0.25.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "web-tree-sitter": "^0.27.2"
   }
 }

@@ -207,4 +207,21 @@ describe('pasteSequenceElements', () => {
   it('changes nothing for an empty copy', () => {
     expect(pasteSequenceElements(diagram, empty()).diagram).toBe(diagram);
   });
+
+  it('says the new id of what was added, not of a participant that was there', () => {
+    const grouped: SequenceDiagram = {
+      ...diagram,
+      groups: [{ id: 'g', name: 'G', participants: ['b', 'c'] }],
+    };
+
+    const within = pasteSequenceElements(grouped, copySequenceElements(grouped, ['first'])!);
+    expect([...within.idOf]).toEqual([['first', 'message-1']]);
+    const into = pasteSequenceElements(empty(), copySequenceElements(grouped, ['first'])!);
+    expect([...into.idOf]).toEqual([
+      ['a', 'participant-1'],
+      ['b', 'participant-2'],
+      ['g', 'group-1'],
+      ['first', 'message-1'],
+    ]);
+  });
 });

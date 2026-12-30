@@ -1,6 +1,7 @@
 export { parseAttributeLine, type AttributeLine } from './attribute-line';
 export { copyErElements, pasteErElements } from './clipboard';
 export { renderErDiagramDiffSvg } from './compare';
+export { erDiagramDbmlImporter, readErDiagramDbml } from './dbml-read';
 export { describeErDiagram } from './describe';
 export { diffErDiagrams } from './diff';
 export {
@@ -14,6 +15,7 @@ export {
   clearPositions,
   distributeEntities,
   moveAttribute,
+  moveBendsAlong,
   moveEntity,
   moveRelationship,
   removeAttribute,
@@ -43,6 +45,7 @@ export {
 export { parseErDiagram } from './parse';
 export { renderErDiagramPlantUml } from './plantuml';
 export { serializeErDiagram, serializeErDiagramJson } from './serialize';
+export { erDiagramSqlImporter, readErDiagramSql } from './sql-read';
 export { layoutErDiagram, type ErDiagramLayout } from './layout';
 export { ER_MARKERS, erMarkerDefs, type ErMarkerName } from './markers';
 export {

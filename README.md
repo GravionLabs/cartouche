@@ -22,11 +22,11 @@ An open-source visual editor that keeps each diagram as a YAML file in git.
 | Command line | [`cartouche`](docs/guide/install.md#command-line): `lint`, `export`, `convert` and `diff` |
 | Container image | [the web app on your machine](docs/self-hosting.md), `ghcr.io/gravionlabs/cartouche` |
 
-It is at an early stage: there is no package on npm yet, and the extension is in no marketplace.
+It is at an early stage: there is no package on npm yet. The extension is in the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=gravionlabs.cartouche-vscode).
 
 ## Diagrams
 
-Cartouche draws [class](docs/guide/class-diagrams.md), [sequence](docs/guide/sequence-diagrams.md), [state](docs/guide/state-diagrams.md), [activity](docs/guide/activity-diagrams.md), [component](docs/guide/component-diagrams.md), [use case](docs/guide/use-case-diagrams.md), [deployment](docs/guide/deployment-diagrams.md), [entity-relationship](docs/guide/er-diagrams.md) and [C4 diagrams](docs/guide/c4-diagrams.md), [data flow diagrams](docs/guide/data-flow-diagrams.md), [mind maps](docs/guide/mind-maps.md) and [flowcharts](docs/guide/flowcharts.md). The [guide](docs/guide/README.md) says what the editor does with each, and how to [review](docs/guide/reviews.md) diagrams in a pull request, put them on [documentation sites](docs/guide/documentation-sites.md), let [coding agents](docs/guide/agents.md) write them or [show them on a web page](packages/cartouche/README.md#viewer).
+Cartouche draws [class](docs/guide/class-diagrams.md) (also [from C# code](docs/guide/class-diagrams-from-code.md)), [sequence](docs/guide/sequence-diagrams.md), [state](docs/guide/state-diagrams.md), [activity](docs/guide/activity-diagrams.md), [component](docs/guide/component-diagrams.md), [use case](docs/guide/use-case-diagrams.md), [deployment](docs/guide/deployment-diagrams.md), [entity-relationship](docs/guide/er-diagrams.md) and [C4 diagrams](docs/guide/c4-diagrams.md), [data flow diagrams](docs/guide/data-flow-diagrams.md), [mind maps](docs/guide/mind-maps.md) and [flowcharts](docs/guide/flowcharts.md). The [guide](docs/guide/README.md) says what the editor does with each, and how to [review](docs/guide/reviews.md) diagrams in a pull request, put them on [documentation sites](docs/guide/documentation-sites.md), let [coding agents](docs/guide/agents.md) write them or [show them on a web page](packages/cartouche/README.md#viewer).
 
 ## The file format
 

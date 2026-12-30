@@ -96,6 +96,7 @@ export class TauriHost implements Host {
     'recent-files',
     'folders',
     'folder-edit',
+    'linked-files',
     'native-menu',
     'print',
   ]);
@@ -284,6 +285,12 @@ export class TauriHost implements Host {
 
   async deleteFile({ key }: FileEntry): Promise<void> {
     await this.call(this.commands.deleteFile(Number(key)));
+  }
+
+  /** The path goes on as it is: the Rust part alone knows the folders and checks it. */
+  async openLinked(open: FileRef, path: string, patterns: readonly string[]): Promise<OpenedFile> {
+    const { id } = open as TauriFileRef;
+    return opened(await this.call(this.commands.openLinked(id, path, patterns)));
   }
 
   /** The dialog is shown by the Rust part: the web view of macOS has no `window.print()`. */

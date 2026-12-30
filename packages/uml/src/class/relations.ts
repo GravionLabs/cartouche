@@ -4,7 +4,7 @@ import {
   type Ends,
   freeOf,
   labelPlace,
-  orthogonal,
+  orthogonalThrough,
   type Place,
   placeAt,
   placesAround,
@@ -65,9 +65,11 @@ export function drawClassRelations(
     const points =
       relation.from === relation.to
         ? route
-        : orthogonal(
+        : orthogonalThrough(
             route[0]!,
             route[route.length - 1]!,
+            // The bends; without any it is the automatic line.
+            route.slice(1, -1),
             rect(relation.from),
             rect(relation.to),
             obstacles,

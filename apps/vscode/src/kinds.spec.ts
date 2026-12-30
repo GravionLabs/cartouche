@@ -96,8 +96,11 @@ describe('yamlEnding', () => {
     for (const name of names) {
       expect(activationEvents).toContain(`workspaceContains:**/*${name.slice(1)}`);
     }
-    const conditions = Object.values(contributes.menus as Record<string, { when: string }[]>)
+    const menus = contributes.menus as Record<string, { command: string; when: string }[]>;
+    const conditions = Object.values(menus)
       .flat()
+      // That one is for the files of other tools, see explorer-menu.spec.ts.
+      .filter(({ command }) => command !== 'cartouche.importFile')
       .flatMap(({ when }) => /resourceFilename =~ \/(.*)\//.exec(when)?.[1] ?? []);
     expect(conditions.length).toBeGreaterThan(0);
     for (const condition of conditions) {

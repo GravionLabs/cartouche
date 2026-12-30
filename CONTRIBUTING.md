@@ -56,6 +56,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | `packages/mindmap/` | mind maps; no framework |
 | `packages/flowchart/` | flowcharts; no framework |
 | `packages/dfd/` | data flow diagrams with trust boundaries; no framework |
+| `packages/code/` | class diagrams from source code: a reader for each language and the step to the diagram; no framework |
 | `packages/markdown/` | the diagrams of a Markdown page, as plugins of markdown-it and remark; knows no concrete kind; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
@@ -139,3 +140,7 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0827: flowcharts](docs/adr/0827-flowcharts.md)
 - [0893: Markdown plugins](docs/adr/0893-markdown-plugins.md)
 - [0928: data flow diagrams](docs/adr/0928-data-flow-diagrams.md)
+- [0975: notes and frames in every kind of diagram](docs/adr/0975-notes-and-frames.md)
+- [0993: class diagrams from source code](docs/adr/0993-class-diagrams-from-code.md)
+- [1011: bends of lines](docs/adr/1011-bends-of-lines.md)
+- [1017: opening the diagram a reference names](docs/adr/1017-open-a-referenced-diagram.md)

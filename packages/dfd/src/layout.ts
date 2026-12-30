@@ -1,4 +1,5 @@
 import {
+  annotateLinked,
   cardIndex,
   drawDetouredLines,
   layoutNested,
@@ -97,14 +98,34 @@ export function layoutWithCrossings(
       return [link.id, line as readonly Point[]];
     }),
   );
-  if (nested.length === 0) {
-    return { bounds: { x: 0, y: 0, width: 0, height: 0 }, elements, routes, labels, crossings };
-  }
-
+  const empty = nested.length === 0;
   for (const [id, points] of routes) {
     elements.set(id, unionRects(points.map((point) => ({ ...point, width: 0, height: 0 }))));
   }
-  const content = unionRects([...elements.values(), ...labels.map(({ box }) => box)]);
+  const holding = new Set(nested.map(({ parent }) => parent));
+  const byId = new Map(nested.map((element) => [element.id, element]));
+  const annotated =
+    diagram.annotations &&
+    annotateLinked(diagram.annotations, {
+      elements,
+      routes,
+      labels,
+      ids: nested.map(({ id }) => id),
+      headingOf: (id) => (holding.has(id) ? dataFlowSize(byId.get(id)!, true).height : undefined),
+    });
+  const all = annotated?.elements ?? elements;
+  const drawn = {
+    elements: all,
+    routes,
+    labels,
+    crossings,
+    ...(annotated && { annotations: annotated.annotations }),
+  };
+  const boxes = [...all.values(), ...labels.map(({ box }) => box)];
+  const content = boxes.length > 0 ? unionRects(boxes) : { x: 0, y: 0, width: 0, height: 0 };
+  if (empty) return { ...drawn, bounds: content };
+
+  // Below the notes and frames too, so that none of them covers it.
   const legend = legendAt(
     { x: content.x, y: content.y + content.height + SHAPE_LEGEND.margin },
     new Set([
@@ -112,12 +133,5 @@ export function layoutWithCrossings(
       ...[...routes.keys()].map((id) => (crossings.has(id) ? 'crossing' : 'flow')),
     ]),
   );
-  return {
-    bounds: unionRects([content, legend.box]),
-    elements,
-    routes,
-    labels,
-    crossings,
-    legend,
-  };
+  return { ...drawn, bounds: unionRects([content, legend.box]), legend };
 }

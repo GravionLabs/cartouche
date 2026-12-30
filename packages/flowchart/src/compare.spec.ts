@@ -2,6 +2,7 @@
 import { THEMES } from '@gravionlabs/cartouche-drawing';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { renderFlowchartDiffSvg } from './compare';
 import { flowchartKind } from './kind';
 import { parseFlowchart } from './parse';
 import { renderFlowchartSvg } from './svg';
@@ -185,5 +186,21 @@ lines: []
       }),
       RUNS,
     );
+  });
+});
+
+describe('the comparison of flowcharts with annotations', () => {
+  const chart = (extra: string) =>
+    parseFlowchart(`kind: flowchart\nversion: 1\nname: A\nnodes:\n  - {id: a, text: A}\n${extra}`);
+
+  it('shows those of the newer one, and gives what was removed none of their targets', () => {
+    const from = chart('  - {id: b, text: Old}\n');
+    const to = chart('annotations:\n  - {id: n, type: note, text: Kept, to: b}\n');
+
+    const svg = renderFlowchartDiffSvg(from, to);
+
+    expect(svg).toContain('>Kept<');
+    expect(svg).toContain('>Old<');
+    expect(svg).not.toContain('stroke-dasharray="4 3"');
   });
 });

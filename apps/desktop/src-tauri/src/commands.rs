@@ -1,5 +1,6 @@
 //! The only way of the web part to the disk. A command names a file by the number it got when the
 //! user chose the file; a path comes only from a dialog of the system, a drop or the command line.
+//! `open_linked` alone takes the relative path of a reference, which `cartouche_files::linked` checks.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -155,13 +156,13 @@ fn requested(grants: &Granted, recent: &Recents, path: PathBuf) -> Requested {
     }
 }
 
-/// What a dialog filters by: `*.uml.yaml` → `uml.yaml`; macOS knows only the last part.
+/// What a dialog filters by: `*.uml.yaml` → `uml.yaml`. macOS knows only the last part, and so does
+/// a pattern that ends a name, as `*compose.yaml` → `yaml`: `compose.yaml` itself has to show.
 fn extension(pattern: &str) -> &str {
-    let ending = pattern.trim_start_matches(['*', '.']);
-    if cfg!(target_os = "macos") {
-        ending.rsplit('.').next().unwrap_or(ending)
-    } else {
-        ending
+    let ending = pattern.trim_start_matches('*');
+    match ending.strip_prefix('.') {
+        Some(parts) if !cfg!(target_os = "macos") => parts,
+        _ => ending.rsplit('.').next().unwrap_or(ending),
     }
 }
 
@@ -348,7 +349,7 @@ pub fn recent_files(recent: Recents) -> Vec<RecentEntry> {
         .collect()
 }
 
-/// A file of the list, which holds only what the user chose before. One that is gone is taken off.
+/// A file of the list, which holds only what the user chose or opened before. One that is gone is taken off.
 #[tauri::command]
 pub async fn open_recent(
     grants: Granted<'_>,
@@ -372,8 +373,33 @@ pub async fn open_recent(
     }
 }
 
-/// The token that names this file in a later run too. Only a file the user chose, or one listed in
-/// a folder the user chose, has a number.
+/// The diagram that a reference in the open file `id` names, once the user asked for it (ADR 1017);
+/// it is a recent file like any other. `path` is the text of the document.
+#[tauri::command]
+pub async fn open_linked(
+    grants: Granted<'_>,
+    recent: Recents<'_>,
+    allowed: State<'_, Patterns>,
+    id: Id,
+    path: String,
+    patterns: Vec<String>,
+) -> Result<Opened, Failure> {
+    let (file, folders) = {
+        let grants = grants.lock().unwrap();
+        (grants.path(id)?.to_path_buf(), grants.opened_folders())
+    };
+    let linked = cartouche_files::linked(&file, &folders, &path, &patterns, &allowed.0)?;
+    let (path, document) = linked.read()?;
+    let id = grants
+        .lock()
+        .unwrap()
+        .grant_linked(linked.reach(), path.clone());
+    remember(&recent, &path);
+    Ok(opened(id, &path, document))
+}
+
+/// The token that names this file in a later run too. Only a file the user chose, one listed in a
+/// folder the user chose, or one the user opened by a reference has a number.
 #[tauri::command]
 pub fn session_token(grants: Granted, session: Sessions, id: Id) -> Result<String, Failure> {
     let path = path_of(&grants, id)?;
@@ -404,7 +430,7 @@ pub async fn write_session(
     Ok(session.lock().unwrap().write(&tabs, active.as_deref())?)
 }
 
-/// A file of the session, which holds only what the user chose before.
+/// A file of the session, which holds only what the user chose or opened before.
 #[tauri::command]
 pub async fn open_session_file(
     grants: Granted<'_>,
@@ -719,6 +745,8 @@ mod tests {
         assert_eq!(extension("*.uml.yaml"), expected);
         assert_eq!(extension(".uml.yaml"), expected);
         assert_eq!(extension("*.svg"), "svg");
+        assert_eq!(extension("*compose.yaml"), "yaml");
+        assert_eq!(extension("*compose.yml"), "yml");
     }
 
     #[test]

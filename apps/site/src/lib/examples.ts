@@ -67,7 +67,12 @@ export function examplesOf(markdown: string): Example[] {
 interface Checked extends Example {
   /** The file of the repository the example is in. */
   readonly source: string;
+  /** Whether the example is the whole file. It is then checked in its own folder. */
+  readonly whole?: boolean;
 }
+
+/** What `cartouche lint` says of a file that is not there: a block of a page has none beside it. */
+const FILE_NOT_FOUND = 'file-not-found';
 
 function collect(repoRoot: string): Checked[] {
   const read = (source: string) => readFileSync(resolve(repoRoot, source), 'utf8');
@@ -84,7 +89,7 @@ function collect(repoRoot: string): Checked[] {
     },
   )
     .sort()
-    .map((source) => ({ source, line: 1, text: read(source) }));
+    .map((source) => ({ source, line: 1, text: read(source), whole: true }));
   return [...pages, ...files];
 }
 
@@ -99,7 +104,8 @@ interface Finding {
 
 /**
  * Runs `cartouche lint` over the examples and throws with every finding, at its place in the page.
- * An example has to be a whole diagram without any finding, also without warnings.
+ * An example has to be a whole diagram without any finding, also without warnings. Only the block of a
+ * page may name a file that is not there.
  */
 export function checkExamples(repoRoot: string, examples: readonly Checked[] = collect(repoRoot)) {
   const cli = resolve(repoRoot, CLI);
@@ -111,7 +117,8 @@ export function checkExamples(repoRoot: string, examples: readonly Checked[] = c
   if (examples.length === 0) return 0;
   const work = mkdtempSync(join(tmpdir(), 'cartouche-examples-'));
   try {
-    const files = examples.map(({ text }, index) => {
+    const files = examples.map(({ source, text, whole }, index) => {
+      if (whole) return resolve(repoRoot, source);
       const file = join(work, `${index}.uml.yaml`);
       writeFileSync(file, text);
       return file;
@@ -123,7 +130,10 @@ export function checkExamples(repoRoot: string, examples: readonly Checked[] = c
     if (run.status !== 0 && run.status !== 1) {
       throw new Error(`cartouche lint failed: ${run.error?.message ?? run.stderr}`);
     }
-    const { findings } = JSON.parse(run.stdout) as { findings: Finding[] };
+    const { findings: all } = JSON.parse(run.stdout) as { findings: Finding[] };
+    const findings = all.filter(
+      ({ file, code }) => code !== FILE_NOT_FOUND || examples[files.indexOf(file)]!.whole,
+    );
     if (findings.length > 0) {
       const lines = findings.map(({ file, line, column, severity, code, message }) => {
         const { source, line: start } = examples[files.indexOf(file)]!;

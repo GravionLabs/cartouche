@@ -1,9 +1,13 @@
 import {
+  type AnnotationFindingCode,
+  annotationFindings,
   type DocumentPath,
   type Finding,
   type Severity,
   formatPath,
+  isRelativePath,
 } from '@gravionlabs/cartouche-format';
+import { sequenceDiagramAnnotations } from './annotations';
 import { sequenceElements } from './elements';
 import {
   type InteractionRef,
@@ -28,12 +32,15 @@ export const SEQUENCE_FINDING_SEVERITY = {
   'reply-without-call': 'warning',
   'empty-fragment': 'info',
   'file-not-relative': 'warning',
+  // These two come from `linked-files.ts`, as they need more than the diagram.
+  'file-not-found': 'warning',
+  'file-not-a-sequence-diagram': 'warning',
 } as const satisfies Record<string, Severity>;
 
 export type SequenceFindingCode = keyof typeof SEQUENCE_FINDING_SEVERITY;
 
-export interface SequenceFinding extends Finding<SequenceFindingCode> {
-  /** The element id of the group, message, fragment or note the finding is about. */
+export interface SequenceFinding extends Finding<SequenceFindingCode | AnnotationFindingCode> {
+  /** The element id of the group, message, fragment, note or frame the finding is about. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
@@ -46,9 +53,6 @@ interface State {
   /** The `sync` messages, each as `callKey(from, to)`. */
   readonly calls: Set<string>;
 }
-
-/** A scheme, which a drive letter looks like too, or a leading slash or backslash. */
-const NOT_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|[/\\])/i;
 
 const callKey = (from: string, to: string): string => JSON.stringify([from, to]);
 
@@ -66,7 +70,8 @@ function add(state: State, other: State): void {
 
 /**
  * The mistakes of a sequence diagram that can be read; docs/specs/sequence-diagram-format.md lists
- * the rules. Groups come first, then messages and fragments, in the order of the file, then notes.
+ * the rules. Groups come first, then messages and fragments, in the order of the file, then notes,
+ * and the notes and frames of `annotations` last.
  */
 export function validateSequenceDiagram(diagram: SequenceDiagram): readonly SequenceFinding[] {
   const participants = new Map(diagram.participants.map(({ id }, i) => [id, i]));
@@ -177,7 +182,7 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
         [...at, 'over', i],
       );
     });
-    if (file !== undefined && NOT_RELATIVE.test(file)) {
+    if (file !== undefined && !isRelativePath(file)) {
       report(
         'file-not-relative',
         `The file "${file}" of the reference "${id}" is not a relative path`,
@@ -255,5 +260,6 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
     }
   });
 
+  findings.push(...annotationFindings(diagram, sequenceDiagramAnnotations.targets(diagram)));
   return findings;
 }

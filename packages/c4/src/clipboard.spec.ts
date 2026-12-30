@@ -24,8 +24,14 @@ describe('copying a part of a C4 diagram', () => {
   });
 
   it('pastes beside the originals under new readable ids, in the same boundary', () => {
-    const { diagram, ids } = pasteC4Elements(shop, copyC4Elements(shop, ['shop'], boxes)!, boxes);
+    const { diagram, ids, idOf } = pasteC4Elements(
+      shop,
+      copyC4Elements(shop, ['shop'], boxes)!,
+      boxes,
+    );
     expect(ids).toEqual(['shop-2', 'web-app', 'database-2', 'web-app-database']);
+    expect(idOf.get('shop')).toBe('shop-2');
+    expect(idOf.get('stores')).toBe('web-app-database');
     expect(diagram.elements.slice(0, shop.elements.length)).toEqual(shop.elements);
     const added = diagram.elements.find((e) => e.id === 'web-app')!;
     expect(added).toMatchObject({ parent: 'shop-2', technology: 'Angular', color: 'blue' });
@@ -52,6 +58,10 @@ describe('copying a part of a C4 diagram', () => {
 
   it('pastes nothing of an empty copy', () => {
     const empty = { ...shop, elements: [], relations: [] };
-    expect(pasteC4Elements(shop, empty, boxes)).toEqual({ diagram: shop, ids: [] });
+    expect(pasteC4Elements(shop, empty, boxes)).toEqual({
+      diagram: shop,
+      ids: [],
+      idOf: new Map(),
+    });
   });
 });

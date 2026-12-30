@@ -1,7 +1,7 @@
 // The model of a sequence diagram; docs/specs/sequence-diagram-format.md describes its file. There
 // are no positions: the order of the participants and messages is the layout (ADR 0002, rule 8).
 
-import type { NodeColor } from '@gravionlabs/cartouche-format';
+import type { Annotation, NodeColor } from '@gravionlabs/cartouche-format';
 
 export const SEQUENCE_DIAGRAM_KIND = 'sequence-diagram';
 
@@ -37,6 +37,8 @@ export interface SequenceDiagram {
   readonly messages: readonly SequenceItem[];
   /** Absent rather than empty. */
   readonly notes?: readonly Note[];
+  /** Notes with a line to an element, and frames; absent rather than empty. */
+  readonly annotations?: readonly Annotation[];
 }
 
 export interface Participant {
@@ -82,7 +84,7 @@ export interface InteractionRef {
   readonly ref: string;
   /** The ids of the participants it is over; at least one. */
   readonly over: readonly string[];
-  /** A relative path to another diagram. Nothing opens it. */
+  /** A relative path to another diagram. An editor opens it when the user asks for it. */
   readonly file?: string;
 }
 

@@ -1,4 +1,9 @@
-import { escape, paragraph, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  paragraph,
+  table,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import { relationSentence } from './describe';
 import type { C4Diagram } from './model';
 
@@ -40,5 +45,17 @@ export function renderC4DiagramMarkdown(diagram: C4Diagram): string {
           .map((r) => `- ${paragraph(relationSentence(r, nameOf(r.from), nameOf(r.to)))}`)
           .join('\n'),
   );
+  const names = new Map([
+    ...elements.map((e) => [e.id, e.name] as const),
+    ...relations.map(
+      (r) =>
+        [
+          r.id,
+          // Without a text, the sentence that the page says of the relation.
+          r.text?.trim() || relationSentence(r, nameOf(r.from), nameOf(r.to)).replace(/\.$/, ''),
+        ] as const,
+    ),
+  ]);
+  blocks.push(...annotationSection(diagram.annotations, names));
   return `${blocks.join('\n\n')}\n`;
 }

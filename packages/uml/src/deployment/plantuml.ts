@@ -1,5 +1,12 @@
-import { comment, frame, stereotype, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import {
+  comment,
+  frame,
+  stereotype,
+  text,
+  plantUmlAnnotations,
+} from '@gravionlabs/cartouche-drawing/plantuml';
 import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import { deploymentDiagramNameOf } from './annotations';
 import type { DeploymentDiagram, DeploymentElement, DeploymentRelationKind } from './model';
 import { mayLieIn } from './rules';
 
@@ -81,5 +88,6 @@ export function renderDeploymentDiagramPlantUml(diagram: DeploymentDiagram): str
     }
     lines.push(`${from} ${ARROWS[kind]} ${to}${label ? ` : ${text(label)}` : ''}`);
   }
+  lines.push(...plantUmlAnnotations(diagram.annotations, deploymentDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }

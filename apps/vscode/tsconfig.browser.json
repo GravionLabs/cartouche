@@ -1,0 +1,10 @@
+// What the extension does, apart from its entry, has to run without Node: the same files as a web
+// worker sees them, without the types of Node.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"],
+    "types": ["vscode"]
+  },
+  "include": ["src/extension.browser.ts"]
+}

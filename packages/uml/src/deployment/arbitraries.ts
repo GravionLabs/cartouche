@@ -2,7 +2,7 @@
 
 import { DIRECTIONS, NODE_COLORS, type NodeColor, SPACINGS } from '@gravionlabs/cartouche-format';
 import * as fc from 'fast-check';
-import { nonEmpty, record, reference, uniquely } from '../testing-arbitraries';
+import { annotations, nonEmpty, record, reference, uniquely } from '../testing-arbitraries';
 import {
   DEPLOYMENT_DIAGRAM_KIND,
   DEPLOYMENT_DIAGRAM_VERSION,
@@ -69,9 +69,10 @@ export const diagrams: fc.Arbitrary<DeploymentDiagram> = elements.chain((generat
     },
     ['id', 'kind', 'from', 'to'],
   );
-  return fc.array(relation, { maxLength: 3 }).chain((relations) => {
+  return fc.array(relation, { maxLength: 3 }).chain((generatedRelations) => {
     const next = uniquely();
     ids.forEach(next);
+    const relations = generatedRelations.map((r) => ({ ...r, id: next(r.id) }));
     return record(
       {
         kind: fc.constant(DEPLOYMENT_DIAGRAM_KIND),
@@ -81,7 +82,8 @@ export const diagrams: fc.Arbitrary<DeploymentDiagram> = elements.chain((generat
         direction: fc.constantFrom(...DIRECTIONS),
         spacing: fc.constantFrom(...SPACINGS),
         elements: fc.constant(generated),
-        relations: fc.constant(relations.map((r) => ({ ...r, id: next(r.id) }))),
+        relations: fc.constant(relations),
+        annotations: annotations([...ids, ...relations.map((r) => r.id)]),
       },
       ['kind', 'version', 'name', 'elements', 'relations'],
     );

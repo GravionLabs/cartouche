@@ -219,3 +219,90 @@ relationships:
     );
   });
 });
+
+describe('a removed note with a position', () => {
+  it('leads to the removed element and gives up its place to what is new', () => {
+    const header = 'kind: er-diagram\nversion: 1\nname: A\n';
+    const old = parseErDiagram(
+      `${header}entities:\n  - { id: a, name: Gone, position: { x: 600, y: 0 } }\nannotations:\n  - { id: n, type: note, text: About, to: a, position: { x: 0, y: 0 } }\n`,
+    );
+    const now = parseErDiagram(
+      `${header}entities:\n  - { id: b, name: Fresh, position: { x: 0, y: 0 } }\n`,
+    );
+    const svg = renderErDiagramDiffSvg(old, now);
+    /** The corner of the card that has this text. */
+    const corner = (text: string) => {
+      const before = svg.slice(0, svg.indexOf(`>${text}<`));
+      const card = before.slice(before.lastIndexOf('<g'));
+      return /<rect x="([^"]+)" y="([^"]+)"/.exec(card)!.slice(1).join(' ');
+    };
+
+    expect(svg).toContain('class="mark-removed"');
+    expect(corner('About')).not.toBe(corner('Fresh'));
+  });
+});
+
+describe('the bends in the picture of a comparison', () => {
+  const state = (entities: string, relationships = '') =>
+    diagram(`entities:\n${entities}${relationships && `relationships:\n${relationships}`}`);
+  const two = (x: number) => `  - { id: a, name: A, position: { x: ${x}, y: 0 } }
+  - { id: b, name: B, position: { x: ${x}, y: 400 } }
+`;
+  const relationship = (id: string, x: number) =>
+    `  - { id: ${id}, from: a, to: b, cardinality: { from: one, to: many }, bends: [{ x: ${x}, y: 200 }] }\n`;
+  /** Whether a line passes this x, which only a bend leads it to. */
+  const passes = (svg: string, x: number) =>
+    linesOf(svg).some((path) => new RegExp(`\\b${x}\\b`).test(path.getAttribute('d') ?? ''));
+
+  it('are those of the removed and of the added relationship', () => {
+    const svg = renderErDiagramDiffSvg(
+      state(two(0), relationship('old', 611)),
+      state(two(0), relationship('new', 733)),
+    );
+
+    expect(passes(svg, 611)).toBe(true);
+    expect(passes(svg, 733)).toBe(true);
+  });
+
+  it('move with a removed relationship whose entities moved together', () => {
+    const svg = renderErDiagramDiffSvg(state(two(0), relationship('old', 611)), state(two(1000)));
+
+    expect(passes(svg, 1611)).toBe(true);
+    expect(passes(svg, 611)).toBe(false);
+  });
+
+  it('move with a kept relationship whose entities a removed one pushes aside', () => {
+    const entities = '  - { id: a, name: A }\n  - { id: b, name: B }\n';
+    const gone = '  - { id: gone, name: Gone, position: { x: 500, y: 0 } }\n';
+    const now = state(entities, relationship('r', 611));
+
+    const svg = renderErDiagramDiffSvg(state(entities + gone, relationship('r', 611)), now);
+
+    const by = boxOf(svg, 'A').x - boxOf(renderErDiagramSvg(now), 'A').x;
+    expect(by).toBeGreaterThan(500);
+    expect(passes(svg, 611 + by)).toBe(true);
+    expect(passes(svg, 611)).toBe(false);
+  });
+
+  it('move on when a card grown by its removed attributes makes room, and keep the mark', () => {
+    const grown = (attributes: number, label: string) => {
+      const list = Array.from({ length: attributes }, (_, i) => `{ name: f${i}, type: text }`);
+      return state(
+        `  - { id: top, name: Top, position: { x: 0, y: 0 }, attributes: [${list.join(', ')}] }
+  - { id: a, name: A, position: { x: 0, y: 150 } }
+  - { id: b, name: B, position: { x: 0, y: 350 } }
+`,
+        relationship('r', 611).replace('id: r', `id: r, label: ${label}`),
+      );
+    };
+
+    const svg = renderErDiagramDiffSvg(grown(20, 'old'), grown(0, 'new'));
+
+    const by = boxOf(svg, 'A').y - 150;
+    expect(by).toBeGreaterThan(0);
+    const [line] = linesOf(svg);
+    expect(line!.getAttribute('d')).toContain(`Q611 ${200 + by} `);
+    // A changed line is drawn thicker than any other.
+    expect(line!.getAttribute('stroke-width')).toBe('2');
+  });
+});

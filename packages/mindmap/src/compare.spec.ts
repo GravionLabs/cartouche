@@ -110,3 +110,17 @@ describe('renderMindMapDiffSvg', () => {
     expect(mindMapKind.diffSvg!(OLD, NEW, {})).toBe(renderMindMapDiffSvg(OLD, NEW));
   });
 });
+
+describe('the notes of a comparison of mind maps', () => {
+  it('do not mark a new topic that has the id of a removed note', () => {
+    const old = mindMapKind.parse(
+      'kind: mindmap\nversion: 1\nname: Trip\nroot: { id: r, text: Trip }\n' +
+        'annotations:\n  - { id: x, type: note, text: Gone, to: r }\n',
+    ).model;
+    const now = map('{ id: r, text: Trip, children: [{ id: x, text: Pay }] }');
+    const svg = renderMindMapDiffSvg(old, now);
+
+    expect(markOf(svg, 'Pay')).toBe('mark-added');
+    expect(markOf(svg, 'Gone')).toBe('mark-removed');
+  });
+});

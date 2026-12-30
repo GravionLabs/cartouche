@@ -32,7 +32,7 @@ import {
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
-import { accentOf } from '../accent';
+import { accentOf } from '../../canvas/accent';
 import { RelationChoice, type RelationOption } from '../relation-choice';
 import { NestedCanvas } from '../nested-canvas';
 import { NextElementMenu } from '../next-element-menu';
@@ -163,7 +163,7 @@ export class UseCaseCanvas {
     this.labeling.onKey(event);
   }
 
-  private readonly layout = computed(() => layoutUseCaseDiagram(this.store.model()));
+  protected readonly layout = computed(() => layoutUseCaseDiagram(this.store.model()));
 
   /** The relations as the SVG draws them: the same lines and texts in the same places. */
   protected readonly connections = computed<readonly CanvasConnection[]>(() => {

@@ -6,6 +6,26 @@ The deployment diagram editor draws where the parts of a system run: nodes, and 
 
 Choose **New…**, then **Empty** deployment diagram or one of the samples: a web application on servers with its database, services in containers on a cluster, or a device that talks to a cloud backend. **Open…** opens a file, and so does dropping it on the page.
 
+### From a Compose file
+
+**Import…** → **Docker Compose** in the web app and the desktop app takes a Compose file with any name that ends in `.yaml` or `.yml`. So do **Open…** and dropping, when the name ends in `compose.yaml` or `compose.yml`, as that of `docker-compose.yml` does, or has something in between, as `compose.dev.yml`. It becomes a new, unsaved deployment diagram; the Compose file is not changed. A file with such a name that has the field `kind` at its top is a diagram of Cartouche and opens as that diagram, with its file. The [VS Code extension](vscode.md#import-files-of-other-tools) imports a Compose file with **Import as Diagram** in the Explorer or **Cartouche: Import Docker Compose…**.
+
+[The command line](command-line.md#docker-compose) makes the same diagram:
+
+```sh
+cartouche convert compose.yaml --to yaml --out services.uml.yaml
+```
+
+- Each service is a node with the stereotype `container`. Its `image` is an artifact in it, named as written, with variables such as `${TAG:-latest}`. A service with `build` and without `image` has no artifact; its description says `Built from source.`
+- Each entry of `depends_on` is a communication path. It has no arrow, so the description of the service says what it needs: `Depends on: db, cache.` Two services that need each other have one path. A dependency on the service itself, or on one that is not in the file, is left out.
+- The description has one line for each of these facts, after those above, and none for what a service does not have:
+  - `Networks: front, back.` from `networks`, written as a list or a mapping.
+  - `Volumes: data → /var/lib/postgresql/data.` from `volumes`, in the short and the long form: named volumes only, each with its path in the container. A source that starts with `/`, `\`, `.` or `~`, has a `$` in it or is a drive such as `C:\data` is a path of the host and is left out, as are `tmpfs` and anonymous volumes.
+  - `Ports: 8080:80.` from `ports`: the short form as written, also a number, and the long form as `published:target`, with `/protocol` when it has one. Variables stay as written.
+- The diagram has the `name` of the project, else that of the file. YAML anchors, aliases and merge keys (`<<`) are resolved.
+
+Everything else is left out, also the settings of networks and volumes, such as `driver_opts`: they are no elements of the diagram. Notices name `include` and `extends`, whose files are not read, `profiles`, `deploy`, `network_mode`, `expose`, the volumes that are not listed, networks and volumes that no service uses, and other settings of services. **No value of `environment`, `env_file`, `secrets`, `configs`, `command`, `labels` or `build` gets into the diagram, a notice or an error.** Service names, the project name and images are copied as they are, so keep passwords out of those, also out of the default value of a variable.
+
 ## Nodes, artifacts and stereotypes
 
 - A **node** is something that runs software: a server, a device, a container, an execution environment. It is drawn as a three-dimensional box. Add it with **Add node** in the toolbar below the canvas, or `N` with a node selected for one beside it.
@@ -67,7 +87,7 @@ cartouche export shop.uml.yaml --to mermaid --out shop.mmd
 cartouche export shop.uml.yaml --to plantuml --out shop.puml
 ```
 
-With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected elements and those inside them, the nodes around them and the relations between the selected ones. They are where they are in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected elements and those inside them, the nodes around them and the relations between the selected ones. The notes and frames that a [copy](class-diagrams.md#copy-and-paste) would take are drawn too. Everything is where it is in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
 
 ### What Mermaid cannot show
 

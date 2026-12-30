@@ -10,6 +10,7 @@ import { nextPlaces } from '../next-place';
 import type { Direction, Point, Rect, Spacing } from '@gravionlabs/cartouche-format';
 import {
   addAttribute,
+  addBend,
   addClass,
   addMethod,
   addPackage,
@@ -28,6 +29,7 @@ import {
   formatMethod,
   layoutClassDiagram,
   type Method,
+  moveBendsAlong,
   moveClass,
   type Package,
   PACKAGE_HEAD,
@@ -42,7 +44,13 @@ import {
   setClassPackage,
   type RelationKind,
 } from '@gravionlabs/cartouche-uml';
-import type { CanvasDrag, CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import type {
+  CanvasBends,
+  CanvasDrag,
+  CanvasLink,
+  CanvasMove,
+  CanvasRelink,
+} from '../../canvas/canvas-model';
 import {
   changingParentOf,
   dropTargetOf,
@@ -111,6 +119,7 @@ export const PACKAGE_NESTING: NestedKind<ClassDiagram, PackageMember> = {
   spacing: ({ spacing }) => spacing,
   setParent: (diagram, id, parent) => putIntoPackage(diagram, id, parent),
   move: shifted,
+  settled: moveBendsAlong,
   firstPlace: () => ({ x: PACKAGE_PADDING, y: PACKAGE_HEAD }),
   mayHold: (parent) => parent.isPackage,
   // No package goes into itself or into one that lies in it, also where a file has a circle.
@@ -226,7 +235,8 @@ export function moveElements(diagram: ClassDiagram, moves: readonly CanvasMove[]
       next = putIntoPackage(next, id, drop.parent);
     }
   }
-  return next;
+  // Once for all that moved, as only then both ends of a relation show how far they went.
+  return moveBendsAlong(diagram, next);
 }
 
 /** The package, if any, and those around it, the nearest first. */
@@ -299,9 +309,13 @@ export function setSpacing(diagram: ClassDiagram, spacing: Spacing): ClassDiagra
   return spacing === 'normal' ? without(diagram, 'spacing') : { ...diagram, spacing };
 }
 
-/** Whether a class or package has a given position or size. */
-export function isArranged({ packages, classes }: ClassDiagram): boolean {
-  return packages.some((p) => p.position || p.size) || classes.some((c) => c.position);
+/** Whether a class or package has a given position or size, or a relation has bends. */
+export function isArranged({ packages, classes, relations }: ClassDiagram): boolean {
+  return (
+    packages.some((p) => p.position || p.size) ||
+    classes.some((c) => c.position) ||
+    relations.some((r) => r.bends)
+  );
 }
 
 function without<T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> {
@@ -483,6 +497,15 @@ export function nudgeClass(diagram: ClassDiagram, id: string, by: Point): ClassD
   if (!diagram.classes.some((c) => c.id === id)) return diagram;
   const { x, y } = layoutClassDiagram(diagram).elements.get(id)!;
   return moveElements(diagram, [{ id, position: { x: x + by.x, y: y + by.y } }]);
+}
+
+/** The relation with these bends. The first one also stores where the classes are drawn. */
+export function changeBends(diagram: ClassDiagram, { id, bends }: CanvasBends): ClassDiagram {
+  const relation = diagram.relations.find((r) => r.id === id);
+  if (!relation || relation.from === relation.to) return diagram;
+  const [first] = bends;
+  const placed = first && !relation.bends?.length ? addBend(diagram, id, 0, first) : diagram;
+  return changeRelation(placed, id, { bends });
 }
 
 /** An empty package with a name no package has. */

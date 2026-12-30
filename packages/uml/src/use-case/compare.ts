@@ -1,6 +1,6 @@
 // Two states of a use case diagram in one drawing: see `together` of `@gravionlabs/cartouche-drawing`.
 
-import type { SvgOptions } from '@gravionlabs/cartouche-format';
+import { type SvgOptions } from '@gravionlabs/cartouche-format';
 import { changeSummary, together } from '@gravionlabs/cartouche-drawing';
 import { diffUseCaseDiagrams, USE_CASE_PARTS } from './diff';
 import { layoutUseCaseDiagram, SYSTEM_PADDING } from './layout';
@@ -24,7 +24,7 @@ export function renderUseCaseDiagramDiffSvg(
     ...diagram,
     elements: inSystems(diagram.elements),
   });
-  const { elements, links, marks } = together(
+  const { elements, links, annotations, marks } = together(
     USE_CASE_PARTS,
     {
       layout: layoutUseCaseDiagram,
@@ -37,7 +37,7 @@ export function renderUseCaseDiagramDiffSvg(
     meant(to),
     diff.changes,
   );
-  return drawUseCaseDiagram({ ...to, elements, relations: links }, options, {
+  return drawUseCaseDiagram({ ...to, elements, relations: links, annotations }, options, {
     marks,
     now: to,
     summary: changeSummary(diff),

@@ -1,4 +1,10 @@
-import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  heading,
+  table,
+  withLineNames,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeDeploymentDiagram } from './describe';
 import type { DeploymentDiagram } from './model';
@@ -46,5 +52,11 @@ export function renderDeploymentDiagramMarkdown(
       relations.map((r) => [named(r.from), r.kind, named(r.to), escape(r.label ?? '')]),
     ),
   );
+  const names = withLineNames(
+    elements.map((e) => [e.id, e.name] as const),
+    relations,
+    (r) => r.label,
+  );
+  blocks.push(...annotationSection(diagram.annotations, names));
   return `${blocks.join('\n\n')}\n`;
 }

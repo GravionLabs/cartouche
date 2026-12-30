@@ -16,6 +16,7 @@
  * - `recent-files`: `recentFiles`, `openRecent`
  * - `folders`: `openFolder`, `lastFolder`, `listFolder`, `openEntry`, `createFile`
  * - `folder-edit`: `renameFile`, `deleteFile`; offered only together with `folders`
+ * - `linked-files`: `openLinked`
  * - `drafts`: `drafts`
  * - `file-session`: `fileSession`; the host can open the files of an earlier run again
  * - `clipboard-image`: `copy` with an image (text can always be copied)
@@ -31,6 +32,7 @@ export const HOST_ABILITIES = [
   'recent-files',
   'folders',
   'folder-edit',
+  'linked-files',
   'drafts',
   'file-session',
   'clipboard-image',
@@ -272,6 +274,8 @@ export interface SessionDocument {
   readonly version: number;
   /** Set when the document cannot be written: the editor only shows it and sends no edit. */
   readonly readOnly?: boolean;
+  /** The file of the document, for `openLinked`; left out when it was never saved. */
+  readonly file?: FileRef;
 }
 
 /** A document the host owns: undo, saving and the unsaved state belong to the host. */
@@ -380,6 +384,18 @@ export interface Host {
    * fails with a {@link HostError} whose message says why.
    */
   deleteFile(file: FileEntry): Promise<void>;
+  /**
+   * Opens the file that a document names, once the user asked for it (ADR 1017); it is a recent file
+   * like any other. `path` is relative to the folder of `open`, the file that holds it, and goes to
+   * the host as it is written there. Resolves to `null` where the host shows the file itself.
+   *
+   * The file has to be inside the opened folder that holds `open`, else in the folder of `open` or
+   * below it, also after links are followed, and match one of the `patterns` (as
+   * `DiagramKind.filePatterns`, without regard to case). Anything else, an empty path and one that is
+   * not relative fail with `denied`, whether the file exists or not, and a file that is missing with
+   * `not-found`. The message says why and names no path outside that reach.
+   */
+  openLinked(open: FileRef, path: string, patterns: readonly string[]): Promise<OpenedFile | null>;
   /** Present exactly with the ability `drafts`. */
   readonly drafts?: DraftStorage;
   /** Present exactly with the ability `file-session`. */

@@ -1,5 +1,13 @@
-import { comment, frame, stereotype, text } from '@gravionlabs/cartouche-drawing/plantuml';
-import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import {
+  code,
+  comment,
+  frame,
+  stereotype,
+  text,
+  plantUmlAnnotations,
+} from '@gravionlabs/cartouche-drawing/plantuml';
+import { type Annotation, type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import { classDiagramNameOf } from './annotations';
 import type {
   Attribute,
   Class,
@@ -48,8 +56,14 @@ const DIRECTIONS: Record<Direction, string> = {
  *   package lies outside every other
  * - a relation whose `from` or `to` names no class, which would otherwise invent one
  *
- * Left out without a comment are what only Cartouche uses: ids, positions, sizes and spacing, and the
- * colors, as the text has no styles. Line breaks within a name or text become spaces.
+ * A note of `annotations` to a class is a `note bottom of`; every other one and every frame is a
+ * comment.
+ *
+ * The values of a class without the stereotype `enumeration` or `enum` are not shown apart from its
+ * attributes.
+ *
+ * Left out without a comment are what only Cartouche uses: ids, positions, sizes, the bends of
+ * relations and spacing, and the colors, as the text has no styles. Line breaks within a name or text become spaces.
  */
 export function renderClassDiagramPlantUml(diagram: ClassDiagram): string {
   const lines: string[] = [];
@@ -110,6 +124,14 @@ export function renderClassDiagramPlantUml(diagram: ClassDiagram): string {
       lines.push(`note bottom of ${aliases.get(c.id)} : ${text(note)}`);
     }
   }
+  const commented: Annotation[] = [];
+  for (const annotation of diagram.annotations ?? []) {
+    const alias = annotation.type === 'note' ? aliases.get(annotation.to ?? '') : undefined;
+    if (annotation.type === 'note' && alias) {
+      lines.push(`note bottom of ${alias} : ${text(annotation.text)}`);
+    } else commented.push(annotation);
+  }
+  lines.push(...plantUmlAnnotations(commented, classDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }
 
@@ -119,7 +141,8 @@ function classLines(c: Class, alias: string, indent: string): string[] {
     ...(c.stereotype ? [stereotype(c.stereotype)] : []),
   ].join(' ');
   const body = [
-    ...(c.values ?? []).map((value) => `{field} ${text(value)}`),
+    // A colon would make an attribute of a value.
+    ...(c.values ?? []).map((value) => `{field} ${coded(value, /:/g)}`),
     ...c.attributes.map(attributeLine),
     ...c.methods.map(methodLine),
   ];
@@ -140,14 +163,32 @@ function className(name: string): string {
 function attributeLine(attribute: Attribute): string {
   const { visibility, name, type } = attribute;
   const mark = attribute.static ? '{static} ' : '';
-  return `{field} ${mark}${visibility}${text(name)}${type && ` : ${text(type)}`}`;
+  // The first colon of a field ends its name.
+  return `{field} ${mark}${visibility}${coded(name, /:/g)}${type && ` : ${text(type)}`}`;
 }
 
 function methodLine(method: Method): string {
   const { visibility, name, params, returns } = method;
   const marks = `${method.static ? '{static} ' : ''}${method.abstract ? '{abstract} ' : ''}`;
-  const signature = `${text(name)}(${params && text(params)})`;
+  // The first parenthesis ends the name, and the one that closes it ends the parameters.
+  const inside = params && (balanced(params) ? text(params) : coded(params, /[()]/g));
+  const signature = `${coded(name, /\(/g)}(${inside})`;
   return `{method} ${marks}${visibility}${signature}${returns && ` : ${text(returns)}`}`;
+}
+
+/** The text with these characters as codes too, where they would be read as the end of a part. */
+function coded(value: string, characters: RegExp): string {
+  return text(value).replace(characters, code);
+}
+
+/** Whether every parenthesis of the value is closed, and none closes what was not opened. */
+function balanced(value: string): boolean {
+  let depth = 0;
+  for (const c of value) {
+    if (c === '(') depth++;
+    else if (c === ')' && --depth < 0) return false;
+  }
+  return depth === 0;
 }
 
 function relationLine(

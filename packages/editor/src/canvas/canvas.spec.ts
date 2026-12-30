@@ -685,11 +685,10 @@ describe('Canvas', () => {
     expect(controls.keptClear()).toEqual([]);
 
     controls.cover(low);
-    // The boxes have no size in jsdom, so only the panels and the room decide.
-    const measured = fixture.componentInstance.canvas() as unknown as {
-      diagramSize(): { width: number; height: number };
-    };
-    vi.spyOn(measured, 'diagramSize').mockReturnValue({ width: 500, height: 300 });
+    // The boxes have no size in jsdom.
+    const size = DOMRect.fromRect({ width: 500, height: 300 });
+    for (const node of (canvas.nativeElement as Element).querySelectorAll('.f-node'))
+      vi.spyOn(node, 'getBoundingClientRect').mockReturnValue(size);
 
     expect(fixture.componentInstance.canvas().shrinks(low)).toBe(true);
     expect(fixture.componentInstance.canvas().shrinks(aside)).toBe(false);

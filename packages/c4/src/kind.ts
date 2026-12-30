@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { c4DiagramAnnotations } from './annotations';
 import { renderC4DiagramDiffSvg } from './compare';
 import { diffC4Diagrams } from './diff';
 import { type C4DiagramLayout, layoutC4Diagram } from './layout';
@@ -11,7 +12,7 @@ import { serializeC4Diagram, serializeC4DiagramJson } from './serialize';
 import { renderC4DiagramSvg } from './svg';
 import { validateC4Diagram } from './validate';
 
-const LISTS = ['elements', 'relations'] as const;
+const LISTS = ['elements', 'relations', 'annotations'] as const;
 
 /** What C4 diagrams offer of their kind. */
 export const c4DiagramKind: DiagramKind<C4Diagram, C4DiagramLayout> = {
@@ -36,15 +37,17 @@ export const c4DiagramKind: DiagramKind<C4Diagram, C4DiagramLayout> = {
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
-      const index = model[list].findIndex(({ id }) => id === elementId);
-      if (index >= 0) return [list, index];
+      const index = model[list]?.findIndex(({ id }) => id === elementId);
+      if (index !== undefined && index >= 0) return [list, index];
     }
     return undefined;
   },
   elementAt(model, [list, index]) {
     const known = LISTS.find((name) => name === list);
-    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+    return known && typeof index === 'number' ? model[known]?.[index]?.id : undefined;
   },
+
+  annotations: c4DiagramAnnotations,
 
   exporters: [
     {

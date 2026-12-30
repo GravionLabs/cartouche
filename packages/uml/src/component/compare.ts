@@ -1,6 +1,6 @@
 // Two states of a component diagram in one drawing: see `together` of `@gravionlabs/cartouche-drawing`.
 
-import type { SvgOptions } from '@gravionlabs/cartouche-format';
+import { type SvgOptions } from '@gravionlabs/cartouche-format';
 import { changeSummary, together } from '@gravionlabs/cartouche-drawing';
 import { COMPONENT_PARTS, diffComponentDiagrams } from './diff';
 import { COMPONENT_PADDING, layoutComponentDiagram } from './layout';
@@ -18,7 +18,7 @@ export function renderComponentDiagramDiffSvg(
   if (diff.changes.length === 0 && diff.positionsChanged === 0) {
     return renderComponentDiagramSvg(to, options);
   }
-  const { elements, links, marks } = together(
+  const { elements, links, annotations, marks } = together(
     COMPONENT_PARTS,
     {
       layout: layoutComponentDiagram,
@@ -31,7 +31,7 @@ export function renderComponentDiagramDiffSvg(
     to,
     diff.changes,
   );
-  return drawComponentDiagram({ ...to, elements, relations: links }, options, {
+  return drawComponentDiagram({ ...to, elements, relations: links, annotations }, options, {
     marks,
     now: to,
     summary: changeSummary(diff),

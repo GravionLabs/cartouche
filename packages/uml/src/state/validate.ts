@@ -1,4 +1,11 @@
-import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
+import {
+  type AnnotationFindingCode,
+  annotationFindings,
+  type DocumentPath,
+  type Finding,
+  type Severity,
+} from '@gravionlabs/cartouche-format';
+import { stateDiagramAnnotations } from './annotations';
 import type { State, StateDiagram } from './model';
 import { pseudostateOf } from './pseudostates';
 
@@ -26,7 +33,7 @@ export const STATE_FINDING_SEVERITY = {
 
 export type StateFindingCode = keyof typeof STATE_FINDING_SEVERITY;
 
-export interface StateFinding extends Finding<StateFindingCode> {
+export interface StateFinding extends Finding<StateFindingCode | AnnotationFindingCode> {
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
 }
@@ -253,6 +260,7 @@ export function validateStateDiagram(diagram: StateDiagram): readonly StateFindi
     report('missing-initial-state', 'The diagram has no initial state', ['states']);
   }
 
+  findings.push(...annotationFindings(diagram, stateDiagramAnnotations.targets(diagram)));
   return findings;
 }
 

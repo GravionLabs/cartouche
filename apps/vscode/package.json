@@ -19,13 +19,14 @@
     "Visualization"
   ],
   "main": "./dist/extension.js",
+  "browser": "./dist/extension.browser.js",
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": true
     },
     "virtualWorkspaces": {
       "supported": "limited",
-      "description": "Diagrams, New Diagram and Export work, and the Markdown preview draws fenced diagrams. It draws no linked diagram file, and the Problems panel lists nothing for the files of the workspace."
+      "description": "Diagrams, New Diagram, Class Diagram from Code, Import, Export and the Problems panel work, and the Markdown preview draws fenced diagrams. It draws no linked diagram file."
     }
   },
   "contributes": {
@@ -63,6 +64,46 @@
         "category": "Cartouche"
       },
       {
+        "command": "cartouche.classDiagramFromCode",
+        "title": "Class Diagram from Code…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.import.mermaid",
+        "title": "Import Mermaid…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.import.plantuml",
+        "title": "Import PlantUML…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.import.sql",
+        "title": "Import SQL…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.import.dbml",
+        "title": "Import DBML…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.import.compose",
+        "title": "Import Docker Compose…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.importDiagram",
+        "title": "Import Diagram…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.importFile",
+        "title": "Import as Diagram",
+        "category": "Cartouche"
+      },
+      {
         "command": "cartouche.showText",
         "title": "Show as Text",
         "category": "Cartouche",
@@ -95,6 +136,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "cartouche.importFile",
+          "when": "false"
+        },
         {
           "command": "cartouche.showText",
           "when": "activeCustomEditorId == cartouche.diagram"
@@ -150,6 +195,11 @@
           "group": "navigation"
         },
         {
+          "command": "cartouche.classDiagramFromCode",
+          "when": "explorerResourceIsFolder || resourceExtname == .cs",
+          "group": "navigation"
+        },
+        {
           "command": "cartouche.showDiagram",
           "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er|c4|mindmap|flow|dfd)\\.yaml$/",
           "group": "navigation@101"
@@ -163,6 +213,11 @@
           "command": "cartouche.export",
           "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(uml|er|c4|mindmap|flow|dfd)\\.yaml$/",
           "group": "navigation@103"
+        },
+        {
+          "command": "cartouche.importFile",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /(\\.(mmd|mermaid|puml|plantuml|sql|dbml)|compose(\\..+)?\\.(yaml|yml))$/i",
+          "group": "navigation@104"
         }
       ]
     },
@@ -246,7 +301,7 @@
     "build": "node build.mjs && ng build",
     "package": "node scripts/package.mjs",
     "test": "vitest run && ng test --no-watch",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.webview.json && tsc --noEmit -p test && tsc --noEmit -p capture",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.browser.json && tsc --noEmit -p tsconfig.webview.json && tsc --noEmit -p test && tsc --noEmit -p capture",
     "e2e": "node test/run.mjs",
     "capture": "pnpm run build && node test/run.mjs -c capture"
   },
@@ -259,6 +314,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@foblex/flow": "^19.5.0",
     "@gravionlabs/cartouche-c4": "workspace:*",
+    "@gravionlabs/cartouche-code": "workspace:*",
     "@gravionlabs/cartouche-dfd": "workspace:*",
     "@gravionlabs/cartouche-editor": "workspace:*",
     "@gravionlabs/cartouche-editor-protocol": "workspace:*",
@@ -272,7 +328,8 @@
     "@ngrx/signals": "^22.0.1",
     "@resvg/resvg-wasm": "~2.6.2",
     "rxjs": "~7.8.2",
-    "tslib": "^2.9.1"
+    "tslib": "^2.9.1",
+    "web-tree-sitter": "^0.27.2"
   },
   "devDependencies": {
     "@angular/build": "^22.3.0",
@@ -284,6 +341,7 @@
     "@types/node": "^26.6.12",
     "@types/vscode": "~1.100.0",
     "@vscode/test-electron": "^3.1.0",
+    "@vscode/test-web": "^0.0.81",
     "@vscode/vsce": "^4.1.1",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
@@ -292,6 +350,7 @@
     "markdown-it": "^15.0.0",
     "ovsx": "^1.5.0",
     "sharp": "^0.35.6",
+    "tree-sitter-c-sharp": "^0.25.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },

@@ -1,4 +1,4 @@
-import { omitUnset, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
+import { annotationEntries, omitUnset, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
 import {
   type Branch,
   type Note,
@@ -35,6 +35,7 @@ function documentEntry(diagram: SequenceDiagram): object {
     groups: diagram.groups?.map(groupEntry),
     messages: diagram.messages.map(itemEntry),
     notes: diagram.notes?.map(noteEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 

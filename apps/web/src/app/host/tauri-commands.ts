@@ -1,7 +1,10 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import type { FileFilter } from '@gravionlabs/cartouche-editor';
 
-/** A file as the Rust part read it. It is named by `id`; no command takes a path. */
+/**
+ * A file as the Rust part read it. It is named by `id`; only `openLinked` takes a path, the relative
+ * one of a reference.
+ */
 export interface DesktopFile {
   readonly id: number;
   readonly name: string;
@@ -143,6 +146,8 @@ export interface DesktopCommands {
   /** A new name for a listed file, which keeps its ending; no file is replaced. */
   renameFile(id: number, name: string, patterns: readonly string[]): Promise<DesktopRenamed>;
   deleteFile(id: number): Promise<void>;
+  /** The diagram that the file `id` names by `path`, as written there; a recent file from then on. */
+  openLinked(id: number, path: string, patterns: readonly string[]): Promise<DesktopFile>;
   /** Calls `clicked` with the id of a command chosen in the menu; registered once. */
   watchMenu(clicked: (id: string) => void): Promise<void>;
   setMenu(items: readonly DesktopMenuItem[]): Promise<void>;
@@ -187,6 +192,7 @@ export function tauriCommands(): DesktopCommands {
       invoke('create_file', { id, name, content, patterns }),
     renameFile: (id, name, patterns) => invoke('rename_file', { id, name, patterns }),
     deleteFile: (id) => invoke('delete_file', { id }),
+    openLinked: (id, path, patterns) => invoke('open_linked', { id, path, patterns }),
     watchMenu: (clicked) => {
       const listener = new Channel<string>();
       listener.onmessage = clicked;

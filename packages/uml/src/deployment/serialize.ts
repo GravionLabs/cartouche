@@ -1,4 +1,10 @@
-import { omitUnset, roundPoint, writeJson, writeYaml } from '@gravionlabs/cartouche-format';
+import {
+  annotationEntries,
+  omitUnset,
+  roundPoint,
+  writeJson,
+  writeYaml,
+} from '@gravionlabs/cartouche-format';
 import type { DeploymentDiagram, DeploymentElement, DeploymentRelation } from './model';
 
 /**
@@ -26,6 +32,7 @@ function documentEntry(diagram: DeploymentDiagram): object {
     spacing,
     elements: diagram.elements.map((e) => elementEntry(e, parents.has(e.id))),
     relations: diagram.relations.map(relationEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 

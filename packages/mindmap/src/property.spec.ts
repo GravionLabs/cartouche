@@ -20,7 +20,7 @@ import {
   serializeMindMap,
   serializeMindMapJson,
 } from '@gravionlabs/cartouche-mindmap';
-import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import { ANNOTATION_FIELDS, type Point, type Rect } from '@gravionlabs/cartouche-format';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FIELDS } from './fields';
@@ -35,7 +35,7 @@ describe('mind map file, property-based', () => {
     parseMindMap,
     serializeMindMap,
     { kind: MIND_MAP_KIND, version: MIND_MAP_VERSION, name: 'A' },
-    [...new Set(Object.values(FIELDS).flat())],
+    [...new Set([...Object.values(FIELDS), ...Object.values(ANNOTATION_FIELDS)].flat())],
   );
 });
 
@@ -75,8 +75,8 @@ describe('mind map Markdown, property-based', () => {
     fc.assert(
       fc.property(anyTexts, ([generated, texts]) => {
         const model = renamed(generated, texts);
-        // Without the description, the page is the heading, a blank line and the list.
-        const page = renderMindMapMarkdown({ ...model, description: '' });
+        // Without the description and notes and frames, the page is the heading, a blank line and the list.
+        const page = renderMindMapMarkdown({ ...model, description: '', annotations: undefined });
         const [, , ...list] = page.slice(0, -1).split('\n');
         expect(list.map((line) => line.indexOf('- ') / 2)).toEqual(
           outline(model.root, (n) => n.children),

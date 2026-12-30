@@ -1,7 +1,13 @@
 // The model of an entity-relationship diagram; docs/specs/er-diagram-format.md describes its file.
 // A logical model: entities, their attributes and the relationships, without indexes and SQL (ADR 0006).
 
-import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotation,
+  Direction,
+  NodeColor,
+  Point,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 
 export const ER_DIAGRAM_KIND = 'er-diagram';
 
@@ -21,6 +27,8 @@ export interface ErDiagram {
   readonly spacing?: Spacing;
   readonly entities: readonly Entity[];
   readonly relationships: readonly Relationship[];
+  /** Notes and frames; absent rather than empty. */
+  readonly annotations?: readonly Annotation[];
 }
 
 export interface Entity {
@@ -55,6 +63,12 @@ export interface Relationship {
   /** Drawn as a solid line, without it dashed. Absent rather than `false`. */
   readonly identifying?: boolean;
   readonly cardinality: Cardinalities;
+  /**
+   * The points the line passes, in the order from `from` to `to`, in the coordinates of the diagram;
+   * without the two ends. A relationship of an entity to itself is drawn without them. Absent rather
+   * than empty.
+   */
+  readonly bends?: readonly Point[];
 }
 
 /** The mark at each end of the line: how many of the entity at that end. */

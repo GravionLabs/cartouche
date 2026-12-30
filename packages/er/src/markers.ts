@@ -8,6 +8,11 @@ export type ErMarkerName = `${Cardinality}-${'start' | 'end'}`;
 /** How far a sign reaches along its line from the card, and how wide it is across it. */
 export const SIGN = { length: 24, across: 14 } as const;
 
+/** The radius of the corners of a line. */
+export const CORNER = 8;
+/** How much of a line an end needs: the sign and the corner before it. */
+export const END_ROOM = SIGN.length + CORNER;
+
 /*
  * Each sign is drawn for the end of a line: the line comes from the left and the card is at x = 24.
  * The bars and the feet are pieces of two points, so filling them does nothing and only the circle is

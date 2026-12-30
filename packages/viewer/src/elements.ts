@@ -4,7 +4,7 @@ import type { DiagramKind, DocumentPath, Point, Rect } from '@gravionlabs/cartou
 import { mindMapViewKind } from '@gravionlabs/cartouche-mindmap';
 import {
   componentDiagramKind,
-  deploymentDiagramKind,
+  deploymentDiagramViewKind,
   useCaseDiagramKind,
 } from '@gravionlabs/cartouche-uml';
 
@@ -23,7 +23,7 @@ export interface PickableElement {
 
 /**
  * The elements of a model, from back to front: larger ones first, so that what lies inside them can
- * be picked, and lines last.
+ * be picked, then lines. Frames lie behind all of them and notes over them, as in the drawing.
  */
 export function pickableElements(
   kind: DiagramKind<unknown>,
@@ -44,7 +44,8 @@ export function pickableElements(
     return text(value?.['name']) || text(value?.['text']) || id;
   };
 
-  const found = [...kind.layout(model).elements].flatMap(([id, rect]): PickableElement[] => {
+  const { elements, annotations } = kind.layout(model);
+  const found = [...elements].flatMap(([id, rect]): PickableElement[] => {
     const path = kind.pathOf(model, id);
     if (!path) return [];
     const value = valueAt(path);
@@ -52,7 +53,13 @@ export function pickableElements(
     return [{ id, path, value, label: labelOf(kind.id, id, path, value, nameOf), rect, line }];
   });
   const area = ({ rect }: PickableElement) => rect.width * rect.height;
-  return found.sort((a, b) => Number(!!a.line) - Number(!!b.line) || area(b) - area(a));
+  /** As they are drawn: frames behind everything, notes over it. */
+  const rank = ({ id, line }: PickableElement) => {
+    if (annotations?.frames.has(id)) return 0;
+    if (annotations?.notes.has(id)) return 3;
+    return line ? 2 : 1;
+  };
+  return found.sort((a, b) => rank(a) - rank(b) || area(b) - area(a));
 }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
@@ -96,12 +103,15 @@ function typeOf(
   list: string,
   { type, kind }: Record<string, unknown>,
 ): string | undefined {
+  if (list === 'annotations') return text(type) || undefined;
   // The path of a node of a mind map ends in `children`, which is no word for one node.
   if (diagramKind === mindMapViewKind.id) return list === 'root' ? 'root' : 'node';
   // `use-case` is read as two words.
   if (list === 'elements') return text(type).replaceAll('-', ' ') || undefined;
-  const mixed = [componentDiagramKind.id, useCaseDiagramKind.id, deploymentDiagramKind.id].includes(
-    diagramKind,
-  );
+  const mixed = [
+    componentDiagramKind.id,
+    useCaseDiagramKind.id,
+    deploymentDiagramViewKind.id,
+  ].includes(diagramKind);
   return list === 'relations' && mixed ? `${text(kind)} relation` : undefined;
 }

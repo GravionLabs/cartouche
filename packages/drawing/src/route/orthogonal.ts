@@ -3,7 +3,7 @@ import { distance } from '../svg/markup';
 import { RectIndex } from './rect-index';
 
 /** How far a line that goes around something runs straight out of a side before it turns. */
-const STUBS = [12, 24];
+export const STUBS = [12, 24] as const;
 
 /** How long the straight piece at each end of a line should at least be. */
 export interface Ends {
@@ -30,21 +30,8 @@ export function orthogonal(
 ): readonly Point[] {
   // Overlapping cards can put both ends on one point; there is nothing to turn.
   if (start.x === end.x && start.y === end.y) return [start, end];
-  const vertical = (point: Point, rect: Rect): boolean => {
-    const level = point.y === rect.y || point.y === rect.y + rect.height;
-    const upright = point.x === rect.x || point.x === rect.x + rect.width;
-    // At a corner, or inside overlapping rectangles, the longer way decides.
-    if (level === upright) return Math.abs(end.y - start.y) >= Math.abs(end.x - start.x);
-    return level;
-  };
-  const leaves = vertical(start, from);
-  const enters = vertical(end, to);
-
-  /** The point `by` pixels out of the side a point is on. */
-  const out = (point: Point, rect: Rect, upDown: boolean, by: number): Point =>
-    upDown
-      ? { x: point.x, y: point.y + (point.y > rect.y + rect.height / 2 ? by : -by) }
-      : { x: point.x + (point.x > rect.x + rect.width / 2 ? by : -by), y: point.y };
+  const leaves = upDown(start, from, start, end);
+  const enters = upDown(end, to, start, end);
 
   let plain: readonly Point[];
   if (leaves && enters) {
@@ -100,6 +87,24 @@ export function orthogonal(
     }
   }
   return best;
+}
+
+/**
+ * Whether a line leaves a point on the border of `rect` upwards or downwards, not to a side. At a
+ * corner, or inside overlapping rectangles, the longer way of the line from `start` to `end` decides.
+ */
+export function upDown(point: Point, rect: Rect, start: Point, end: Point): boolean {
+  const level = point.y === rect.y || point.y === rect.y + rect.height;
+  const upright = point.x === rect.x || point.x === rect.x + rect.width;
+  if (level === upright) return Math.abs(end.y - start.y) >= Math.abs(end.x - start.x);
+  return level;
+}
+
+/** The point `by` pixels out of the side of `rect` a point is on. */
+export function out(point: Point, rect: Rect, upDown: boolean, by: number): Point {
+  return upDown
+    ? { x: point.x, y: point.y + (point.y > rect.y + rect.height / 2 ? by : -by) }
+    : { x: point.x + (point.x > rect.x + rect.width / 2 ? by : -by), y: point.y };
 }
 
 /** Whether the first and last piece of a line run out of the sides of their ends. */

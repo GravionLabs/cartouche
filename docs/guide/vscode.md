@@ -9,21 +9,25 @@ The VS Code extension opens class, sequence, state, activity, component, use cas
 
 ## Install
 
-The extension is not in a marketplace. Download `cartouche-vscode-<version>.vsix` from the [latest release](https://github.com/GravionLabs/cartouche/releases/latest); a version 0.x is a pre-release. It needs VS Code 1.100 or newer. Install the file, either
+Install [Cartouche from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=gravionlabs.cartouche-vscode), either
 
-- in a terminal: `code --install-extension cartouche-vscode-<version>.vsix`, or
-- in VS Code: Extensions view → "…" menu → **Install from VSIX…** and pick the file.
+- in VS Code: search for **Cartouche** in the Extensions view and choose **Install**, or
+- in a terminal: `code --install-extension gravionlabs.cartouche-vscode`.
 
-There are no automatic updates: to update, install a newer file over the old one. To remove it, uninstall "Cartouche" in the Extensions view.
+It needs VS Code 1.100 or newer. VS Code updates an extension from the Marketplace by itself.
+
+Without the Marketplace, download `cartouche-vscode-<version>.vsix` from the [latest release](https://github.com/GravionLabs/cartouche/releases/latest) and run `code --install-extension cartouche-vscode-<version>.vsix`, or choose **Install from VSIX…** in the "…" menu of the Extensions view. A file is not updated by itself: install the newer one over the old one.
+
+To remove it, uninstall "Cartouche" in the Extensions view.
 
 ## Restricted Mode and virtual workspaces
 
-The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
+The extension works in full in a folder that you have not trusted ([Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust)), and no setting is restricted there. It runs no code of the folder, starts no process and asks no network. It reads the files you open, also from a [reference](#follow-a-reference), the files that the references of an open diagram name, to say in [Problems](#problems) whether they are sequence diagrams (also outside the workspace, if the path leads there), the C# files you make a [class diagram](#class-diagram-from-code) from, the files you [import](#import-files-of-other-tools), and the diagram files inside the workspace that a Markdown preview links to, and it writes only what you edit, create or export.
 
 In a [virtual workspace](https://code.visualstudio.com/api/extension-guides/virtual-workspaces), whose files are not on a disk, as a repository opened from GitHub without a clone, the support is limited:
 
-- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Export Diagram…**, and fenced diagrams in the Markdown preview.
-- **Does not work:** the Markdown preview draws no linked diagram file, and the [Problems](#problems) panel lists nothing for the files of the workspace.
+- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Open diagram** of a [reference](#follow-a-reference), **Class Diagram from Code…** and the [import](#import-files-of-other-tools) of files of other tools (the files are read through VS Code), **Export Diagram…**, the [Problems](#problems) panel, and fenced diagrams in the Markdown preview.
+- **Does not work:** the Markdown preview draws no linked diagram file.
 
 ## Edit beside the text
 
@@ -31,9 +35,20 @@ Open a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` o
 
 A document that VS Code cannot write, such as the old side of a change in Source Control or an entry of the Timeline, is only shown: [view mode](shortcuts.md#view-mode) stays on, nothing can be added, moved or removed, and there is no inspector. A sequence diagram can still be [walked through](shortcuts.md#walking-through-a-sequence-diagram).
 
+## Follow a reference
+
+A [reference of a sequence diagram](sequence-diagrams.md#references) can name the file of another diagram. **Open diagram** in the inspector opens it as a diagram in a tab of VS Code, or shows that tab when it is open. It opens only what a reference may lead to:
+
+- The path starts at the folder of the diagram that holds the reference, and is written with `/`.
+- It stays inside the workspace folder that holds the diagram. Without one, the file has to be in the folder of the diagram or below it.
+- It names a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file; the JSON form is not opened.
+- No folder or file on the way from there is a symbolic link.
+
+When the file is missing or refused, a message below the entry names the path and says why. A diagram that was never saved has no entry.
+
 ## Problems
 
-The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. A file that cannot be read as a diagram is listed there too. The JSON form of a diagram, `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` and `*.dfd.json`, is listed in the same way while its text is open; it opens as text, not as a diagram.
+The findings of the open files are in the **Problems** panel, on their lines; they are those of [`cartouche lint`](command-line.md#check), and they are checked while you type. Those on [the file of a reference](command-line.md#the-file-of-a-reference) follow when that file is created, changed, renamed or deleted; a diagram that was never saved, or one beside which VS Code cannot read, has none. A file that cannot be read as a diagram is listed there too. The JSON form of a diagram, `*.uml.json`, `*.er.json`, `*.c4.json`, `*.mindmap.json`, `*.flow.json` and `*.dfd.json`, is listed in the same way while its text is open; it opens as text, not as a diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/vscode-problems-dark.png">
@@ -44,16 +59,49 @@ For completion and validation against the schema while you edit the text, also i
 
 ## Commands
 
-All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file in the Explorer offers **Show as Diagram**, **Show as Text** and **Export Diagram…** for that file.
+All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file in the Explorer offers **Show as Diagram**, **Show as Text** and **Export Diagram…** for that file; that of a file of another tool offers [**Import as Diagram**](#import-files-of-other-tools).
 
 | Command | Does |
 | :-- | :-- |
 | **New Diagram…** | asks for the kind and the file, writes an empty diagram and opens it |
+| **Class Diagram from Code…** | opens the class diagram of C# code as a new document, see [Class diagram from code](#class-diagram-from-code) |
+| **Import Diagram…** | asks for the format and then for the files, see [Import files of other tools](#import-files-of-other-tools) |
+| **Import Mermaid…**, **Import PlantUML…**, **Import SQL…**, **Import DBML…**, **Import Docker Compose…** | asks for files of this format and opens each as a new diagram |
 | **Show as Text** | replaces the diagram with the text |
 | **Show as Diagram** | replaces the text with the diagram |
 | **Open Text to the Side** | opens the text beside the diagram |
 | **Open Diagram to the Side** | opens the diagram beside the text |
 | **Export Diagram…** | writes the diagram in another format, see [Exports](#exports) |
+
+## Class diagram from code
+
+**Cartouche: Class Diagram from Code…** draws the types of C# code. Choose it in the context menu of a folder or of one or more `*.cs` files in the Explorer, or in the Command Palette, which asks for a folder.
+
+- A folder is read with its subfolders, without `bin/`, `obj/`, `node_modules/`, folders with a leading dot, generated files (`*.g.cs`, `*.designer.cs`) and symbolic links, up to 2,000 files; a file above 2 MB is left out. These are the limits of [`cartouche import`](command-line.md).
+- The diagram opens as an untitled `<name>.uml.yaml`, named after the folder or the first file. Nothing is written until you save it; saving writes it into that folder, or beside that file. If a file or an open document of that name exists there, the name gets a number, as `shop-2.uml.yaml`.
+- What is missing from the diagram is listed in the **Output** panel under "Cartouche", as `path:line: message`.
+- With no type, or more than 200 types, no document opens. Choose fewer files or folders.
+- The progress notification can cancel the reading.
+
+The code is only read, never run, and stays on your machine.
+
+## Import files of other tools
+
+Cartouche draws a diagram from a file of another tool, by the rules of [`cartouche convert`](command-line.md):
+
+| Format | Files | Becomes |
+| :-- | :-- | :-- |
+| Mermaid | `*.mmd`, `*.mermaid` | by the content: a [class](class-diagrams.md), [sequence](sequence-diagrams.md), [state](state-diagrams.md) or [entity-relationship diagram](er-diagrams.md), a [mind map](mind-maps.md) or a [flowchart](flowcharts.md) |
+| PlantUML | `*.puml`, `*.plantuml` | a class or sequence diagram |
+| SQL | `*.sql` | an [entity-relationship diagram](er-diagrams.md) |
+| DBML | `*.dbml` | an entity-relationship diagram |
+| Docker Compose | names that end in `compose.yaml` or `compose.yml`, also with something in between, as `compose.dev.yml` | a [deployment diagram](deployment-diagrams.md) |
+
+Right-click one or more such files in the Explorer and choose **Import as Diagram**. In the Command Palette, **Cartouche: Import Mermaid…** and the command of each other format ask for the files, of whose names only the last ending has to be one of the format; **Cartouche: Import Diagram…** asks for the format first. Its list has C# too, which runs [Class Diagram from Code…](#class-diagram-from-code). A Mermaid block in a Markdown file is not read here; `cartouche convert` does that.
+
+- Each file opens as an untitled diagram beside it, named after it with the ending of its kind, as `shop.er.yaml` for `shop.sql`. Nothing is written until you save it, and the file you imported is never changed. If a file or an open document of that name exists, the name gets a number, as `shop-2.er.yaml`.
+- What is left out is listed in the **Output** panel under "Cartouche", with the path of the file.
+- A file that cannot be read gives an error with file, line and column, and a file that no importer reads is named too. The other selected files are still imported.
 
 ## Settings
 

@@ -1,0 +1,27 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+
+interface Payment <<port>>
+abstract class BasePayment implements Payment {
+  -- state --
+  #amount : Money
+  {static} +count : int
+  ..
+  {abstract} +settle()
+}
+class CardPayment extends BasePayment
+class CashPayment extends BasePayment
+
+Payment : +pay(amount: Money) : Receipt
+CardPayment : -number : String
+CardPayment : +settle()
+
+note left of CardPayment
+  Cards are checked first.
+  <b>Never</b> store the number.
+end note
+note right of CashPayment : Rounded\nto five cents
+note "Money is in cents" as N1
+N1 .. BasePayment
+@enduml

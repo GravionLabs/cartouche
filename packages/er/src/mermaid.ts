@@ -1,6 +1,7 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { erDiagramNameOf } from './annotations';
 import { describeErDiagram } from './describe';
 import type { Attribute, Cardinality, Entity, ErDiagram, Relationship } from './model';
 
@@ -50,7 +51,7 @@ export const safeWordKey = (value: string): string =>
  * Mermaid cannot express, or this text leaves out:
  *
  * - the ids of elements
- * - positions, spacing and colors
+ * - positions, the bends of relationships, spacing and colors
  * - that an attribute is optional
  * - a relationship whose `from` or `to` names no entity, which would otherwise invent one
  * - line breaks and control characters within a name or text
@@ -71,6 +72,7 @@ export function renderErDiagramMermaid(diagram: ErDiagram): string {
 
   const alternative = alternativeText(diagram, describeErDiagram(diagram));
   lines.splice(1, 0, ...accessibility(clean(diagram.name), clean(alternative)));
+  lines.push(...mermaidAnnotations(diagram.annotations, erDiagramNameOf(diagram)));
   return `${lines.join('\n')}\n`;
 }
 

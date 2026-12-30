@@ -1,0 +1,9 @@
+// The tests and what loads the grammar and the samples for them, which may use Node.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "vitest.config.ts"],
+  "exclude": []
+}

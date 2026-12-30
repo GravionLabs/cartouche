@@ -48,6 +48,17 @@ describe('reading an entity-relationship diagram', () => {
     ]);
   });
 
+  it('reads bends as whole numbers, and an empty list as none', () => {
+    const bent = (bends: string) =>
+      parseErDiagram(`${RELATIONSHIP}${CARDINALITY}    bends: ${bends}\n`).relationships[0]!;
+
+    expect(bent('[{ x: 1.4, y: -2.6 }, { x: 3, y: 4 }]').bends).toEqual([
+      { x: 1, y: -3 },
+      { x: 3, y: 4 },
+    ]);
+    expect(bent('[]')).not.toHaveProperty('bends');
+  });
+
   it('reads JSON', () => {
     const json = '{"kind":"er-diagram","version":1,"name":"A","entities":[{"id":"a","name":"A"}]}';
     expect(parseErDiagram(json).entities).toStrictEqual([{ id: 'a', name: 'A', attributes: [] }]);
@@ -85,6 +96,16 @@ describe('reading an entity-relationship diagram', () => {
       'an unknown cardinality',
       `${RELATIONSHIP}    cardinality: { from: 1, to: one }\n`,
       ['relationships', 0, 'cardinality', 'from'],
+    ],
+    [
+      'bends that are no list',
+      `${RELATIONSHIP}${CARDINALITY}    bends: { x: 1, y: 2 }\n`,
+      ['relationships', 0, 'bends'],
+    ],
+    [
+      'half a bend',
+      `${RELATIONSHIP}${CARDINALITY}    bends: [{ x: 1, y: 2 }, { x: 3 }]\n`,
+      ['relationships', 0, 'bends', 1, 'y'],
     ],
     ['another kind', 'kind: class-diagram\nversion: 1\nname: A\n', ['kind']],
   ])('refuses %s with its path', (_what, text, path) => {

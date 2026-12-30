@@ -1,5 +1,6 @@
-import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import { comment, frame, text, plantUmlAnnotations } from '@gravionlabs/cartouche-drawing/plantuml';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { erDiagramNameOf } from './annotations';
 import type { Attribute, Cardinality, Entity, ErDiagram, Relationship } from './model';
 import { attributeParts } from './size';
 
@@ -39,8 +40,8 @@ const DIRECTIONS: Record<Direction, string> = {
  * - the directions `bottom-top` and `right-left`; the layout goes down or to the right instead
  * - a relationship whose `from` or `to` names no entity, which would otherwise invent one
  *
- * Left out without a comment are what only Cartouche uses: ids, positions and spacing, and the colors,
- * as the text has no styles. Line breaks within a name or text become spaces.
+ * Left out without a comment are what only Cartouche uses: ids, positions, the bends of relationships
+ * and spacing, and the colors, as the text has no styles. Line breaks within a name or text become spaces.
  */
 export function renderErDiagramPlantUml(diagram: ErDiagram): string {
   const lines: string[] = [];
@@ -72,6 +73,7 @@ export function renderErDiagramPlantUml(diagram: ErDiagram): string {
     }
     lines.push(relationshipLine(relationship, from, to));
   }
+  lines.push(...plantUmlAnnotations(diagram.annotations, erDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }
 

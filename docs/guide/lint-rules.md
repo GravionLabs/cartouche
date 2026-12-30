@@ -1,6 +1,16 @@
 # Lint rules
 
-Every rule that `cartouche lint` and the **Problems** list of the editor report, with its code and its severity: `error` is a mistake that must be fixed, `warning` is probably a mistake, and `info` is a hint. [The command line](command-line.md#check) says what each severity does to the exit code. A file that cannot be read as a diagram has one finding with the code `format`, an error. The formats of each kind describe the rules in more detail: [class diagrams](../specs/class-diagram-format.md#validation), [sequence diagrams](../specs/sequence-diagram-format.md#validation), [state diagrams](../specs/state-diagram-format.md#validation), [activity diagrams](../specs/activity-diagram-format.md#findings), [component diagrams](../specs/component-diagram-format.md#findings), [use case diagrams](../specs/use-case-diagram-format.md#findings), [deployment diagrams](../specs/deployment-diagram-format.md#findings), [entity-relationship diagrams](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings), [data flow diagrams](../specs/data-flow-diagram-format.md#findings), [mind maps](../specs/mindmap-format.md#validation) and [flowcharts](../specs/flowchart-format.md#findings).
+Every rule that `cartouche lint` and the **Problems** list of the editor report (two, on [the file of a reference](#sequence-diagrams), only `cartouche lint` and Problems in VS Code), with its code and its severity: `error` is a mistake that must be fixed, `warning` is probably a mistake, and `info` is a hint. [The command line](command-line.md#check) says what each severity does to the exit code. A file that cannot be read as a diagram has one finding with the code `format`, an error. The formats of each kind describe the rules in more detail: [class diagrams](../specs/class-diagram-format.md#validation), [sequence diagrams](../specs/sequence-diagram-format.md#validation), [state diagrams](../specs/state-diagram-format.md#validation), [activity diagrams](../specs/activity-diagram-format.md#findings), [component diagrams](../specs/component-diagram-format.md#findings), [use case diagrams](../specs/use-case-diagram-format.md#findings), [deployment diagrams](../specs/deployment-diagram-format.md#findings), [entity-relationship diagrams](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings), [data flow diagrams](../specs/data-flow-diagram-format.md#findings), [mind maps](../specs/mindmap-format.md#validation) and [flowcharts](../specs/flowchart-format.md#findings).
+
+## Notes and frames
+
+The list `annotations` has the same rules in every kind of diagram: [class diagrams](../specs/class-diagram-format.md#notes-and-frames), [sequence diagrams](../specs/sequence-diagram-format.md#notes-and-frames), [state diagrams](../specs/state-diagram-format.md#notes-and-frames), [activity diagrams](../specs/activity-diagram-format.md#notes-and-frames), [component diagrams](../specs/component-diagram-format.md#notes-and-frames), [use case diagrams](../specs/use-case-diagram-format.md#notes-and-frames), [deployment diagrams](../specs/deployment-diagram-format.md#notes-and-frames), [entity-relationship diagrams](../specs/er-diagram-format.md#notes-and-frames), [C4 diagrams](../specs/c4-diagram-format.md#notes-and-frames), [data flow diagrams](../specs/data-flow-diagram-format.md#notes-and-frames), [mind maps](../specs/mindmap-format.md#notes-and-frames) and [flowcharts](../specs/flowchart-format.md#notes-and-frames).
+
+| Code | Severity | Rule |
+| :-- | :-- | :-- |
+| `unknown-note-target` | error | A note leads to an element that the diagram does not have. |
+| `unknown-frame-element` | error | A frame is around an element that the diagram does not have. |
+| `repeated-frame-element` | warning | A frame names the same element more than once. |
 
 ## Class diagrams
 
@@ -34,6 +44,10 @@ Every rule that `cartouche lint` and the **Problems** list of the editor report,
 | `reply-without-call` | warning | A reply has no earlier `sync` message from its receiver to its sender. |
 | `empty-fragment` | info | A fragment has no messages. |
 | `file-not-relative` | warning | A reference names a file that is not a relative path. |
+| `file-not-found` | warning | A reference names a file that does not exist. Only in `cartouche lint` and VS Code. |
+| `file-not-a-sequence-diagram` | warning | A reference names a file that is no sequence diagram. Only in `cartouche lint` and VS Code. |
+
+The last two need the files beside the diagram, so of the **Problems** lists only that of VS Code has them. They are left out for standard input and a diagram that was never saved, and for a file that may not be read.
 
 ## State diagrams
 

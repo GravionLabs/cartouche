@@ -115,10 +115,6 @@ describe('entity-relationship diagram editor', () => {
 
     // What the editor knows before the chunk is loaded says the same as the kind.
     expect(erDiagramEditor).toMatchObject({ id, label, filePatterns });
-    // Open offers a file to the importers only when the editor names its ending.
-    expect(erDiagramEditor.importPatterns).toEqual(
-      module.kind.importers?.flatMap((importer) => importer.filePatterns),
-    );
     expect(id).toBe('er-diagram');
     expect(module.kind).toBe(erDiagramKind);
   });
@@ -177,6 +173,7 @@ describe('entity-relationship diagram editor', () => {
         key: 'label',
         text: 'places',
         position: { x: svg.texts[0]!.x, y: svg.texts[0]!.y },
+        size: { width: 48, height: 18 },
       },
     ]);
     expect(contains).toMatchObject({ dashed: false, texts: [] });

@@ -1,0 +1,147 @@
+/* Notes and frames, as the SVG draws them. The kinds style `.f-node` and `.f-group`, so these rules
+   name more to weigh more. */
+/* Over the grounds of the groups, so that a frame inside one can be pressed; all nodes and lines are
+   in front of it. */
+cx-canvas .f-flow .f-group.cx-frame {
+  z-index: 1;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  cursor: grab;
+}
+
+cx-canvas .f-flow .f-group.cx-frame.f-group-dragging-disabled,
+cx-canvas .f-flow .f-node.cx-note.f-node-dragging-disabled {
+  cursor: default;
+}
+
+/* Only the border and the name take a press; one inside goes to what is below. */
+cx-canvas .f-flow .f-group.cx-frame,
+cx-canvas .f-flow .f-group.cx-frame::before {
+  pointer-events: none;
+}
+
+cx-canvas .f-flow .f-group.cx-frame::before {
+  content: '';
+  position: absolute;
+  /* The line lies on the edge, half of it to each side. */
+  inset: -0.75px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border: 1.5px solid var(--accent);
+  border-radius: 8px;
+}
+
+cx-canvas .f-flow .f-group.cx-frame:hover::before {
+  border-color: var(--h-text-muted-color);
+}
+
+cx-canvas .f-flow .f-group.cx-frame.f-selected::before {
+  border-color: var(--h-primary-color);
+  box-shadow: 0 0 0 1px var(--h-primary-color);
+}
+
+cx-canvas .f-flow .f-group.cx-frame:focus-visible::before {
+  border-color: var(--h-focus-ring-color);
+  box-shadow: 0 0 0 1px var(--h-focus-ring-color);
+}
+
+cx-canvas .cx-frame .cx-frame-edge {
+  position: absolute;
+  pointer-events: auto;
+}
+
+/* 10 px to hit; the frame leaves as much room around its elements. */
+cx-canvas .cx-frame .cx-frame-edge.top,
+cx-canvas .cx-frame .cx-frame-edge.bottom {
+  left: -5px;
+  right: -5px;
+  height: 10px;
+}
+
+cx-canvas .cx-frame .cx-frame-edge.left,
+cx-canvas .cx-frame .cx-frame-edge.right {
+  top: -5px;
+  bottom: -5px;
+  width: 10px;
+}
+
+cx-canvas .cx-frame .cx-frame-edge.top {
+  top: -5px;
+}
+
+cx-canvas .cx-frame .cx-frame-edge.right {
+  right: -5px;
+}
+
+cx-canvas .cx-frame .cx-frame-edge.bottom {
+  bottom: -5px;
+}
+
+cx-canvas .cx-frame .cx-frame-edge.left {
+  left: -5px;
+}
+
+cx-canvas .cx-frame .cx-frame-name {
+  position: absolute;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--h-text-color);
+  pointer-events: auto;
+}
+
+/* Also over an element that was selected last, which f-flow puts in front of the others. */
+cx-canvas .f-flow .f-node.cx-note {
+  z-index: 1;
+  background: var(--h-surface-card);
+  border: 0;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--accent);
+  outline: none;
+  cursor: grab;
+}
+
+cx-canvas .f-flow .f-node.cx-note:hover {
+  box-shadow: inset 0 0 0 1px var(--h-text-muted-color);
+}
+
+cx-canvas .f-flow .f-node.cx-note.f-selected {
+  box-shadow: 0 0 0 2px var(--h-primary-color);
+}
+
+/* The kinds have no outline on their nodes; the mark of a finding stays. */
+cx-canvas .f-flow :is(.f-node.cx-note, .f-group.cx-frame)[data-severity] {
+  outline: 2px solid var(--cx-severity-color);
+}
+
+cx-canvas .cx-note .cx-note-text {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 6px 10px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--h-text-color);
+}
+
+/* From the note to its element, so drawn outside of its box. */
+cx-canvas .cx-note .cx-note-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}

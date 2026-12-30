@@ -132,7 +132,7 @@ export class BrowserHost implements Host {
     try {
       if (fileSystem) {
         const types = filters.map(({ description, patterns }) =>
-          pickerType(description, patterns.map(endingOf)),
+          pickerType(description, [...new Set(patterns.map(endingOf))]),
         );
         const handles = await cancelled(
           fileSystem.showOpenFilePicker({ multiple, ...(types.length > 0 && { types }) }),
@@ -380,6 +380,10 @@ export class BrowserHost implements Host {
     throw new HostUnsupportedError('folder-edit');
   }
 
+  openLinked(): never {
+    throw new HostUnsupportedError('linked-files');
+  }
+
   setCommands(): never {
     throw new HostUnsupportedError('native-menu');
   }
@@ -533,9 +537,13 @@ function fileSystemOf(document: Document): FileSystemAccess | undefined {
     : undefined;
 }
 
-/** `*.uml.yaml` → `.uml.yaml`. */
+/**
+ * `*.uml.yaml` → `.uml.yaml`. A picker takes no ending without a dot at its start: `*compose.yaml`
+ * → `.yaml`.
+ */
 function endingOf(pattern: string): string {
-  return pattern.replace(/^\*/, '');
+  const ending = pattern.replace(/^\*/, '');
+  return ending.startsWith('.') ? ending : ending.slice(ending.lastIndexOf('.'));
 }
 
 function pickerType(description: string, endings: readonly string[]): PickerType {

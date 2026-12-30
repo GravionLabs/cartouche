@@ -1,8 +1,10 @@
 import {
   accentColor,
   alternativeText,
+  annotationSentence,
   type Comparison,
   type Drawn,
+  drawAnnotations,
   FADED,
   legend,
   lineBadges,
@@ -76,7 +78,13 @@ export function drawFlowchart(
   const lines = new Map(flowchart.lines.map((line) => [line.id, line]));
   const routes = [...layout.routes].map(([id, points]) => ({ link: lines.get(id)!, points }));
 
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(flowchart.annotations ?? [], annotations, theme, paint)
+    : {};
+
   const drawn: Drawn[] = [
+    ...behind,
     ...frames.map(({ node }) =>
       withMark(node, rect(node.id), frame(node, rect(node.id), theme, paint), theme, paint),
     ),
@@ -93,6 +101,7 @@ export function drawFlowchart(
       const color = textColor(theme, lines.get(linkId)!, paint);
       return { svg: lineLabel(text, x, box, FLOWCHART_CARD.line, theme, color), box };
     }),
+    ...front,
     ...(paint
       ? lineBadges(
           routes.map(({ link, points }) => ({
@@ -107,9 +116,7 @@ export function drawFlowchart(
   ];
   // The bounds of the layout hold all of it but the signs of a comparison.
   let view = viewOf(
-    flowchart.nodes.length > 0
-      ? [layout.bounds, ...(paint ? drawn.map(({ box }) => box) : [])]
-      : [],
+    layout.elements.size > 0 ? [layout.bounds, ...(paint ? drawn.map(({ box }) => box) : [])] : [],
   );
   if (paint) {
     const key = legend(view, theme, paint.colors);
@@ -123,7 +130,13 @@ export function drawFlowchart(
   return svgDocument(
     {
       name: flowchart.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(flowchart.annotations ?? [], annotations, paint),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },

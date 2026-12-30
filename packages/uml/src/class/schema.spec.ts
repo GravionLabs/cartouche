@@ -1,6 +1,12 @@
 import { Ajv2020 } from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
-import { DIRECTIONS, NODE_COLORS, SPACINGS, readYaml } from '@gravionlabs/cartouche-format';
+import {
+  ANNOTATION_FIELDS,
+  DIRECTIONS,
+  NODE_COLORS,
+  SPACINGS,
+  readYaml,
+} from '@gravionlabs/cartouche-format';
 import {
   NAVIGABILITIES,
   RELATION_KINDS,
@@ -27,6 +33,7 @@ const CLASS = { id: 'c', name: 'C' };
 const RELATION = { id: 'r', kind: 'association', from: 'c', to: 'c' };
 const withClass = (fields: object) => ({ ...HEAD, classes: [{ ...CLASS, ...fields }] });
 const withRelation = (fields: object) => ({ ...HEAD, relations: [{ ...RELATION, ...fields }] });
+const withAnnotation = (annotation: object) => ({ ...HEAD, annotations: [annotation] });
 const withPackage = (fields: object) => ({
   ...HEAD,
   packages: [{ id: 'p', name: 'P', ...fields }],
@@ -49,6 +56,7 @@ describe('the JSON Schema of class diagrams', () => {
     ] as const) {
       expect({ [name]: of($defs[name]) }).toEqual({ [name]: FIELDS[name] });
     }
+    expect({ note: of($defs.note), frame: of($defs.frame) }).toEqual(ANNOTATION_FIELDS);
   });
 
   it('has the values of the reader', () => {
@@ -58,7 +66,7 @@ describe('the JSON Schema of class diagrams', () => {
     expect($defs.visibility.enum).toEqual(VISIBILITIES);
     expect($defs.relation.properties.kind.enum).toEqual(RELATION_KINDS);
     expect($defs.relation.properties.navigable.enum).toEqual(NAVIGABILITIES);
-    expect($defs.class.properties.color.anyOf[0]!.enum).toEqual(NODE_COLORS);
+    expect($defs.color.anyOf[0]!.enum).toEqual(NODE_COLORS);
   });
 
   it('accepts the sample', () => {
@@ -74,6 +82,11 @@ describe('the JSON Schema of class diagrams', () => {
     ['fractional positions', withClass({ position: { x: -1.5, y: 2 } })],
     ['an empty multiplicity', withRelation({ multiplicity: {} })],
     ['a navigable association', withRelation({ navigable: 'both' })],
+    ['bends', withRelation({ bends: [{ x: -1.5, y: 2 }] })],
+    ['no bends', withRelation({ bends: [] })],
+    ['no annotations', { ...HEAD, annotations: [] }],
+    ['a free note', withAnnotation({ id: 'n', type: 'note', text: 'N', to: '', color: 'red' })],
+    ['a frame', withAnnotation({ id: 'f', type: 'frame', name: '', around: ['c'] })],
     ['a package', withPackage({ parent: 'q', layer: 'domain', size: { width: 0, height: 1 } })],
   ])('and the reader both accept %s', (_what, document) => {
     expect(validate(document)).toBe(true);
@@ -98,6 +111,16 @@ describe('the JSON Schema of class diagrams', () => {
     ['an unknown kind of relation', withRelation({ kind: 'uses' })],
     ['an unknown navigability', withRelation({ navigable: 'none' })],
     ['a number as multiplicity', withRelation({ multiplicity: { from: 1 } })],
+    ['a point as bends', withRelation({ bends: { x: 1, y: 2 } })],
+    ['half a bend', withRelation({ bends: [{ x: 1 }] })],
+    ['a note without text', withAnnotation({ id: 'n', type: 'note' })],
+    ['a note with around', withAnnotation({ id: 'n', type: 'note', text: 'N', around: ['c'] })],
+    ['a frame without elements', withAnnotation({ id: 'f', type: 'frame', around: [] })],
+    ['an unknown type of annotation', withAnnotation({ id: 'n', type: 'line', text: 'N' })],
+    [
+      'a wrong color of a frame',
+      withAnnotation({ id: 'f', type: 'frame', around: ['c'], color: 'x' }),
+    ],
     ['a list as parent', withPackage({ parent: ['q'] })],
     ['a negative size', withPackage({ size: { width: -1, height: 1 } })],
   ])('and the reader both refuse %s', (_what, document) => {

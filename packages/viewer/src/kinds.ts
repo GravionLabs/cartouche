@@ -22,12 +22,12 @@ import { mindMapViewKind } from '@gravionlabs/cartouche-mindmap';
 import {
   type ActivityDiagram,
   activityDiagramKind,
-  classDiagramKind,
+  classDiagramViewKind,
   type ClassDiagram,
   type ComponentDiagram,
   componentDiagramKind,
   type DeploymentDiagram,
-  deploymentDiagramKind,
+  deploymentDiagramViewKind,
   drawActivityFlows,
   drawClassRelations,
   drawComponentRelations,
@@ -48,13 +48,13 @@ import {
 } from '@gravionlabs/cartouche-uml';
 
 export const kindRegistry: KindRegistry = createKindRegistry([
-  classDiagramKind,
+  classDiagramViewKind,
   sequenceDiagramViewKind,
   stateDiagramViewKind,
   activityDiagramKind,
   componentDiagramKind,
   useCaseDiagramKind,
-  deploymentDiagramKind,
+  deploymentDiagramViewKind,
   erDiagramViewKind,
   c4DiagramKind,
   mindMapViewKind,
@@ -67,7 +67,7 @@ export const kindRegistry: KindRegistry = createKindRegistry([
  * about where to click them. The model was made by the kind of this id.
  */
 export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, readonly Point[]> {
-  if (kind === classDiagramKind.id) {
+  if (kind === classDiagramViewKind.id) {
     const diagram = model as ClassDiagram;
     const { relations } = drawClassRelations(diagram, layoutClassDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
@@ -92,7 +92,7 @@ export function drawnLines(kind: string, model: unknown): ReadonlyMap<string, re
     const { relations } = drawUseCaseRelations(diagram, layoutUseCaseDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));
   }
-  if (kind === deploymentDiagramKind.id) {
+  if (kind === deploymentDiagramViewKind.id) {
     const diagram = model as DeploymentDiagram;
     const { relations } = drawDeploymentRelations(diagram, layoutDeploymentDiagram(diagram));
     return new Map(relations.map(({ relation, points }) => [relation.id, points]));

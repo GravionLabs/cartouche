@@ -12,8 +12,8 @@ entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram, 
 `state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram`, `c4-diagram`, `mindmap`, `flowchart` or `data-flow-diagram`. The `cartouche` command checks and draws them.
 
 Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 or data flow diagram (a threat model starts from one), a mind map or a flowchart that should live in the
-repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file to change, check or export. It does not read source code by itself: to draw existing code, read the
-code and write the diagram from it.
+repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file to change, check or export. To draw existing C# code, use `import` (below) and then lint the result and tell the user what it left out. For other
+languages, or for more than the types, read the code and write the diagram from it.
 
 ## Before you start
 
@@ -120,12 +120,63 @@ cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
 belongs in `<name>.er.yaml`, a mind map in `<name>.mindmap.yaml`, a flowchart in `<name>.flow.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
+It also reads a Docker Compose file into a deployment diagram, when the name ends in `compose.yaml` or `compose.yml`, or is like `compose.dev.yml`, and
+the file has no field `kind` at its top:
+
+```sh
+cartouche convert compose.yaml --to yaml --out docs/services.uml.yaml
+```
+
+Each service is a node with its `image` as an artifact in it, each entry of `depends_on` a `communication-path`; the
+description of a service says what it depends on and names its networks, its named volumes (with their paths in the
+container) and its published ports (`ports`, as written). Left out are paths of the host, `tmpfs` and anonymous volumes,
+`network_mode`, `expose`, the settings of networks and volumes, networks and volumes that no service uses and all other
+settings, so no value of `environment` or `secrets` gets out. `include` and `extends` are not followed.
+
+`convert` also reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL, SQLite, MySQL or MariaDB into an
+entity-relationship diagram (`cartouche convert schema.sql --to yaml --out docs/shop.er.yaml`): columns with their
+types, keys, and a relationship per foreign key, also from a dump of `mysqldump` or of `pg_dump` in the plain format: keys and columns that
+`ALTER TABLE` adds, `CREATE UNIQUE INDEX`, `COMMENT ON TABLE` and the `COMMENT` of a table are read and rows are skipped. Other statements,
+defaults, checks and the like are left out and named on standard error.
+
+`convert` also reads a DBML file (`*.dbml`), the language of dbdiagram.io, into an entity-relationship diagram
+(`cartouche convert schema.dbml --to yaml --out docs/shop.er.yaml`): tables with their columns and notes, table
+partials and every form of `Ref`. Enumerations, table groups, records, defaults and the like are left out and named on
+standard error.
+
+`convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
+`@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.
+In a class diagram the class syntax of hand-written text is read, such as `extends`, `Class : member`, `a.b.C` and
+arrows with a direction. What has no place, such as `skinparam`, colors, links, `legend`, association classes or
+`!include`, is left out and named on standard error; other statements, such as `!if`, are refused at their line. In a
+sequence diagram participants, the arrows `->`, `->>`, `-->`, `-->>` and their mirrored forms, `create`, `destroy`,
+activations, `alt`, `opt`, `loop`, `par`, `break`, `critical`, one-line notes and `ref over`, `box`, `autonumber` and
+`title` are read; anything else, also `skinparam` or `++`, is refused at its line. Other kinds of PlantUML diagrams are
+refused.
+
+### import
+
+`cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--public-only]
+[--without-members] [--dependencies] [--force]`
+
+Writes a class diagram of the C# types in the files and folders, with namespaces as packages:
+`cartouche import src/Domain --out docs/domain.uml.yaml`. It has the types, the values of enumerations,
+attributes and methods, and as relations inheritance, realizations and associations (a field or property whose type
+is in the diagram, which is then no attribute); `--dependencies` adds a dependency to each type that only methods
+use. No composition or aggregation: add those from the code, then lint. `--public-only` leaves out what
+is not public, `--without-members` attributes and methods, not the relations; use them for a large folder. Folders are read without `bin/`, `obj/`,
+`node_modules/`, hidden folders, `*.g.cs`, `*.Designer.cs` and symbolic links. Above 200 types it writes nothing: choose
+a smaller folder, or raise the limit with `--max-types`. What it leaves out is named on standard error, as
+`path:line: message`; tell the user. Exit codes: `0` written, `1` no type or too many, `2` wrong use. It writes the whole
+diagram anew, so do not use `--force` on a diagram that was changed by hand without asking.
+
 ### Standard input
 
 `lint`, `export` and `convert` take `-` as the file and read the diagram from standard input, so a text you hold needs
 no temporary file: `git show main:docs/order.uml.yaml | cartouche lint -`. It is read as YAML or JSON only; a Mermaid
-text needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
-page.
+or PlantUML text or a Compose file needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
+page. The Markdown page of a diagram with `annotations` ends with a section "Notes and frames": the notes with the
+element each leads to, and the frames with their elements.
 
 ### diff
 
@@ -135,7 +186,7 @@ Compares two class, sequence, state, activity, component, use case, deployment, 
 diagrams, mind maps or flowcharts of the same kind. Says which elements were added, removed or changed, one line each;
 use it to tell the user what you changed, or to review a change of a diagram: `git show main:docs/order.uml.yaml |
 cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
-elements, as they are what is matched.
+elements, as they are what is matched. Notes and frames in `annotations` are compared in every kind.
 
 `cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force]` draws both states in one
 picture with added, removed and changed elements marked; use it to show the user a change. Same exit codes.
@@ -151,9 +202,99 @@ Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` er
 - The Cartouche editor keeps no comment of a file it saves, except a `# yaml-language-server: $schema=…` first line. Put
   text that must stay into `description` or `notes`.
 
+## Notes and frames
+
+Every kind has the optional list `annotations`, always last: notes and colored frames that explain the diagram and mean
+nothing for the model. The fields of each kind are in its section below.
+
+- A note is a card with a `text`. With `to` it has a line to an element, without it is free. A frame is a border `around`
+  elements, with an optional `name`. Both may have a `color`.
+- In sequence diagrams and mind maps a note needs `to` and has no `position`.
+- Use a frame to point something out; use a package, system, boundary or group when the elements belong together in the
+  model.
+- Delete or rename an element and fix `to` and `around` too: `lint` reports an id that does not exist.
+- The `notes` of a class and of a sequence diagram are something else: text of the class, or a step of the sequence.
+
+A free note, a note to a class and two frames:
+
+```yaml
+kind: class-diagram
+version: 1
+name: Payment with notes and frames
+description: A checkout pays through a provider that can be exchanged, with notes and frames that explain it.
+classes:
+  - id: cart
+    name: Cart
+    methods:
+      - visibility: +
+        name: total
+        returns: Money
+  - id: checkout
+    name: Checkout
+    methods:
+      - visibility: +
+        name: pay
+        params: "amount: Money"
+        returns: Receipt
+  - id: payment-provider
+    name: PaymentProvider
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: charge
+        params: "amount: Money"
+        returns: Receipt
+  - id: card-provider
+    name: CardProvider
+  - id: invoice-provider
+    name: InvoiceProvider
+relations:
+  - id: cart-checkout
+    kind: association
+    from: cart
+    to: checkout
+    navigable: to
+  - id: checkout-provider
+    kind: association
+    from: checkout
+    to: payment-provider
+    navigable: to
+  - id: card-realizes-provider
+    kind: realization
+    from: card-provider
+    to: payment-provider
+  - id: invoice-realizes-provider
+    kind: realization
+    from: invoice-provider
+    to: payment-provider
+annotations:
+  - id: open-question
+    type: note
+    text: Refunds are not drawn yet.
+  - id: why-interface
+    type: note
+    text: The checkout does not know who takes the money.
+    to: payment-provider
+  - id: ordering
+    type: frame
+    name: Ordering
+    color: blue
+    around:
+      - cart
+      - checkout
+  - id: providers
+    type: frame
+    name: Providers
+    color: teal
+    around:
+      - payment-provider
+      - card-provider
+      - invoice-provider
+```
+
 ## Class diagrams
 
-Lists: `packages`, `classes` and `relations`, all optional.
+Lists: `packages`, `classes`, `relations` and `annotations`, all optional.
 
 - A package has `id` and `name`, and may have `parent`, `layer` and `description`. A package inside another names it in
   `parent`; the list is flat, and a class names only the package it lies in directly. `lint` reports an unknown parent
@@ -166,12 +307,21 @@ Lists: `packages`, `classes` and `relations`, all optional.
   `params` (one text, what stands between the parentheses) and `returns`.
 - Both may have `static: true` (drawn underlined), a method also `abstract: true` (drawn in italics). They stand after
   `visibility`, `static` first. An attribute has no `abstract`.
-- A relation has `id`, `kind`, `from`, `to`, and may have `navigable`, `label` and `multiplicity` (`from`, `to`). Kinds:
+- A relation has `id`, `kind`, `from`, `to`, and may have `navigable`, `label`, `multiplicity` (`from`, `to`) and `bends`. Kinds:
   `association`, `dependency`, `inheritance`, `aggregation`, `composition`, `realization`.
 - Direction: `from` of an `inheritance` is the subclass, of a `realization` the implementing class, and of an
   `aggregation` or `composition` the whole.
 - `navigable` (`to`, `from`, `both`) is for an `association` only and names the ends with an open arrowhead: `to` when
   `from` knows `to`. Leave it out when the direction is not meant to be said.
+- `bends` is a list of points (`x`, `y`, whole numbers in the coordinates of the diagram) that the line of a relation
+  passes, in the order from `from` to `to`, without its ends. Leave it out unless the user asks for a certain way: the
+  line finds its own. Keep the ones a file already has: they may be placed by hand in the editor. Mermaid and PlantUML
+  export leave them out.
+- `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the package,
+  class or relation it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of a
+  package, class or relation), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and
+  one that `around` has twice. The picture shows both and places them by itself; Mermaid and PlantUML text have a note
+  to a class as a note and everything else as comments.
 - Leave out `position` and `size`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -228,13 +378,23 @@ relations:
     kind: realization
     from: sql-repository
     to: repository
+annotations:
+  - id: why-interface
+    type: note
+    text: The domain does not know the database.
+    to: repository
+  - id: phase-one
+    type: frame
+    name: Phase 1
+    color: teal
+    around: [order, line]
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/class-diagram-format.md>
 
 ## Sequence diagrams
 
-Lists: `participants` (left to right), `groups` (optional), `messages` (top to bottom) and `notes`. There are no coordinates: the order is
+Lists: `participants` (left to right), `groups` (optional), `messages` (top to bottom), `notes` and `annotations` (optional). There are no coordinates: the order is
 the layout.
 
 - A participant has `id`, `name` and `kind`: `actor`, `participant`, `boundary`, `control`, `entity`, `database`.
@@ -247,11 +407,21 @@ the layout.
   `create`, `destroy`. A `reply` answers an earlier `sync` in the other direction.
 - A reference to another interaction (UML `ref`) stands in the list of messages: `id`, `ref` (its text), `over`
   (participant ids, at least one) and may have `file`, a relative path to another diagram. It has no `from`, `to` or
-  `kind`; a note may follow it. Mermaid export writes it as a note.
+  `kind`; a note may follow it. Mermaid export writes it as a note. Write `file` relative to the folder of the file
+  that holds it, with the ending of a diagram, and inside the same project folder: the entry "Open diagram" of the
+  editor opens nothing else. VS Code opens only the YAML form. The entry is missing in the web app, which cannot reach
+  the files beside the diagram. `lint` warns when the
+  file does not exist (`file-not-found`) or is no sequence diagram (`file-not-a-sequence-diagram`), but not for a diagram
+  from standard input. Of the editors, only the Problems list of VS Code has these two.
 - A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on`, `text`, and may have `after` (a message). `on` is one participant id, or a list of ids for a
   note over several, drawn from the leftmost to the rightmost of them. Write one id without a list.
+- `annotations` is the last list, for notes with a line and for frames. A note has `id`, `type: note`, `text` and `to`
+  (the id of a participant, group, message or reference), and may have `color`; without `to` or with `position` the
+  file is refused. A frame has `id`, `type: frame` and `around` (at least one such id), and may have `name` and
+  `color`. A fragment and an entry of `notes` have no id and cannot be named. The picture places both by itself;
+  Mermaid and PlantUML text have them as comments.
 - `numbered: true` on the diagram (after `description`) shows a number on every message, from 1 in their order, also
   inside fragments; a reference has none. Do not write numbers into the texts. Mermaid and PlantUML export write
   `autonumber`, and reading a Mermaid `autonumber` sets the field.
@@ -314,13 +484,24 @@ notes:
   - on: shop
     after: submit
     text: Checks the stock.
+annotations:
+  - id: why-first
+    type: note
+    text: Saved before the payment.
+    to: save
+  - id: phase-one
+    type: frame
+    name: Phase 1
+    around:
+      - submit
+      - save
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/sequence-diagram-format.md>
 
 ## State diagrams
 
-The states of one object and the transitions between them. Lists: `states` and `transitions`. There are no
+The states of one object and the transitions between them. Lists: `states`, `transitions` and `annotations` (optional). There are no
 orthogonal regions and no deep history.
 
 - A state has `id` and `name`, and may have `type`, `description`, `color`, `parent`, `entry`, `do` and `exit`.
@@ -339,6 +520,11 @@ orthogonal regions and no deep history.
 - Quote names that YAML would read as something else, such as `"On"` and `"Off"`.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export cannot show a transition between states that lie in different states; it writes it as a comment.
+- `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the state or
+  transition it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such
+  elements), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around`
+  has twice. The picture shows both and places them by itself; Mermaid and PlantUML text have most notes to a state as
+  notes and everything else as comments.
 
 ```yaml
 kind: state-diagram
@@ -379,13 +565,18 @@ transitions:
     from: open
     to: end
     trigger: cancel
+annotations:
+  - id: why-receipt
+    type: note
+    text: The receipt is a legal duty.
+    to: pay
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/state-diagram-format.md>
 
 ## Activity diagrams
 
-A flow of work with decisions and parallel paths. Lists: `lanes` (optional), `nodes` and `flows`. There are no object
+A flow of work with decisions and parallel paths. Lists: `lanes` (optional), `nodes`, `flows` and `annotations` (optional). There are no object
 nodes or activities inside others. For the states of one object use a state diagram, for messages between
 participants a sequence diagram.
 
@@ -403,6 +594,10 @@ participants a sequence diagram.
 - Only a decision or a fork has more than one flow out. At most one flow out of a decision is without a guard;
   flows out of a fork have none. No flow leads into an `initial` node or leaves a `final` one.
 - Quote guards and names that YAML would read as something else.
+- `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the lane,
+  node or flow it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such
+  elements), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around`
+  has twice. The picture shows both and places them by itself; Mermaid and PlantUML text have them as comments.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -478,13 +673,18 @@ flows:
   - id: done
     from: join
     to: end
+annotations:
+  - id: money
+    type: frame
+    name: Money
+    around: [pack, bill]
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/activity-diagram-format.md>
 
 ## Component diagrams
 
-The parts of a system, the interfaces between them and what depends on what. Lists: `elements` and `relations`.
+The parts of a system, the interfaces between them and what depends on what. Lists: `elements`, `relations` and `annotations`.
 There are no ports.
 
 - An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
@@ -497,6 +697,9 @@ There are no ports.
   components and packages, never an interface.
 - For what a component with parts offers or needs at its border, leave the interface outside and relate the part
   to it.
+- `annotations` is the last list: notes and frames, with the fields as in class diagrams. `to` of a note and `around`
+  of a frame name elements or relations. The picture places them by itself; Mermaid and PlantUML text have them as
+  comments.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart. It writes descriptions, and a relation between an element and something inside it,
   as comments.
@@ -537,13 +740,18 @@ relations:
     from: orders
     to: database
     label: stores orders
+annotations:
+  - id: note-database
+    type: note
+    text: Ask the operators before a change.
+    to: database
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/component-diagram-format.md>
 
 ## Use case diagrams
 
-Who uses a system and what they do with it. Lists: `elements` and `relations`. There are no extension points,
+Who uses a system and what they do with it. Lists: `elements`, `relations` and `annotations`. There are no extension points,
 packages or multiplicities.
 
 - An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
@@ -555,6 +763,9 @@ packages or multiplicities.
 - `association` connects an actor and a use case.
 - Direction: `include` leads from the use case that includes to the included one, `extend` from the extending use case
   to the extended one, and `generalization` from the special element to the general one (two actors or two use cases).
+- `annotations` is the last list: notes and frames, with the fields as in class diagrams. `to` of a note and `around`
+  of a frame name elements or relations. The picture places them by itself; Mermaid and PlantUML text have them as
+  comments.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart with an actor as a circle. It writes descriptions, and a relation between a system and
   a use case inside it, as comments.
@@ -608,19 +819,31 @@ relations:
     kind: generalization
     from: member
     to: customer
+annotations:
+  - id: note-pay
+    type: note
+    text: Ask the operators before a change.
+    to: pay
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/use-case-diagram-format.md>
 
 ## Entity-relationship diagrams
 
-A logical model in crow's foot notation, without indexes and SQL. Lists: `entities` and `relationships`.
+A logical model in crow's foot notation, without indexes and SQL. Lists: `entities`, `relationships` and `annotations` (optional).
 
 - An entity has `id`, `name`, and may have `description`, `attributes` and `color`.
 - An attribute has `name`, and may have `type`, `key`, `foreign`, `unique` and `optional` (each `true` or `false`).
-- A relationship has `id`, `from`, `to`, `cardinality` (`from`, `to`; both required), and may have `label` and
-  `identifying`. A cardinality is `one`, `zero-or-one`, `many` (at least one) or `zero-or-many`; it says how many of
+- A relationship has `id`, `from`, `to`, `cardinality` (`from`, `to`; both required), and may have `label`,
+  `identifying` and `bends`. A cardinality is `one`, `zero-or-one`, `many` (at least one) or `zero-or-many`; it says how many of
   the entity at that end belong to one of the other.
+- `bends` is a list of points (`x`, `y`) that the line of a relationship passes, as for a relation of a class diagram.
+  Leave it out unless the user asks for a certain way, and keep the ones a file already has. Mermaid and PlantUML export
+  leave them out.
+- `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the entity or
+  relationship it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such
+  elements), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around`
+  has twice. The picture shows both and places them by itself; Mermaid and PlantUML text have them as comments.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -651,13 +874,18 @@ relationships:
     cardinality:
       from: one
       to: zero-or-many
+annotations:
+  - id: sales
+    type: frame
+    name: Sales
+    around: [customer, order]
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/er-diagram-format.md>
 
 ## Deployment diagrams
 
-Where the parts of a system run: nodes, and the artifacts deployed onto them. Lists: `elements` and `relations`.
+Where the parts of a system run: nodes, and the artifacts deployed onto them. Lists: `elements`, `relations` and `annotations`.
 
 - An element has `id` and `name`, and may have `type`, `stereotype`, `description`, `color` and `parent`.
 - `type` is `node` (the default, leave it out) or `artifact`.
@@ -665,6 +893,9 @@ Where the parts of a system run: nodes, and the artifacts deployed onto them. Li
 - An element inside a node names it in `parent`; the list is flat. Nothing lies in an artifact.
 - A relation has `id`, `kind`, `from`, `to`, and may have `label`.
 - `communication-path` connects two nodes, `depends-on` two artifacts.
+- `annotations` is the last list: notes and frames, with the fields as in class diagrams. `to` of a note and `around`
+  of a frame name elements or relations. The picture places them by itself; Mermaid and PlantUML text have them as
+  comments.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart, PlantUML export has `node` and `artifact`; what either cannot show is written as comments.
 
@@ -697,6 +928,11 @@ relations:
     kind: depends-on
     from: orders
     to: config
+annotations:
+  - id: note-cluster
+    type: note
+    text: Ask the operators before a change.
+    to: cluster
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/deployment-diagram-format.md>
@@ -716,6 +952,8 @@ component level; use a component diagram for that.
   No relation leads from or to a boundary.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart; the Markdown page has tables and sentences and no picture.
+- `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around` name
+  an element or a relation. The picture shows them; Mermaid and PlantUML text have them as comments.
 
 ```yaml
 kind: c4-diagram
@@ -750,14 +988,25 @@ relations:
     from: web
     to: database
     text: Reads and writes orders
+annotations:
+  - id: open-question
+    type: note
+    text: To be agreed with the team.
+    to: orders
+  - id: first-release
+    type: frame
+    name: First release
+    around:
+      - web
+      - database
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/c4-diagram-format.md>
 
 ## Mind maps
 
-A topic in the middle with branches that lie in one another. There are no positions, no relations across branches and
-no lists beside the tree.
+A topic in the middle with branches that lie in one another. There are no positions and no relations across
+branches.
 
 - The diagram has `name`, an optional `description`, and `root`, exactly one node.
 - A node has `id` (unique in the whole file) and `text`, and may have `color` and `children`, a list of nodes in their
@@ -765,6 +1014,10 @@ no lists beside the tree.
 - `color` is `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb`; a branch without one has
   that of its parent. Give colors only to set a branch apart.
 - At most 49 levels below the root.
+- `annotations`, after `root`, is an optional list of notes and frames. A note has `id`, `type: note`, `text` and `to`
+  (the id of a node), and may have `color`; without `to` or with `position` the file is refused. A frame has `id`,
+  `type: frame` and `around` (at least one id of a node), and may have `name` and `color`. The picture places both by
+  itself; Mermaid and PlantUML text have them as comments.
 - Mermaid export is a `mindmap` and PlantUML export a `@startmindmap` with all branches on one side; the Markdown page is a nested list and has no picture.
 
 ```yaml
@@ -783,6 +1036,17 @@ root:
           text: Website
     - id: support
       text: Support
+annotations:
+  - id: who-writes
+    type: note
+    text: Who writes the texts?
+    to: site
+  - id: first-week
+    type: frame
+    name: First week
+    around:
+      - marketing
+      - site
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/mindmap-format.md>
@@ -803,6 +1067,8 @@ flow starts, forks or ends; use an activity diagram when UML rules matter.
 - Leave positions out: the layout places the nodes. Give a `decision` at least two ways out.
 - `convert` reads a Mermaid `flowchart` or `graph`. Styles, classes, clicks, icons, a direction inside a subgraph and
   lengths of lines are left out, and a shape that is not in the list becomes the nearest one.
+- `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around` name
+  a node, a group or a line. The picture shows them; Mermaid and PlantUML text have them as comments.
 
 ```yaml
 kind: flowchart
@@ -836,6 +1102,17 @@ lines:
     from: check
     to: reorder
     text: sold out
+annotations:
+  - id: open-question
+    type: note
+    text: To be agreed with the team.
+    to: missing
+  - id: first-release
+    type: frame
+    name: First release
+    around:
+      - check
+      - reorder
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/flowchart-format.md>
@@ -859,6 +1136,8 @@ the user that a clean diagram is a secure system.
 - Which boundaries a flow crosses is not written: it follows from where its ends lie. The Markdown page
   (`--to md`) lists these flows under "Flows across trust boundaries".
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
+- `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around` name
+  an element or a flow. The picture shows them; Mermaid and PlantUML text have them as comments.
 
 ```yaml
 kind: data-flow-diagram
@@ -898,6 +1177,17 @@ flows:
     to: user
     text: session cookie
     protocol: HTTPS
+annotations:
+  - id: open-question
+    type: note
+    text: To be agreed with the team.
+    to: credentials
+  - id: first-release
+    type: frame
+    name: First release
+    around:
+      - check
+      - accounts
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/data-flow-diagram-format.md>

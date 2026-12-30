@@ -107,7 +107,10 @@ async function installsAndOpens(version: string | undefined): Promise<void> {
       'changelog.md',
       'LICENSE.txt',
       'dist/extension.js',
+      'dist/extension.browser.js',
       'dist/resvg.wasm',
+      'dist/web-tree-sitter.wasm',
+      'dist/tree-sitter-c_sharp.wasm',
       'dist/webview/index.html',
     ]),
   );
@@ -121,7 +124,10 @@ async function installsAndOpens(version: string | undefined): Promise<void> {
   // Its entries come from the git history, which a shallow clone (CI) does not have.
   expect(readFileSync(join(installed, 'changelog.md'), 'utf8')).toContain('# Changelog');
   expect(existsSync(join(installed, '.vsixmanifest'))).toBe(true);
-  expect(readFileSync(join(installed, '.vsixmanifest'), 'utf8')).toContain(
-    'Id="Microsoft.VisualStudio.Code.PreRelease" Value="true"',
+  const manifest = readFileSync(join(installed, '.vsixmanifest'), 'utf8');
+  expect(manifest).not.toContain('Microsoft.VisualStudio.Code.PreRelease');
+  // What VS Code for the Web and the Marketplace take it for.
+  expect(manifest).toContain(
+    'Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="workspace,web"',
   );
 }

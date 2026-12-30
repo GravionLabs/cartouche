@@ -9,7 +9,7 @@ The editor runs [online](https://gravionlabs.github.io/cartouche/app/), in the [
 
 The parts of the window:
 
-- The **toolbar** on top: **New…**, **Open…**, **Save**, **Save as** and **Export**, and at its right end the theme and what belongs to the open diagram, such as **Walkthrough** of a sequence diagram.
+- The **toolbar** on top: **New…**, **Open…**, **Import…**, **Save**, **Save as** and **Export**, and at its right end the theme and what belongs to the open diagram, such as **Walkthrough** of a sequence diagram.
 - The **activity bar** at the left edge: **Diagrams**, in the desktop app **Explorer**, and at its bottom **Settings** and the button of the [command palette](#command-palette).
 - The **sidebar** beside it shows the chosen view. The view **Diagrams** lists the open diagrams, each with a dot while it has unsaved changes, and in the desktop app the recent files. Choose one to show it. The button of the view shown closes the sidebar and opens it again.
 - The **tabs**, one for each open diagram, above the **canvas**, which has its own toolbar below.
@@ -29,11 +29,15 @@ Drag the edge of the sidebar or of the panel, or focus it and use the arrow keys
 | Window | the tab of the browser | at least 720 by 480 |
 | Version in the status bar | no | yes |
 
+## Import
+
+**Import…**, beside **Open…**, names the files of other tools that Cartouche reads: C#, DBML, Docker Compose, Mermaid, PlantUML and SQL, each with its endings. Choose a format and pick one file or several. Each becomes a new, unsaved diagram, or, for C#, all of them one diagram; the files you pick are not changed. **Open…** and dropping a file on the page take the same files. What each format becomes is said in the guide of its kind of diagram.
+
 ## Grid
 
 The **grid** menu of the toolbar shows or hides the grid, switches **Snap to grid** and sets the size of the grid: dense, normal or wide. The [settings](shortcuts.md#settings) have the same. These are settings of your browser, not of the diagram, and are remembered.
 
-**Snap to grid** is off at first. With it on, the element you drag lands with its top left corner on a dot of the grid when you release it, also while the grid is hidden. Elements dragged together move by the same distance, so their distances to each other stay. Hold `Alt` (`Option` on a Mac) when you release to place them freely for that one drag. Snapping applies to drags in class, entity-relationship, state, activity, component, deployment, use case, C4 and data flow diagrams and in flowcharts; sequence diagrams and mind maps have no free positions. Moving with the keyboard, aligning and the automatic layout do not snap.
+**Snap to grid** is off at first. With it on, the element you drag lands with its top left corner on a dot of the grid when you release it, also while the grid is hidden. Elements dragged together move by the same distance, so their distances to each other stay. Hold `Alt` (`Option` on a Mac) when you release to place them freely for that one drag. Snapping applies to drags in class, entity-relationship, state, activity, component, deployment, use case, C4 and data flow diagrams and in flowcharts; sequence diagrams and mind maps have no free positions. Moving with the keyboard, aligning and the automatic layout do not snap. The [bends of a line](class-diagrams.md#draw) in class and entity-relationship diagrams go to the grid in the same way, also when they are moved with the keyboard.
 
 ## Explorer
 
@@ -53,7 +57,7 @@ The desktop app has a second view in the sidebar, **Explorer**: the diagrams of 
   <img src="../images/guide/command-palette-light.png" alt="The command palette over the editor, with the commands of the groups File and View and their keys">
 </picture>
 
-The button at the bottom of the activity bar or `Ctrl+K` (`Cmd+K` on macOS) opens the command palette. It lists every command that can be done now, with its keys, and in the desktop app the recent files. Type to narrow the list, choose with the arrow keys and run the command with `Enter`; `Escape` closes it.
+The button at the bottom of the activity bar or `Ctrl+K` (`Cmd+K` on macOS) opens the command palette. It lists every command that can be done now, with its keys, among them **Import** of each [format of another tool](#import), and in the desktop app the recent files. Type to narrow the list, choose with the arrow keys and run the command with `Enter`; `Escape` closes it.
 
 ## Print
 
@@ -63,7 +67,7 @@ The button at the bottom of the activity bar or `Ctrl+K` (`Cmd+K` on macOS) open
 
 The **New…** dialog of the editor lists the kinds of diagram and offers samples of the chosen one, among them common design patterns, the life of an order, the review of a change, the services of a web shop, the use cases of a library, services on a cluster, the data models of a shop, a blog and a library, the context and containers of a ticket shop, and mind maps of a product launch and a study plan. They are the files of [samples](../../samples/).
 
-While no diagram is open, the start page offers **New…**, **Open…**, **Open Folder…** (in the desktop app), the recent files (in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
+While no diagram is open, the start page offers **New…**, **Open…**, **Import…**, **Open Folder…** (in the desktop app), the recent files (in the desktop app) and one sample of each kind of diagram. A sample opened there is an unsaved copy.
 
 ## When a file changes outside the editor
 

@@ -1,4 +1,4 @@
-import { DIRECTIONS, SPACINGS } from '@gravionlabs/cartouche-format';
+import { DIRECTIONS, readAnnotations, SPACINGS } from '@gravionlabs/cartouche-format';
 import { FIELDS } from './fields';
 import {
   FLOWCHART_ARROWS,
@@ -71,6 +71,7 @@ export function parseFlowchart(text: string): Flowchart {
         arrow: oneOf(record['arrow'], FLOWCHART_ARROWS, [...at, 'arrow']),
       });
     }),
+    annotations: readAnnotations(file['annotations'], id),
   });
 
   // Only now are all nodes known that others lie in.

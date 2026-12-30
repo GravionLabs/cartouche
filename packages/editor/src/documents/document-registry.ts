@@ -12,8 +12,10 @@ import {
   type Signal,
   signal,
 } from '@angular/core';
+import { annotationTexts } from '../canvas/canvas-annotations';
 import { CanvasControls } from '../canvas/canvas-controls';
 import type { FileRef } from '../host/host';
+import { withAnnotationCommands, withNoteLayout } from './annotation-commands';
 import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
 import type {
   CommandContribution,
@@ -33,13 +35,13 @@ export interface OpenDocument {
   readonly module: DiagramEditorModule;
   readonly injector: EnvironmentInjector;
   readonly store: DocumentStore;
-  /** What the kind adds to the toolbar. */
+  /** What the kind adds to the toolbar, with the commands for notes and frames where it has them. */
   readonly commands: readonly CommandContribution[];
   /** Set for a kind the user can arrange. */
   readonly layout?: LayoutContribution;
   /** Set for a kind whose name and description can be edited over the canvas. */
   readonly details?: DetailsContribution;
-  /** Set for a kind whose elements can be found by their texts. */
+  /** Set for a kind whose elements, or whose notes and frames, can be found by their texts. */
   readonly searchable?: Signal<readonly SearchableElement[]>;
 }
 
@@ -208,12 +210,29 @@ export class DocumentRegistry {
       ],
       this.parent,
     );
-    const commands = runInInjectionContext(injector, () => module.commands?.() ?? []);
-    const layout = runInInjectionContext(injector, () => module.layout?.());
+    const commands = runInInjectionContext(injector, () =>
+      withAnnotationCommands(module.commands?.() ?? []),
+    );
+    const ownLayout = runInInjectionContext(injector, () => module.layout?.());
     const details = runInInjectionContext(injector, () => module.details?.());
-    const searchable = runInInjectionContext(injector, () => module.searchable?.());
     const store = injector.get(DocumentStore);
-    const document = { id, module, injector, store, commands, layout, details, searchable };
+    const layout = withNoteLayout(store, ownLayout);
+    const own = runInInjectionContext(injector, () => module.searchable?.());
+    const { annotations } = store.kind;
+    // The notes and frames after the elements, so that no kind has to give them.
+    const searchable =
+      annotations &&
+      computed(() => [...(own?.() ?? []), ...annotationTexts(annotations, store.model())]);
+    const document = {
+      id,
+      module,
+      injector,
+      store,
+      commands,
+      layout,
+      details,
+      searchable: searchable ?? own,
+    };
     this.state.update(({ documents, activeId }) => ({
       documents: [...documents, document],
       activeId: behind ? (activeId ?? id) : id,

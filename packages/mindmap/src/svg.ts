@@ -1,8 +1,10 @@
 import {
   accentColor,
   alternativeText,
+  annotationSentence,
   badge,
   type Comparison,
+  drawAnnotations,
   FADED,
   legend,
   MARK_COLORS,
@@ -86,6 +88,11 @@ export function drawMindMap(
   };
   draw(map.root);
 
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(map.annotations ?? [], annotations, theme, paint)
+    : {};
+
   let view = viewOf([layout.bounds]);
   if (paint) {
     const key = legend(view, theme, paint.colors);
@@ -97,15 +104,27 @@ export function drawMindMap(
   return svgDocument(
     {
       name: map.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(map.annotations ?? [], annotations, paint),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: options.idPrefix ?? '',
       background: options.background,
     },
     view,
     theme,
     '',
-    // The lines first: they end at the edges of the cards.
-    [...lines, ...cards, ...badges],
+    // The lines before the cards: they end at the edges of these.
+    [
+      ...behind.map(({ svg }) => svg),
+      ...lines,
+      ...cards,
+      ...front.map(({ svg }) => svg),
+      ...badges,
+    ],
   );
 }
 

@@ -47,13 +47,22 @@ export interface NestedPasting<D, E extends Placeable> {
   readonly setParent?: (diagram: D, id: string, parent: string) => D;
   /**
    * The lines of `copy` added between the added elements; `idOf` has the new id of each copied one.
-   * `ids` are those of the added lines.
+   * `lineIds` has the new id of each added line, by its id in the copy.
    */
   readonly addLines: (
     diagram: D,
     copy: D,
     idOf: ReadonlyMap<string, string>,
-  ) => { diagram: D; ids: readonly string[] };
+  ) => { diagram: D; lineIds: ReadonlyMap<string, string> };
+}
+
+/** What pasting gives in every kind. */
+export interface PastedPart<D> {
+  readonly diagram: D;
+  /** The ids of the added elements and lines. */
+  readonly ids: readonly string[];
+  /** The new id of each added element and line, by its id in the copy; the elements first. */
+  readonly idOf: ReadonlyMap<string, string>;
 }
 
 /**
@@ -70,10 +79,10 @@ export function pasteNested<D, E extends Placeable>(
   diagram: D,
   copy: D,
   middle?: Point,
-): { diagram: D; ids: readonly string[] } {
+): PastedPart<D> {
   const present = kind.elements(diagram);
   const copies = kind.elements(copy);
-  if (copies.length === 0) return { diagram, ids: [] };
+  if (copies.length === 0) return { diagram, ids: [], idOf: new Map() };
 
   const original = (copied: E) =>
     present.find((e) => e.id === copied.id && kind.isOriginal(e, copied));
@@ -124,7 +133,8 @@ export function pasteNested<D, E extends Placeable>(
         next = kind.setParent(next, idOf.get(id)!, parent);
     }
     const lines = kind.addLines(next, copy, idOf);
-    return { diagram: lines.diagram, ids: [...idOf.values(), ...lines.ids] };
+    const all = new Map([...idOf, ...lines.lineIds]);
+    return { diagram: lines.diagram, ids: [...all.values()], idOf: all };
   };
 
   /** Whether all that was there is drawn where it was, but for the elements that have grown. */

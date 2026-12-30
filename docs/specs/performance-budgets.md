@@ -4,7 +4,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 ## Core functions
 
-`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh` and its part `budgets`, so CI runs it too, in a job of its own, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap`, `packages/flowchart`, `packages/dfd` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
+`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh` and its part `budgets`, so CI runs it too, in a job of its own, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap`, `packages/flowchart`, `packages/dfd`, `packages/code` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
 `parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions are measured of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements, and the PlantUML exporters of both too. `parse`, `serialize`, `layout`, `svg` and the PlantUML exporter of `mindMapKind` are measured at 500 nodes. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML, Markdown and JSON exporters of `flowchartKind` are measured at 200 nodes, `parse`, `serialize`, `layout` and `svg` of `dataFlowDiagramKind` at 200 elements. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts`, `packages/mindmap/src/testing/large.ts`, `packages/flowchart/src/testing/large.ts` and `packages/dfd/src/testing/large.ts`, the same on every run:
 
@@ -28,7 +28,8 @@ Each measurement is the median of 5 runs after 2 warm-up runs and prints one `pe
 `apps/web/e2e/large-diagram.spec.ts` opens a class diagram of 200 classes (the generator above) in the built web app in Chromium, and then drags a class. The browser tests are a step of `scripts/verify.sh` of their own, not part of `pnpm perf`. They warn and fail like the benchmarks, and the rules below hold for them.
 
 - **Open:** from choosing the file until every class is drawn; one measurement.
-- **Move:** from pressing the pointer on a class, over the drag, until the moved class is drawn; the median of 3.
+- **Move:** from pressing the pointer on a class, over the drag, until the moved class is drawn; the median of 9.
+- **Steps of a move:** the press, the first move of the pointer and the release, each from the action until two frames are drawn, in 9 moves of their own, so that the waiting does not add to the whole move. Each prints the median in a `perf:` line and has no budget.
 
 This test records no Playwright trace, unlike the other browser tests: a trace takes a snapshot of the page around every action of the pointer, which with 200 cards took about two thirds of the measured move.
 
@@ -99,7 +100,17 @@ Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche
 
 `packages/er/src/mermaid-read.perf.ts` reads the Mermaid text of 200 and of 1600 entities with `readErDiagramMermaid` ([#595](https://github.com/GravionLabs/cartouche/issues/595)). The larger text has a budget of 90 ms (29 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one: linear growth gives 8 times, quadratic growth 64.
 
+`packages/er/src/sql-read.perf.ts` reads with `readErDiagramSql` the SQL of 200 and of 1600 tables, each with a foreign key and ten rows of an `INSERT`, and one table with an `INSERT` of 10,000 and of 80,000 rows ([#1023](https://github.com/GravionLabs/cartouche/issues/1023)). It also reads a table of MySQL with one `INSERT` in a single line, as `mysqldump` writes it, of the same two sizes and with a budget of 220 ms (68 ms seen) ([#1025](https://github.com/GravionLabs/cartouche/issues/1025)). The larger texts have budgets of 180 ms (59 ms seen) and 220 ms (72 ms seen), both on a developer machine, the highest of three runs, and each may take at most 24 times as long as the smaller one.
+
+It also reads one table with a `COPY` block of 10,000 and of 80,000 rows, and 200 and 1600 tables whose keys and unique indexes are added later ([#1024](https://github.com/GravionLabs/cartouche/issues/1024)). The larger texts have budgets of 220 ms (4 ms seen) and 180 ms (62 ms seen), one run on a developer machine, and the same bound of 24 times.
+
+`packages/er/src/dbml-read.perf.ts` reads with `readErDiagramDbml` the DBML of 200 and of 1600 tables, each with a `TablePartial`, an inline `ref` and a `Ref` ([#1026](https://github.com/GravionLabs/cartouche/issues/1026)). The larger text has a budget of 200 ms (56 ms seen on a developer machine, the highest of three runs), and it may take at most 24 times as long as the smaller one.
+
 `packages/mindmap/src/mermaid-read.perf.ts` reads the Mermaid text of 500 and of 4000 nodes with `readMindMapMermaid` ([#797](https://github.com/GravionLabs/cartouche/issues/797)). The larger text has a budget of 90 ms (18 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one.
+
+`packages/uml/src/class/plantuml-read.perf.ts` reads the PlantUML text of 200 and of 1600 classes with `readClassDiagramPlantUml` ([#608](https://github.com/GravionLabs/cartouche/issues/608)); for every fourth class the text also has forms of hand-written text, such as `extends`, qualified names, arrows with a direction and a note of several lines ([#1003](https://github.com/GravionLabs/cartouche/issues/1003)). The larger text has a budget of 120 ms (38 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one.
+
+`packages/uml/src/sequence/plantuml-read.perf.ts` reads the PlantUML text of 500 and of 4000 messages with `readSequenceDiagramPlantUml` ([#1004](https://github.com/GravionLabs/cartouche/issues/1004)). The larger text has a budget of 70 ms (23 ms seen on a developer machine, 16 cores, load average 4 to 6, the highest of six runs), and it may take at most 24 times as long as the smaller one.
 
 ### State diagrams
 
@@ -188,6 +199,8 @@ Set with the layout and drawing ([#476](https://github.com/GravionLabs/cartouche
 
 The PlantUML exporter was added later ([#794](https://github.com/GravionLabs/cartouche/issues/794)), on a developer machine (one run).
 
+`packages/uml/src/deployment/compose-read.perf.ts` reads a Compose file of 200 and of 1600 services with `readDeploymentDiagramCompose` ([#1006](https://github.com/GravionLabs/cartouche/issues/1006)). The larger file has a budget of 450 ms (147 ms seen on a developer machine, 16 cores, load average 6 to 8, the highest of four runs), and it may take at most 24 times as long as the smaller one.
+
 ### C4 diagrams
 
 Set with the layout and drawing ([#488](https://github.com/GravionLabs/cartouche/issues/488)) on a developer machine (load average 12 to 23, the highest of repeated runs).
@@ -250,6 +263,16 @@ Set with the layout and drawing ([#930](https://github.com/GravionLabs/cartouche
 | layout | 97 / **300** |
 | svg | 90 / **270** |
 
+### Reading C#
+
+`importCode` of `packages/code` on C# text of 50, 200 and 500 classes, without the loading of the WebAssembly (`packages/code/src/import.perf.ts`). The text comes from `largeCSharp` (`packages/code/src/testing/large-csharp.ts`), the same on every run: namespaces of ten classes, 7 members per class (4 properties, one of them typed by another class, and 3 methods), 1.3 relations per class, 500 classes giving 649 relations. The 500 classes need `maxTypes: 500`. The 500 classes may take at most 24 times as long as the 50.
+
+Set on 2026-12-30 on a developer machine (16 cores, load average 4 to 8, the highest of three runs).
+
+| Function | 50 / 200 / 500 classes: seen / budget |
+| :-- | --: |
+| importCode | 14 / **50**, 39 / **120**, 100 / **300** |
+
 ### Layout of nodes inside nodes
 
 `layoutGraph` of `packages/format` alone, on 200 nodes at 3 levels with 260 edges between random nodes (`src/testing/nested.ts`). Set on 2026-12-23 ([#290](https://github.com/GravionLabs/cartouche/issues/290)) on a developer machine (load average 6 to 7).
@@ -276,4 +299,53 @@ Milliseconds, set on 2026-12-26 ([#563](https://github.com/GravionLabs/cartouche
 | Action | 200: seen / budget |
 | :-- | --: |
 | open | 953 / **2860** |
-| move | 843 / **2530** |
+| move | 745 / **2240** |
+
+The budget of the move was lowered on 2026-12-30, when class cards lost their contents while zoomed far out ([#1010](https://github.com/GravionLabs/cartouche/issues/1010), below); the number seen is the highest of 12 runs on the developer machine of that section (load average 8 to 18). That of opening is unchanged.
+
+### Ways to make a move faster
+
+Measured for [#704](https://github.com/GravionLabs/cartouche/issues/704), to choose what to build; none of the ways is part of the app by this. The class diagram of 200 classes above, fitted into the window (zoom about 2 %, so the text of a card is well below 1 px on the screen).
+
+- **A:** a line whose drawn values did not change keeps its object, so its waypoints are not set again. The first move of a class changed 19 of 260 lines, the next one 4.
+- **A2:** A and the input `fCache` of `<f-flow>`.
+- **B:** cards without contents, at their size, while their text is below 4 px on the screen. This takes about 5,000 of the 11,000 elements of the canvas away.
+- **C:** A and B together.
+
+Milliseconds, set on 2026-12-30 on a developer machine (AMD Ryzen 7 5800H, 16 threads, load average 6 to 9) at commit `b7d2b5b1` with the throwaway code of [`d790b87a`](https://github.com/GravionLabs/cartouche/commit/d790b87a3ca80d7dc079915e41f8d88254931274). Each number is the median of 6 runs of the test, each the median of 9 moves; the builds took turns, so that load met them alike. The times come in steps of about a frame (17 ms), and a step includes the two frames waited for, so the steps do not add up to the whole move.
+
+| Step | before | A | A2 | B | C |
+| :-- | --: | --: | --: | --: | --: |
+| press | 149 | 147 | 155 | 101 | 99 |
+| first move of the pointer | 133 | 133 | 144 | 133 | 117 |
+| release | 220 | 217 | 220 | 213 | 200 |
+| whole move | 513 | 522 | 489 | 432 | 430 |
+| whole move, lowest to highest of the 6 runs | 481–529 | 482–650 | 466–549 | 382–511 | 382–564 |
+
+Worth building is a way that takes at least 10 % off the whole move:
+
+| Way | Whole move | Worth building |
+| :-- | --: | :-- |
+| A | 2 % more | No |
+| A2 | 5 % less | No |
+| B | 16 % less | Yes, mostly by a faster press |
+| C | 16 % less | Only its B: A adds nothing to it |
+
+Opening was not compared by these runs, but its median was higher with B (849 ms) and C (924 ms) than before (777 ms), with runs from 744 to 1182 ms: whoever builds B measures it.
+
+### What was built
+
+B is part of the app ([#1010](https://github.com/GravionLabs/cartouche/issues/1010)): below 33 % zoom, where the 12 px text of a card is smaller than 4 px, the rows of a class card are not laid out and its head is not painted; a card with an open text field stays whole. A was not built ([#1009](https://github.com/GravionLabs/cartouche/issues/1009), closed as not planned), so what [#704](https://github.com/GravionLabs/cartouche/issues/704), #1009 and #1010 gained together is what B gained.
+
+Milliseconds, set on 2026-12-30 on the same machine (load average 8 to 18), against the commit before (`16828122`). Each number is the median of 12 runs of the test, each the median of 9 moves; the builds took turns.
+
+| Measured | before | with B |
+| :-- | --: | --: |
+| press | 169 | 132 |
+| first move of the pointer | 146 | 145 |
+| release | 259 | 242 |
+| whole move | 590 | 474 |
+| whole move, lowest to highest of the 12 runs | 466–972 | 398–745 |
+| open | 1017 | 1002 |
+
+The whole move takes 20 % less, mostly by a faster press; opening takes as long as before.

@@ -22,7 +22,7 @@ With the keyboard: the arrow keys change the kind, `Tab` goes to the right side,
 
 ## From Mermaid
 
-**Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
+**Import…** → **Mermaid** takes a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`; **Open…** and dropping take it too. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
 Classes, their members with the marks of static (`$`) and abstract (`*`) members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility and without `$`), namespaces as packages, with a namespace in another one as a package inside it under its own short name, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
 
@@ -35,6 +35,52 @@ Classes, their members with the marks of static (`$`) and abstract (`*`) members
 
 The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces, with the names around them joined by dots, may have 1000 characters together. A dotted name such as `namespace A.B` is read as Mermaid reads it: each part is a package, so `namespace A.B` gives the package `A` and the package `B` inside it; a namespace that repeats a dotted name, or names the same parts, is the same package. A label such as `["Bee"]` names the last part only.
 
+## From C#
+
+**Import…** → **C#** in the web app and the desktop app takes `*.cs` files, and so does **Open…**. All that you pick together become one new, unsaved class diagram, named after the first; the C# files are not changed. A dropped file becomes a diagram of its own. The code is only read, as text, and does not leave your machine; the parser is loaded with the first C# file.
+
+[Class diagrams from code](class-diagrams-from-code.md) shows the three ways and what is read. [The command line](command-line.md#import-code) says what is read and how it is drawn. It also takes whole folders and has options, such as public types only. A diagram takes at most 200 types; above that, pick fewer files.
+
+A notice names what is missing from the diagram, with file and line: the first 20 places, and how many more there are.
+
+## From PlantUML
+
+**Import…** → **PlantUML** takes a `*.puml` or `*.plantuml` file with a PlantUML class diagram; **Open…** and dropping take it too. It becomes a new, unsaved class diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
+
+The text stands between `@startuml` and `@enduml`, one diagram in a file. These are read:
+
+- `class`, `abstract class`, `abstract`, `interface`, `enum`, `annotation`, `dataclass`, `exception`, `metaclass`, `protocol`, `record`, `stereotype` and `struct`, with a quoted name, an `as` alias, generic parameters and a stereotype. All but `class` and `abstract` give a class without a stereotype one of their own name, `enum` that of `enumeration`
+- `extends` and `implements` on a declaration, each with one name or several, as inheritance and realization
+- members with a visibility and the marks `{static}`, `{abstract}`, `{field}` and `{method}`, in the body or as `Class : member`. A member with parentheses is a method. In an enumeration, a member that is only a name, without a visibility, is a value
+- `package` and `namespace`, also inside one another
+- names of the form `a.b.C`: the class `C` in the package `b` in the package `a`; `.C` is a class outside of all packages. `package a.b` and `namespace a.b` make the same packages. Inside a package, such a name starts in that package, unless its first part is already a package or class outside of all packages. A quoted name of a package stays whole, and so does every name after `set separator none`; after `set separator ::` the names are split at `::`
+- the relations `--`, `..>`, `--|>`, `o--`, `*--` and `..|>`, their mirrored forms and lines of any length, with multiplicities and a label; `^--` is `<|--`. `-->`, `<--` and `<-->` are associations that are [navigable](#draw) at the ends with a head
+- arrows with a direction (`-left->`, `-l->`), a style or color (`-[#red,dashed]->`) or both. The direction is not kept; a `dashed` or `dotted` arrow is read as a dashed line
+- arrows from or to a member (`A::id --> B::id`), as arrows of the classes
+- notes of a class, `note left of`, `right of`, `top of` or `bottom of`, after a `:` on the same line or on lines up to `end note`; without `of` they belong to the class that was stated or first named last
+- `title`, `left to right direction` and `top to bottom direction`, and comments (`'` and `/' … '/`)
+
+A `\n` in a name, title, label, multiplicity or note is a new line; in a member it stays as written, as does other markup of PlantUML.
+
+A notice says what was left out or read differently, once for each:
+
+- `skinparam`, `hide`, `show`, `remove`, `restore`, `<style>` blocks, the spot of a stereotype, `!theme` and `!pragma`
+- `!include` and `!define`; nothing is loaded and nothing is replaced
+- `scale`, `header`, `footer`, `legend` and `caption`
+- colors, styles, links and tags of classes, packages, notes and relations; a second stereotype of a class; stereotypes of packages and relations
+- the marks `+`, `-`, `#` and `~` before a class
+- separators in a body (`--`, `..`, `==`, `__`, also with a title); the members are kept
+- notes that belong to no class, and notes on a relation
+- association classes (`(A, B) .. C`), lollipops (`()--`), `[hidden]` arrows and qualifiers (`A [id] --> B`); the classes are kept
+- `together`; its classes are kept
+- `+--`, and relations with `#`, `x` or `}` at an end, which are read as plain associations
+- a dashed line without an arrow, which is read as a dependency, and a dashed diamond, read as a solid one
+- the second end of an arrow with two heads, other than `<-->`
+
+Anything else is not read: the file is refused, with the line and column. That includes `!if`, loops, functions and procedures, whose result is not known without running them.
+
+PlantUML has no word for the kind of a diagram. A component, use case, state, activity, deployment, object or entity-relationship diagram is told by its statements and refused with the first line that says so. A [sequence diagram](sequence-diagrams.md#from-plantuml) is told by its statements too and read as one. A text with nothing but plain lines such as `A --> B` is a sequence diagram, as PlantUML takes it.
+
 ## Draw
 
 - **Add a class** with **Add class** in the toolbar below the canvas, or press `N` to add one beside the selected class. **Add package** adds a package.
@@ -44,6 +90,7 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 - **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
 - **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package. A package takes everything in it along, and dragged over another package it goes into that one (see [Packages in packages](#packages-in-packages)).
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
+- **Lead a relation by hand** with the handles it shows while only it is selected: one on each bend and a smaller one in the middle of each piece. Drag the middle of a piece to add a bend there, drag a bend to move it, and double-click a bend to remove it. The line follows while you drag, and each change is one step to undo; `Esc` while dragging changes nothing. With **Snap to grid** on, a bend goes to the grid, unless `Alt` is held. A relation of a class to itself has no handles, and there are none in view mode or while the document is locked.
 - **Delete** the selection with `Delete`. What lies in a deleted package stays, in the package around it if there is one. `Ctrl+Z` brings it back.
 
 <picture>
@@ -53,9 +100,17 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 
 - **Add the next class** by letting go of a relation on the empty canvas: the dialog asks for the kind, and the class is added there with the relation to it, in the package under the pointer, on the grid while **Snap to grid** is on and beside an element it would cover; no other class or package moves, though the package grows to hold it. Type its name right away. One undo takes back class, relation and name. **Cancel** or `Escape` in the dialog adds neither.
 
+Zoomed out so far that the text of a class would be smaller than 4 px on the screen (a zoom under a third of 100 %), its card shows only its outline and color; zoom in to read it again. A card with an open text field is always shown whole, and exports and print are not affected.
+
 The six kinds are association, dependency, inheritance, aggregation, composition and realization. The **Relations** legend at the top of the canvas shows which line is which. Drag an end of a selected relation to another class to move it.
 
 An association can say which class knows the other: choose **Navigable** in the inspector, and an open arrowhead stands at each navigable end. In the file it is the field `navigable`.
+
+## Notes and frames
+
+A diagram can have notes and colored frames around elements: **Add note** (`T`) and **Add frame** (`Shift+F`). [Notes and frames](notes-and-frames.md) says how to add, change and move them.
+
+A class also has notes of its own, the field `notes` of the class. Such a note is a line of text inside the card of its class, added with **More** in the bar below the class, and it goes, moves and is copied with the class. A note of `annotations` is a card beside the diagram with a line to a class, package or relation, or to nothing, with a color and a place of its own. Take a note of the class for what is part of the class, and the other one to explain the diagram.
 
 ## Packages in packages
 
@@ -96,15 +151,17 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 - `A` adds an attribute and `M` a method to the selected class: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
 - `Tab` goes from the diagram to the bar below the selected class, and from its last button on to the packages.
 - With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
+- With one relation selected, `Tab` goes from the diagram to the handles on its line, and from the last one on to the packages. `Enter` on a middle handle adds a bend there, the arrow keys move a bend by one step of the grid, `Delete` removes it, and `Esc` goes back to the diagram.
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
 - A relation dragged from the dot of a class and let go on the empty canvas opens the choice of the kind, then adds a class there with the relation, in the package under the pointer. The name of the class can be typed right away. `Esc` in the choice adds neither, `Esc` while dragging gives the relation up.
-- `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar).
+- `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar; with a relation, after its handles).
 
 ## Copy and paste
 
 `Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste the selected classes and packages, within a diagram, between tabs and between windows. `Ctrl+D` duplicates the selection and leaves the clipboard alone. On macOS, Cmd replaces Ctrl.
 
 - A selected package takes its classes and the packages inside it with it. Relations come along when both of their classes are copied.
+- A note comes along with the class, package or relation it leads to, a frame when all of its elements are copied. A selected frame takes its elements with it; a selected note is also copied alone, then without its line. A pasted note that was put somewhere stands as far from its element as the original. Every kind of diagram does the same, except that sequence diagrams and mind maps have no note without its element.
 - The copies keep names, members, notes and colors and get new ids. They are selected, and one undo removes them.
 - They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it and does not grow, as one in or around another does. Where the automatic layout places classes of the diagram, it places the copies too.
 - The clipboard holds a class diagram in YAML with only the selection, which you can also paste into a file. A whole class diagram copied from a file is pasted the same way. Other text is ignored; a Cartouche file that cannot be pasted says why.
@@ -127,7 +184,7 @@ The inspector on the right shows what is selected. In a window of 800 px and mor
 
 ## Arrange
 
-Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](editor.md#grid); these are settings of your browser, not of the diagram.
+Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions, also those of notes, and the [bends](../specs/class-diagram-format.md#relation) of relations; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](editor.md#grid); these are settings of your browser, not of the diagram.
 
 The same **layout** menu brings selected classes into line. With two or more selected, **Align left**, **center**, **right**, **top**, **middle** and **bottom** move them to that edge of the outermost one, or to the middle between the outer edges. With three or more, **Distribute across** and **Distribute down** leave the outer edges where they are and make the gaps between the classes equal. In the menu, the arrow keys move between the entries and `Enter` chooses one.
 
@@ -165,7 +222,7 @@ At the top of the menu you choose how SVG and PNG are drawn, for downloading and
 
 At first it is light, on a background, at twice the size. The choice is remembered on this device, for all diagrams, and **Copy picture** follows it too. The other files are not affected.
 
-With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, the classes and packages inside a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, the classes and packages inside a selected package, the packages around them and the relations between them, where they are in the diagram, and the notes and frames that a [copy](#copy-and-paste) would take. It is named after the file with `-selection` added. The other files always have the whole diagram.
 
 **Copy** at the PNG puts the picture on the clipboard, to paste it into another program; with **Selection only** it is that of the selection. The desktop app and browsers that can write pictures to the clipboard offer it, in diagrams of every kind. In VS Code, which has no such menu, right-click the diagram and choose **Copy picture**. The desktop app also has **Copy Picture** in the Edit menu, which takes the selection when there is one.
 

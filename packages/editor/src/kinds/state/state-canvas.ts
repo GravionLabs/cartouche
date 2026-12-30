@@ -43,8 +43,8 @@ import {
 import { DocumentStore } from '../../documents/document-store';
 import { ViewMode } from '../../canvas/view-mode';
 import { Selection } from '../../documents/view-state';
-import { accentOf } from '../accent';
-import { DiagramClipboard } from '../diagram-clipboard';
+import { accentOf } from '../../canvas/accent';
+import { cutFrom, DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import { LineInsert } from '../line-insert';
 import { LineTextInPlace } from '../line-text-in-place';
@@ -307,8 +307,8 @@ export class StateCanvas {
     locked: () => this.store.locked(),
     busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
-    cut: ({ ids }) => {
-      this.store.apply((model) => removeElements(model, ids));
+    cut: (copied) => {
+      cutFrom(this.store, copied, (model) => removeElements(model, copied.ids));
       this.selection.clear();
     },
     paste: (text) =>

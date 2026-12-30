@@ -1,6 +1,7 @@
+import type { AnnotationSupport } from './annotations';
 import type { DocumentPath } from './errors';
 import type { Finding } from './finding';
-import type { Rect } from './point';
+import type { Point, Rect } from './point';
 
 // An element id is whatever a kind calls an element, unique among all elements of a model: nodes and
 // lines share one name space. The shell never looks inside one; it need not be an id of the file.
@@ -11,6 +12,23 @@ export interface DiagramLayout {
   readonly bounds: Rect;
   /** The rectangle of each element, by its id. */
   readonly elements: ReadonlyMap<string, Rect>;
+  /** The places of the notes and frames, whose rectangles are also in `elements`; absent without any. */
+  readonly annotations?: AnnotationLayout;
+}
+
+/** Where the notes and frames of a diagram are drawn, by their ids. */
+export interface AnnotationLayout {
+  /** Those with a known element, in the order of the file. */
+  readonly frames: ReadonlyMap<string, FramePlace>;
+  readonly notes: ReadonlyMap<string, Rect>;
+  /** The line of each note with a known target, from the border of the note to the target. */
+  readonly lines: ReadonlyMap<string, readonly Point[]>;
+}
+
+export interface FramePlace {
+  readonly box: Rect;
+  /** The room of its name, which is cut to it. */
+  readonly name?: Rect;
 }
 
 export interface SvgOptions {
@@ -65,11 +83,17 @@ export interface Importer<T> {
   readonly id: string;
   /** For menus. */
   readonly label: string;
-  /** The files it reads, for dialogs. */
+  /** The names of the files it reads, e.g. `*.sql`; each `*` stands for any text. */
   readonly filePatterns: readonly string[];
   /**
+   * The files picked in one go are one document: `accepts` and `import` get all of them that the
+   * importer reads, in the order they were picked. Without it, each file is a document of its own.
+   */
+  readonly together?: boolean;
+  /**
    * Whether the content is what this importer reads; it tells apart importers with the same
-   * `filePatterns`. Without it, only the name of a file counts.
+   * `filePatterns`. Without it, only the name of a file counts, but for a name that a diagram can
+   * have too (`.yaml`, `.yml`, `.json`): there an importer counts only when this says yes.
    */
   accepts?(files: readonly InputFile[]): boolean;
   import(files: readonly InputFile[]): Imported<T> | Promise<Imported<T>>;
@@ -109,6 +133,20 @@ export interface DiagramDiff {
   readonly positionsChanged: number;
 }
 
+/** What stands at a path that a document names. A host leaves out what it cannot tell. */
+export type LinkedFile =
+  | { readonly found: false }
+  /** `kind` is absent for what is no diagram. */
+  | { readonly found: true; readonly kind?: string };
+
+/** The other files that a model names. It reads none: whoever asks looks them up in between. */
+export interface LinkedFileSupport<T> {
+  /** The relative paths, each once, as the document has them. */
+  paths(model: T): readonly string[];
+  /** The findings about the files, by their paths; none for a path that `files` does not have. */
+  findings(model: T, files: ReadonlyMap<string, LinkedFile>): readonly Finding[];
+}
+
 /**
  * The part of a kind of diagram that needs no framework (ADR 0003). The model `T` is immutable;
  * whoever holds it through this contract compares it by identity and never looks inside.
@@ -141,6 +179,10 @@ export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
    * kind whose ids do not all hold across models; without it, an id names the same element in each.
    */
   carry?(from: T, to: T, ids: readonly string[]): readonly string[];
+  /** The notes and frames of a model; absent for a kind that has none. */
+  readonly annotations?: AnnotationSupport<T>;
+  /** Absent for a kind whose documents name no other files. `validate` says nothing about these. */
+  readonly linkedFiles?: LinkedFileSupport<T>;
   /** What differs between two models, the elements matched by their ids. */
   diff?(from: T, to: T, options?: DiffOptions): DiagramDiff;
   /**

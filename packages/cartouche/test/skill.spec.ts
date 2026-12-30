@@ -26,6 +26,11 @@ const examples = blocks
   .map(({ text }) => ({ name: /^kind: (.*)$/m.exec(text)?.[1] ?? 'no kind', text }));
 
 const folder = mkdtempSync(join(tmpdir(), 'cartouche-skill-'));
+// The example of a sequence diagram refers to this file, and lint looks it up beside the example.
+writeFileSync(
+  join(folder, 'payment.uml.yaml'),
+  'kind: sequence-diagram\nversion: 1\nname: Payment\nparticipants: []\n',
+);
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 describe('the examples of the skill', () => {
@@ -33,6 +38,8 @@ describe('the examples of the skill', () => {
     expect(examples.map(({ name }) => name).sort()).toEqual([
       'activity-diagram',
       'c4-diagram',
+      // The second one shows notes and frames.
+      'class-diagram',
       'class-diagram',
       'component-diagram',
       'data-flow-diagram',
@@ -78,6 +85,18 @@ describe('the examples of the skill', () => {
     });
 
     expect({ status, stdout, stderr }).toEqual({ status: 0, stdout: '', stderr: '' });
+  });
+  it('show a free note, a note to an element and two frames', () => {
+    const lists = examples.map(({ text }) => text.split(/^annotations:\n/m)[1] ?? '');
+    const count = (list: string, pattern: RegExp) => list.match(pattern)?.length ?? 0;
+
+    expect(
+      lists.map((list) => ({
+        notes: count(list, /type: note$/gm),
+        linked: count(list, /^    to: /gm),
+        frames: count(list, /type: frame$/gm),
+      })),
+    ).toContainEqual({ notes: 2, linked: 1, frames: 2 });
   });
   it('points to the page of the lint rules', () => {
     expect(skill).toContain(

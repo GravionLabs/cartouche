@@ -161,6 +161,17 @@
               (change)="setRefFile(r.id, file.value)"
             />
           </label>
+          @if (canOpen(r)) {
+            <div>
+              <button type="button" class="ghost" data-action="open-linked" (click)="openFile(r)">
+                <cx-icon [path]="icons.reference" />
+                Open diagram
+              </button>
+            </div>
+            @if (openError(r); as error) {
+              <p class="error" role="alert">{{ error }}</p>
+            }
+          }
         </cx-inspector-frame>
       }
       @case ('fragment') {

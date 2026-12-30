@@ -48,6 +48,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `name` | yes | text |
 | `description` | no | text |
 | `root` | yes | a node |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 A new mind map has a root whose text is its name. Later the two are independent.
 
@@ -59,6 +60,57 @@ A new mind map has a root whose text is its name. Later the two are independent.
 | `text` | yes | text |
 | `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
 | `children` | no | list of nodes, in their order |
+
+### Notes and frames
+
+The list `annotations` holds notes with a line to an element, and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). They have no meaning for the model.
+
+| Field of a note | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `note` |
+| `text` | yes | text |
+| `to` | yes | the `id` of the node its line leads to |
+| `color` | no | as for a node |
+
+| Field of a frame | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `frame` |
+| `name` | no | text |
+| `color` | no | as for a node |
+| `around` | yes | list of the `id`s of nodes, at least one |
+
+A note here always leads to an element and is placed automatically, as the elements are: one without `to` or with a `position` is refused at reading. A frame has no position and no size either. A note or frame cannot name another one.
+
+```yaml
+kind: mindmap
+version: 1
+name: Product launch
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: marketing
+      text: Marketing
+    - id: support
+      text: Support
+annotations:
+  - id: who-writes
+    type: note
+    text: Who writes the texts?
+    to: marketing
+  - id: first-week
+    type: frame
+    name: First week
+    color: teal
+    around:
+      - marketing
+```
+
+The picture shows a note as a small card with a line to its node, beside it or, without room there, below the map; it covers no node. A frame is a colored border behind its nodes, with its name above them, or below them where another text stands above; it encloses the nodes it names, not their branches. Notes and frames move no node, and the picture grows for them. A note whose `to` is unknown stands below the map without a line; an unknown `id` in `around` is left out, and a frame without a known node is not drawn. Where nodes are folded, a note of a hidden node and a frame around hidden nodes alone are not placed; a frame around some hidden nodes encloses the others.
+
+The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. Mermaid and PlantUML text have them as comments (`%%`, `'`), each with its text or name and the names of the elements. [The Markdown page](class-diagram-format.md#notes-and-frames) lists them too; saving a file keeps them.
 
 ## Layout and drawing
 
@@ -76,14 +128,15 @@ A tree has at most **49 levels of branches** below the root: the children of the
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `root.children[2].text`.
-- The `id` of a node is unique in the whole document. The JSON Schema cannot say this, nor the limit of the depth.
+- The `id` of a node, note or frame is unique in the whole document. The JSON Schema cannot say this, nor the limit of the depth.
+- A note without `to`, or with an empty one, and one with a `position` are errors. Whether `to` and `around` name a node that exists is a matter of [validation](#validation).
 - An optional text that is empty is the same as an absent one. A required text must not be empty.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
 ## Validation
 
-A mind map that can be read may still have mistakes. They are findings: they name the node by its `id` and the place in the document by its path, and they never stop a mind map from opening or being saved.
+A mind map that can be read may still have mistakes. They are findings: they name the node, note or frame by its `id` and the place in the document by its path, and they never stop a mind map from opening or being saved.
 
 Each code with its severity and one sentence is on [the lint rules page](../guide/lint-rules.md).
 
@@ -91,12 +144,15 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | :-- | :-- | :-- | :-- |
 | the `text` of a node is empty or only white space | warning | `empty-text` | `text` of the node, e.g. `root.children[0].text` |
 | two children of one node have the same text | warning | `duplicate-sibling-text` | `text` of each but the first |
+| `to` of a note is no node | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no node | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names a node more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
 A file cannot hold a text without any character, which is refused at [reading](#reading). Texts are compared exactly, so `Site` and `site` are two texts; blank texts are reported as empty only. The findings are in the order of the file.
 
 ## Writing
 
-The same mind map always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so is an empty list `children`. Comments, anchors and `$schema` are not kept, except the schema line at the top of a file the editor saves.
+The same mind map always gives the same bytes: the order of fields above, lists in their order, no line wrapped, one line break at the end. Unset and empty optional fields are left out, and so is an empty list `children` or `annotations`. Comments, anchors and `$schema` are not kept, except the schema line at the top of a file the editor saves.
 
 ## JSON
 

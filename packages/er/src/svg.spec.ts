@@ -224,3 +224,96 @@ describe('an entity with a CJK name', () => {
     expect(width).toBeGreaterThanOrEqual(textSize(name).width);
   });
 });
+
+describe('drawing of relationships with bends', () => {
+  const draw = (to: string, relationships: string[]) => {
+    const model = parseErDiagram(`kind: er-diagram
+version: 1
+name: Bent
+entities:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: { x: 0, y: 300 } }
+relationships:
+${relationships
+  .map(
+    (bends, i) =>
+      `  - { id: r${i}, from: a, to: ${to}, label: has, cardinality: { from: one, to: many }${bends} }`,
+  )
+  .join('\n')}
+`);
+    const layout = layoutErDiagram(model);
+    return { model, layout, ...drawErRelationships(model, layout) };
+  };
+
+  it('leads the line over them at right angles, from card to card', () => {
+    const { layout, relationships } = draw('b', [
+      ', bends: [{ x: 400, y: 20 }, { x: 400, y: 320 }]',
+    ]);
+    const [a, b] = ['a', 'b'].map((id) => layout.elements.get(id)!);
+
+    expect(relationships[0]!.points).toEqual([
+      { x: a!.x + a!.width, y: 20 },
+      { x: 400, y: 20 },
+      { x: 400, y: 320 },
+      { x: b!.x + b!.width, y: 320 },
+    ]);
+  });
+
+  it('gives the relationship and the picture the room of the bends', () => {
+    const { model, layout } = draw('b', [', bends: [{ x: 400, y: -200 }, { x: -300, y: 700 }]']);
+    const [left, top, width, height] = read(renderErDiagramSvg(model))
+      .querySelector('svg')!
+      .getAttribute('viewBox')!
+      .split(' ')
+      .map(Number);
+
+    for (const { x, y, width: w, height: h } of [
+      layout.elements.get('r0')!,
+      layout.bounds,
+      { x: left!, y: top!, width: width!, height: height! },
+    ]) {
+      expect(x).toBeLessThanOrEqual(-300);
+      expect(y).toBeLessThanOrEqual(-200);
+      expect(x + w).toBeGreaterThanOrEqual(400);
+      expect(y + h).toBeGreaterThanOrEqual(700);
+    }
+  });
+
+  it.each([
+    [[', bends: [{ x: 400, y: 20 }, { x: 400, y: 320 }]']],
+    [[', bends: [{ x: 30, y: 150 }]']],
+    // Both lines would leave the card at the same spot.
+    [[', bends: [{ x: 400, y: 20 }]', ', bends: [{ x: 500, y: 20 }]']],
+    [[', bends: [{ x: 40, y: 150 }]', '']],
+  ])('keeps signs and labels clear of the cards and of each other: %j', (relationships) => {
+    const { model, signs } = draw('b', relationships);
+
+    expect(signs).toHaveLength(2 * relationships.length);
+    expect(collisions(model)).toEqual([]);
+  });
+
+  it('draws a relationship of an entity to itself as its usual loop', () => {
+    const { relationships, layout } = draw('a', [', bends: [{ x: 400, y: 20 }]']);
+    const plain = draw('a', ['']);
+
+    expect(relationships[0]!.points).toEqual(plain.relationships[0]!.points);
+    expect(layout.bounds).toEqual(plain.layout.bounds);
+  });
+
+  it.each([1e16, 1e300])('draws them far off, at %s too', (at) => {
+    const { relationships } = draw('b', [`, bends: [{ x: 200, y: 500 }, { x: ${at}, y: ${-at} }]`]);
+
+    expect(Math.min(...relationships[0]!.points.map(({ y }) => y))).toBe(-at);
+  });
+
+  it('leaves them out of Mermaid and PlantUML', async () => {
+    const bent = draw('b', [', bends: [{ x: 400, y: 20 }]']).model;
+    const plain = draw('b', ['']).model;
+    for (const id of ['mermaid', 'plantuml']) {
+      const exporter = erDiagramKind.exporters.find((e) => e.id === id)!;
+      expect(await exporter.export(bent, { baseName: 'x' })).toEqual(
+        await exporter.export(plain, { baseName: 'x' }),
+      );
+    }
+  });
+});

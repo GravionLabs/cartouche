@@ -4,6 +4,20 @@
 // of Mermaid text, `/mermaid-source`.
 
 export { alternativeText, count, listed, sentence } from './alternative';
+export {
+  type AnnotatedDrawing,
+  annotateLinked,
+  layoutAnnotations,
+  type LinkedDrawing,
+} from './annotations/layout';
+export { type NameOf, namesOf } from './annotations/remark';
+export { annotationSentence, drawAnnotations } from './annotations/svg';
+export {
+  type Coverable,
+  diffAnnotations,
+  mergeAnnotations,
+  withoutCovering,
+} from './annotations/compare';
 export { textSize, wrapText } from './text';
 export {
   changed,
@@ -72,6 +86,7 @@ export {
   type Place,
 } from './route/labels';
 export { crossedBy, orthogonal, type Ends } from './route/orthogonal';
+export { orthogonalThrough } from './route/through';
 export { overlaps, RectIndex } from './route/rect-index';
 export { byPair, LOOP, PARALLEL_GAP, pairOf, straightRoutes, type Link } from './route/straight';
 export { moveApart, type MovableLine } from './nested/apart';

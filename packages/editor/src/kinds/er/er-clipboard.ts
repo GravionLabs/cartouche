@@ -2,19 +2,15 @@
 import {
   copyErElements,
   type ErDiagram,
-  layoutErDiagram,
-  parseErDiagram,
+  erDiagramViewKind,
   pasteErElements,
-  serializeErDiagram,
 } from '@gravionlabs/cartouche-er';
-import { clipboardOf, countText } from '../diagram-clipboard';
+import { clipboardOf } from '../diagram-clipboard';
 
 export const { copyText, duplicate, pasteText } = clipboardOf<ErDiagram>({
+  kind: erDiagramViewKind,
   copy: copyErElements,
   add: pasteErElements,
   idsOf: (copy) => copy.entities.map((entity) => entity.id),
-  whatOf: ({ entities }) => countText([entities.length, 'entity', 'entities']),
-  serialize: serializeErDiagram,
-  parse: parseErDiagram,
-  layout: (model) => layoutErDiagram(model).elements,
+  counted: ({ entities }) => [[entities.length, 'entity', 'entities']],
 });

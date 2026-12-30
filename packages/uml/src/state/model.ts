@@ -1,6 +1,12 @@
 // The model of a state diagram; docs/specs/state-diagram-format.md describes its file (ADR 0009).
 
-import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotation,
+  Direction,
+  NodeColor,
+  Point,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 
 export const STATE_DIAGRAM_KIND = 'state-diagram';
 
@@ -33,6 +39,8 @@ export interface StateDiagram {
   /** Flat, also where states lie in others. */
   readonly states: readonly State[];
   readonly transitions: readonly Transition[];
+  /** Notes and frames; absent rather than empty. */
+  readonly annotations?: readonly Annotation[];
 }
 
 export interface State {

@@ -1,8 +1,10 @@
 import {
   accentColor,
   alternativeText,
+  annotationSentence,
   type Comparison,
   type Drawn,
+  drawAnnotations,
   FADED,
   legend as markLegend,
   lineBadges,
@@ -70,7 +72,7 @@ export function drawDataFlowDiagram(
 ): string {
   const theme = THEMES[options.theme ?? 'light'];
   const prefix = options.idPrefix ?? '';
-  const { elements, routes, labels, crossings, legend, bounds } = comparison
+  const { elements, routes, labels, crossings, legend, bounds, annotations } = comparison
     ? layoutWithCrossings(diagram, comparison.crossings)
     : layoutDataFlowDiagram(diagram);
   const paint: Paint | undefined = comparison && {
@@ -101,7 +103,12 @@ export function drawDataFlowDiagram(
     return `<g>${svg}${marked(mark, box, radius, theme, paint!).svg}</g>`;
   };
 
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint)
+    : {};
+
   const parts = [
+    ...behind.map(({ svg }) => svg),
     ...boundaries.map((element) => shaped(element, frame)),
     ...lines.map(({ link, points }) =>
       flowLine(points, crossings.has(link.id), theme, prefix, paint, link),
@@ -117,6 +124,7 @@ export function drawDataFlowDiagram(
         textColor(theme, flows.get(linkId)!, paint),
       ),
     ),
+    ...front.map(({ svg }) => svg),
   ];
   if (legend) {
     const sample = ({ look }: (typeof legend.entries)[number], box: Rect): string => {
@@ -147,7 +155,7 @@ export function drawDataFlowDiagram(
         paint,
       )
     : [];
-  let view = viewOf(legend ? [bounds] : []);
+  let view = viewOf(elements.size > 0 ? [bounds] : []);
   if (paint) {
     const key = markLegend(view, theme, paint.colors);
     drawn.push(key);
@@ -167,7 +175,13 @@ export function drawDataFlowDiagram(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(diagram.annotations ?? [], annotations, paint),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },

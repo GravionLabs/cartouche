@@ -5,18 +5,24 @@
 
 import type { KindRegistry } from '@gravionlabs/cartouche-format';
 import { drawDiagram, type Pictures, type Problem } from './diagram';
-import { readFileInside, resolveLink } from './files';
 import { fenceLanguages } from './languages';
 
 /** What a diagram without a picture does: a message in its place, or an error that ends the rendering. */
 export type OnError = 'message' | 'throw';
 
+/**
+ * The text of the file that a link of a page names, or `undefined` when it cannot or must not be
+ * read. `link` is the address without its query and fragment, decoded; `page` is the file of the
+ * page, `undefined` for a page without one. `filesInside` is the reader for Node.
+ */
+export type PageFiles = (link: string, page: string | undefined) => string | undefined;
+
 export interface PageOptions {
   /** The kinds that are drawn; the names of their files say which fences and links are diagrams. */
   readonly registry: KindRegistry;
-  /** The folders whose files may be read, as absolute paths; nothing outside of them is. */
-  folders(): readonly string[];
-  /** What the folders are called in the message about a file that cannot be read: `the workspace`. */
+  /** The only way to a linked file: it says which files may be read. */
+  readonly files: PageFiles;
+  /** What the places that it reads from are called in the message about a file that cannot be read: `the workspace`. */
   readonly place: string;
   /** Without it: `message`. */
   readonly onError?: OnError;
@@ -74,9 +80,7 @@ export function pageDiagrams(options: PageOptions): PageDiagrams {
     link: (address, page) => {
       const link = decode(address.split(/[?#]/)[0]!);
       if (!isDiagramFile(link) || REMOTE.test(link)) return undefined;
-      const folders = options.folders();
-      const file = resolveLink(link, folders, page);
-      const text = file === undefined ? undefined : readFileInside(file, folders);
+      const text = options.files(link, page);
       const drawn =
         text === undefined
           ? { message: `${link} cannot be read from ${options.place}.` }

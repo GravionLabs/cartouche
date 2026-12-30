@@ -1,3 +1,4 @@
+import { ANNOTATION_FIELDS } from '@gravionlabs/cartouche-format';
 import { Ajv2020 } from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
 import { DIRECTIONS, NODE_COLORS, SPACINGS, readYaml } from '@gravionlabs/cartouche-format';
@@ -30,6 +31,12 @@ const ofType = (type: string, fields: object = {}) => ({
 const withFlow = (fields: object) => ({ ...HEAD, flows: [{ ...FLOW, ...fields }] });
 
 describe('the JSON Schema of activity diagrams', () => {
+  it('has the fields of notes and frames', () => {
+    for (const name of ['note', 'frame'] as const) {
+      expect(Object.keys(schema.$defs[name].properties)).toEqual(ANNOTATION_FIELDS[name]);
+    }
+  });
+
   it('has the fields of the reader', () => {
     const { $defs, properties } = schema;
     const of = (definition: { properties: object }) => Object.keys(definition.properties);
@@ -66,6 +73,8 @@ describe('the JSON Schema of activity diagrams', () => {
     ['a lane that does not exist', withNode({ lane: 'gone' })],
     ['fractional positions', withNode({ position: { x: -1.5, y: 2 } })],
     ['a flow with an empty guard', withFlow({ guard: '' })],
+    ['a free note', { ...HEAD, annotations: [{ id: 'n', type: 'note', text: 'N', color: 'red' }] }],
+    ['a frame', { ...HEAD, annotations: [{ id: 'f', type: 'frame', around: ['x'] }] }],
   ])('and the reader both accept %s', (_what, document) => {
     expect(validate(document)).toBe(true);
     expect(reads(JSON.stringify(document))).toBe(true);
@@ -95,6 +104,11 @@ describe('the JSON Schema of activity diagrams', () => {
     ['half a position', withNode({ position: { x: 1 } })],
     ['a flow without target', withFlow({ to: undefined })],
     ['a number as guard', withFlow({ guard: 1 })],
+    ['a note without text', { ...HEAD, annotations: [{ id: 'n', type: 'note' }] }],
+    [
+      'a frame without elements',
+      { ...HEAD, annotations: [{ id: 'f', type: 'frame', around: [] }] },
+    ],
   ])('and the reader both refuse %s', (_what, document) => {
     const json = JSON.stringify(document);
     expect(validate(JSON.parse(json))).toBe(false);

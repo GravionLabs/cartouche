@@ -21,14 +21,22 @@ export interface DiagramEditorKind<T = unknown> {
   readonly id: string;
   readonly label: string;
   readonly filePatterns: readonly string[];
-  /** Those of the importers of the kind: the files it reads that are not documents of its own. */
-  readonly importPatterns?: readonly string[];
+  /**
+   * The formats of the importers of the kind: the files it reads that are not documents of its own.
+   */
+  readonly imports?: readonly ImportFormat[];
   /** A lazy chunk; loaded before the first document of the kind is made or a file is read. */
   load(): Promise<DiagramEditorModule<T>>;
   /** What the kind is for, on its card in the dialog for new documents. */
   readonly description?: string;
   /** Documents to start from; the dialog offers them beside the empty one. */
   readonly samples?: readonly DiagramSample[];
+}
+
+/** A format of other tools, with the label and the file patterns of its importer. */
+export interface ImportFormat {
+  readonly label: string;
+  readonly patterns: readonly string[];
 }
 
 export interface DiagramSample {
@@ -75,7 +83,8 @@ export interface DiagramEditorModule<T = unknown> {
   layout?(): LayoutContribution;
   /**
    * The elements of a document the user can find by their texts, in the order of the hits; each id
-   * is one of `kind.layout`. A kind without has no search. Called as `commands` is.
+   * is one of `kind.layout`. Notes and frames are added to them. A kind with neither has no search.
+   * Called as `commands` is.
    */
   searchable?(): Signal<readonly SearchableElement[]>;
   /**
@@ -110,7 +119,7 @@ export interface LayoutContribution {
   readonly arranged: Signal<boolean>;
   setDirection(direction: Direction): void;
   setSpacing(spacing: Spacing): void;
-  /** Clears the given positions. */
+  /** Clears the given positions; the registry adds those of notes. */
   layOutAnew(): void;
   /** Aligning and distributing the selection; left out by a kind without. */
   readonly arrange?: ArrangeContribution;
@@ -136,7 +145,9 @@ export type CommandGroup = 'edit' | 'layout' | 'problems' | 'bar';
 export interface CommandContribution {
   /**
    * Unique in the toolbar; `undo`, `redo`, `view-mode`, `zoom-in`, `zoom-out`, `find`, `fit`,
-   * `full-screen` and `shortcuts` are taken. The command `delete` gets the keys of deleting the selection.
+   * `full-screen` and `shortcuts` are taken, and `add-note`, `add-frame` and `add-to-frame` by those
+   * the registry adds for a kind with notes and frames. The command `delete` gets the keys of deleting the selection, and
+   * the registry has it delete selected notes and frames too.
    */
   readonly id: string;
   /** The name of the button, also shown in its tooltip. */
@@ -157,9 +168,10 @@ export interface CommandContribution {
   readonly pressed?: Signal<boolean>;
   /**
    * For a command of the group `edit` that acts on the selection: the context menu offers it on an
-   * element. The others of the group, but `delete`, are offered on the empty canvas.
+   * element. The others of the group, but `delete`, are offered on the empty canvas; with `too` it is
+   * offered on both, and gets the place of the menu.
    */
-  readonly onSelection?: boolean;
+  readonly onSelection?: boolean | 'too';
   /** Only the context menu gives a place; a command that adds nothing to a place leaves it aside. */
   run(place?: AddPlace): void;
 }

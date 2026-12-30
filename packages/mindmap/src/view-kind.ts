@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { mindMapAnnotations } from './annotations';
 import { renderMindMapDiffSvg } from './compare';
 import { diffMindMaps } from './diff';
 import { layoutMindMap, type MindMapLayout } from './layout';
@@ -36,8 +37,11 @@ export const mindMapViewKind: DiagramKind<MindMap, MindMapLayout> = {
   diff: diffMindMaps,
   diffSvg: renderMindMapDiffSvg,
   validate: validateMindMap,
+  annotations: mindMapAnnotations,
 
   pathOf(model, elementId) {
+    const index = model.annotations?.findIndex(({ id }) => id === elementId) ?? -1;
+    if (index >= 0) return ['annotations', index];
     const find = (node: MindMapNode, at: DocumentPath): DocumentPath | undefined => {
       if (node.id === elementId) return at;
       for (const [index, child] of node.children.entries()) {
@@ -49,6 +53,7 @@ export const mindMapViewKind: DiagramKind<MindMap, MindMapLayout> = {
     return find(model.root, ['root']);
   },
   elementAt(model, [top, ...rest]) {
+    if (top === 'annotations') return model.annotations?.[rest[0] as number]?.id;
     if (top !== 'root') return undefined;
     let node: MindMapNode | undefined = model.root;
     // Each pair `children`, index goes one branch down; what follows is a field of that node.

@@ -130,6 +130,7 @@ cx-inspector-frame input[aria-invalid='true'] {
 cx-inspector-frame .content .error {
   color: var(--h-red-500);
   font-size: var(--h-font-size-xs);
+  overflow-wrap: anywhere;
 }
 
 cx-inspector-frame .row {

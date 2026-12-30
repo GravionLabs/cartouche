@@ -1,0 +1,14 @@
+@startuml
+' The relations between classes, with labels and multiplicities.
+title Library
+
+Library "1" *-- "0..*" Shelf : holds
+Shelf "1" o-- "*" Book
+Book <|-- Atlas
+Loanable <|.. Book
+Member -right-> Book : borrows >
+Member ..> Catalog : searches
+Catalog -- Book
+Book .. Review
+Index +-- Entry
+@enduml

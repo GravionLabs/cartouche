@@ -1,6 +1,12 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, escape, text } from '@gravionlabs/cartouche-drawing/mermaid';
-import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import {
+  accessibility,
+  escape,
+  text,
+  mermaidAnnotations,
+} from '@gravionlabs/cartouche-drawing/mermaid';
+import { type Annotation, type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import { classDiagramNameOf } from './annotations';
 import { describeClassDiagram } from './describe';
 import type {
   Attribute,
@@ -46,7 +52,7 @@ const DIRECTIONS: Record<Direction, string> = {
  * - the ids of elements
  * - values as such, which are members without a visibility; only those of a class with the
  *   stereotype `enumeration` or `enum` are read back as values
- * - positions, sizes, spacing and colors
+ * - positions, sizes, the bends of relations, spacing and colors
  * - the layer and description of a package, and a package without classes in it or in a
  *   package inside it
  * - `abstract` as a style of the name; it is written as the annotation `abstract`, after the
@@ -56,6 +62,8 @@ const DIRECTIONS: Record<Direction, string> = {
  * - `navigable` on another kind than `association`
  * - a relation whose `from` or `to` names no class, which would otherwise invent one
  * - line breaks within a name or text, which become spaces
+ *
+ * A note to a class is a `note for`; every other note and every frame of `annotations` is a comment.
  *
  * A `package` that names no package leaves the class outside every namespace. So does a `parent` that
  * names no package, or that leads in a circle back to the package itself, which a comment says.
@@ -104,8 +112,16 @@ export function renderClassDiagramMermaid(diagram: ClassDiagram): string {
       lines.push(`  note for ${aliases.get(c.id)} "${text(note)}"`);
     }
   }
+  const commented: Annotation[] = [];
+  for (const annotation of diagram.annotations ?? []) {
+    const alias = annotation.type === 'note' ? aliases.get(annotation.to ?? '') : undefined;
+    if (annotation.type === 'note' && alias) {
+      lines.push(`  note for ${alias} "${text(annotation.text.trim()) || '#160;'}"`);
+    } else commented.push(annotation);
+  }
   // Mermaid refuses a diagram without a statement.
   if (lines.length === 1) lines.push(`  direction ${DIRECTIONS['top-bottom']}`);
+  lines.push(...mermaidAnnotations(commented, classDiagramNameOf(diagram)));
   const alternative = alternativeText(diagram, describeClassDiagram(diagram));
   lines.splice(1, 0, ...accessibility(diagram.name, alternative));
   return `${lines.join('\n')}\n`;

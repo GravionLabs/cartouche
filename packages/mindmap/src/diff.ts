@@ -1,8 +1,20 @@
 // What differs between two mind maps. Topics are matched by their id, wherever in the tree they are.
+// Notes and frames follow them.
 // A mind map has no positions; what a topic has is its parent and its place among its siblings.
 
-import type { DiagramDiff, ElementChange, FieldChange } from '@gravionlabs/cartouche-format';
-import { changed, fieldChanges, pair, reordered } from '@gravionlabs/cartouche-drawing';
+import type {
+  DiagramDiff,
+  DiffOptions,
+  ElementChange,
+  FieldChange,
+} from '@gravionlabs/cartouche-format';
+import {
+  changed,
+  diffAnnotations,
+  fieldChanges,
+  pair,
+  reordered,
+} from '@gravionlabs/cartouche-drawing';
 import type { MindMap, MindMapNode } from './model';
 
 /** A topic with where it stands in its tree. */
@@ -26,7 +38,7 @@ export function topics({ root }: MindMap): Placed[] {
 }
 
 /** The {@link DiagramKind.diff} of mind maps, which have no positions. */
-export function diffMindMaps(from: MindMap, to: MindMap): DiagramDiff {
+export function diffMindMaps(from: MindMap, to: MindMap, options?: DiffOptions): DiagramDiff {
   const header = ({ name, description }: MindMap) => ({ name, description });
   const now = topics(to);
   const { removed, added, kept } = pair(topics(from), now, ({ node }) => node.id);
@@ -38,6 +50,7 @@ export function diffMindMaps(from: MindMap, to: MindMap): DiagramDiff {
     name: node.text,
     id: node.id,
   });
+  const annotations = diffAnnotations(from.annotations ?? [], to.annotations ?? [], options);
   return {
     changes: [
       ...changed('diagram', to.name, undefined, fieldChanges(header(from), header(to))),
@@ -52,8 +65,9 @@ export function diffMindMaps(from: MindMap, to: MindMap): DiagramDiff {
           ...(order.get(topic) ?? []),
         ]);
       }),
+      ...annotations.changes,
     ],
-    positionsChanged: 0,
+    positionsChanged: annotations.positionsChanged,
   };
 }
 

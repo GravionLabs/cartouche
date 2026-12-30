@@ -1,9 +1,11 @@
 // What differs between two activity diagrams. Lanes, nodes and flows are matched by their id. The
-// order of the lanes is part of the diagram; that of nodes and flows is not.
+// order of the lanes is part of the diagram; that of nodes and flows is not. Notes
+// and frames follow them.
 
 import type { DiagramDiff, DiffOptions, ElementChange } from '@gravionlabs/cartouche-format';
 import {
   changed,
+  diffAnnotations,
   fieldChanges,
   type Fields,
   pair,
@@ -79,7 +81,11 @@ export function diffActivityDiagrams(
     fieldChanges(flowFields(old), flowFields(now)),
   );
 
-  return { changes, positionsChanged };
+  const annotations = diffAnnotations(from.annotations ?? [], to.annotations ?? [], { positions });
+  return {
+    changes: [...changes, ...annotations.changes],
+    positionsChanged: positionsChanged + annotations.positionsChanged,
+  };
 }
 
 const diagramFields = ({ name, description, direction, spacing }: ActivityDiagram): Fields => ({

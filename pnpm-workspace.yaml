@@ -16,6 +16,11 @@ allowBuilds:
   msgpackr-extract: true
   # Signing of an extension, used by `vsce publish` only; packing a .vsix does not need it.
   '@vscode/vsce-sign': false
+  # Only the prebuilt grammar (WebAssembly) of tree-sitter-c-sharp is used; its native build is not needed.
+  tree-sitter-c-sharp: false
+  # Of @vscode/test-web: its script downloads a Chromium of its own. The tool is started without a browser, and the
+  # Playwright of the repository drives the page.
+  '@playwright/browser-chromium': false
 
 # 7 days, in minutes: a younger release reaches neither the lockfile nor an install.
 minimumReleaseAge: 10080

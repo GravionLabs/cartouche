@@ -98,13 +98,18 @@ describe('pasting classes and packages', () => {
   const copy = copyClassElements(ARRANGED, ['order', 'line'])!;
 
   it('adds them with new ids and all they had, and changes nothing that was there', () => {
-    const { diagram, ids: pasted } = pasteClassElements(ARRANGED, copy);
+    const { diagram, ids: pasted, idOf } = pasteClassElements(ARRANGED, copy);
     const { classes, relations } = added(ARRANGED, diagram);
 
     expect(diagram.classes.slice(0, 3)).toEqual(ARRANGED.classes);
     expect(diagram.packages).toEqual(ARRANGED.packages);
     expect(new Set(ids(diagram)).size).toBe(ids(diagram).length);
     expect(pasted).toEqual([...classes, ...relations].map((e) => e.id));
+    expect([...idOf]).toEqual([
+      ['order', classes[0]!.id],
+      ['line', classes[1]!.id],
+      ['has', relations[0]!.id],
+    ]);
     const { id: _, position, ...first } = classes[0]!;
     const { id: __, position: ___, ...original } = ARRANGED.classes[0]!;
     expect(first).toEqual(original);
@@ -239,5 +244,50 @@ classes:
     const empty = { ...OTHER, classes: [] };
 
     expect(pasteClassElements(ARRANGED, empty).diagram).toBe(ARRANGED);
+  });
+});
+
+describe('pasting relations with bends', () => {
+  const BENT = parseClassDiagram(`kind: class-diagram
+version: 1
+name: Bent
+classes:
+  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: { x: 0, y: 300 } }
+relations:
+  - { id: r, kind: association, from: a, to: b, bends: [{ x: 300, y: 100 }, { x: 300, y: 250 }] }
+`);
+
+  it('moves the bends with the pasted block', () => {
+    const copy = copyClassElements(BENT, ['a', 'b'])!;
+
+    const { diagram } = pasteClassElements(BENT, copy);
+
+    const [original, pasted] = diagram.classes.filter((c) => c.name === 'A');
+    const by = {
+      x: pasted!.position!.x - original!.position!.x,
+      y: pasted!.position!.y - original!.position!.y,
+    };
+    expect(by).not.toEqual({ x: 0, y: 0 });
+    expect(diagram.relations.at(-1)!.bends).toEqual([
+      { x: 300 + by.x, y: 100 + by.y },
+      { x: 300 + by.x, y: 250 + by.y },
+    ]);
+  });
+
+  it('gives pasted relations none when the block gets no place', () => {
+    // A position here would move what the layout places.
+    const target = parseClassDiagram(`kind: class-diagram
+version: 1
+name: Automatic
+classes:
+  - { id: here, name: Here }
+`);
+
+    const { diagram } = pasteClassElements(target, copyClassElements(BENT, ['a', 'b'])!);
+
+    expect(diagram.classes.at(-1)!.position).toBeUndefined();
+    expect(diagram.relations).toHaveLength(1);
+    expect(diagram.relations[0]).not.toHaveProperty('bends');
   });
 });
