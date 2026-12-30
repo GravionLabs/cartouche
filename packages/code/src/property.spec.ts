@@ -48,6 +48,14 @@ const TOKENS = [
   ' namespace N; ',
   ' namespace N { ',
   ' record struct ',
+  ' public ',
+  ' interface I { ',
+  ' int x; ',
+  ' void M(int a) ',
+  ' params string[] p ',
+  ' this[int i] ',
+  ' operator + ',
+  '(int X, string Y)',
 ];
 
 /** A piece of a sample file. */
@@ -82,9 +90,14 @@ const files = fc
   .array(fc.oneof(content, changed), { maxLength: 4 })
   .map((contents) => contents.map((text, i): CodeFile => ({ path: `${i}.cs`, content: text })));
 
-async function run(input: readonly CodeFile[]): Promise<ImportedCode | undefined> {
+const options = fc.record({ publicOnly: fc.boolean(), withoutMembers: fc.boolean() });
+
+async function run(
+  input: readonly CodeFile[],
+  chosen: { publicOnly: boolean; withoutMembers: boolean },
+): Promise<ImportedCode | undefined> {
   try {
-    return await importCode(input, { name: 'Any' }, () => Promise.resolve(parser));
+    return await importCode(input, { name: 'Any', ...chosen }, () => Promise.resolve(parser));
   } catch (error) {
     if (error instanceof TooManyTypesError) return undefined;
     throw error;
@@ -92,10 +105,17 @@ async function run(input: readonly CodeFile[]): Promise<ImportedCode | undefined
 }
 
 describe('importCode, property-based', () => {
+  it('reads members from the sample files', async () => {
+    const result = await run(csharpSamples, { publicOnly: false, withoutMembers: false });
+    const members = result!.diagram.classes.flatMap((c) => [...c.attributes, ...c.methods]);
+    expect(members.length).toBeGreaterThan(20);
+    expect(parseClassDiagram(serializeClassDiagram(result!.diagram))).toEqual(result!.diagram);
+  });
+
   it('reads any mix of the sample files', async () => {
     await fc.assert(
-      fc.asyncProperty(files, async (input) => {
-        const result = await run(input);
+      fc.asyncProperty(files, options, async (input, chosen) => {
+        const result = await run(input, chosen);
         if (!result) return;
         const { diagram, warnings } = result;
         const lines = new Map(input.map((file) => [file.path, file.content.split('\n').length]));
@@ -109,7 +129,7 @@ describe('importCode, property-based', () => {
         const text = serializeClassDiagram(diagram);
         expect(parseClassDiagram(text)).toEqual(diagram);
 
-        const backward = await run([...input].reverse());
+        const backward = await run([...input].reverse(), chosen);
         expect(backward && serializeClassDiagram(backward.diagram)).toBe(text);
         expect(backward?.warnings).toEqual(warnings);
       }),

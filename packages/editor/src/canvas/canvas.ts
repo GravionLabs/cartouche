@@ -67,6 +67,7 @@ import {
 } from './canvas-model';
 import { CanvasMenuActions, CONTEXT_MENU, LazyCanvasMenu } from './canvas-menu';
 import { CoversCanvas } from './covers-canvas';
+import { FarZoom } from './far-zoom';
 import {
   CanvasGroupTemplate,
   CanvasLineFieldTemplate,
@@ -120,7 +121,7 @@ import { ViewMode } from './view-mode';
  */
 @Component({
   selector: 'cx-canvas',
-  imports: [CoversCanvas, FFlowModule, LineInsertButton, NgTemplateOutlet],
+  imports: [CoversCanvas, FarZoom, FFlowModule, LineInsertButton, NgTemplateOutlet],
   templateUrl: './canvas.html',
   styleUrls: ['./canvas.css', './canvas-lines.css', './canvas-annotations.css'],
   host: {
@@ -155,8 +156,7 @@ export class Canvas implements OnDestroy {
   /** What the context menu does with the elements; without it there is no menu of its own. */
   readonly menu = input<CanvasMenuActions>();
   /**
-   * The text of a line that is being edited: the `cxLineField` template stands in its place, in the
-   * middle of the line when the line has no text of that key.
+   * The text of a line being edited: `cxLineField` stands in its place, or in the middle of the line.
    */
   readonly editedText = input<CanvasLineText>();
   /** The id of the line with a "+" on it, to insert an element into it. */

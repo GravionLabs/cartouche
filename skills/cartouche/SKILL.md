@@ -135,8 +135,9 @@ settings, so no value of `environment` or `secrets` gets out. `include` and `ext
 
 `convert` also reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and
 `@enduml` (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`); the content says which of the two it is.
-In a class diagram `skinparam`, `hide`, `show`, styles, themes, `!include` and `!define` are left out and named on
-standard error; other statements, such as `!if`, `extends` or arrows with a direction, are refused at their line. In a
+In a class diagram the class syntax of hand-written text is read, such as `extends`, `Class : member`, `a.b.C` and
+arrows with a direction. What has no place, such as `skinparam`, colors, links, `legend`, association classes or
+`!include`, is left out and named on standard error; other statements, such as `!if`, are refused at their line. In a
 sequence diagram participants, the arrows `->`, `->>`, `-->`, `-->>` and their mirrored forms, `create`, `destroy`,
 activations, `alt`, `opt`, `loop`, `par`, `break`, `critical`, one-line notes and `ref over`, `box`, `autonumber` and
 `title` are read; anything else, also `skinparam` or `++`, is refused at its line. Other kinds of PlantUML diagrams are
@@ -144,11 +145,13 @@ refused.
 
 ### import
 
-`cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--force]`
+`cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>] [--public-only]
+[--without-members] [--force]`
 
 Writes a class diagram of the C# types in the files and folders, with namespaces as packages:
-`cartouche import src/Domain --out docs/domain.uml.yaml`. It has the types and the values of enumerations, but no
-attributes, methods or relations; add what matters from the code, then lint. Folders are read without `bin/`, `obj/`,
+`cartouche import src/Domain --out docs/domain.uml.yaml`. It has the types, the values of enumerations,
+attributes and methods, but no relations; add what matters from the code, then lint. `--public-only` leaves out what
+is not public, `--without-members` attributes and methods; use them for a large folder. Folders are read without `bin/`, `obj/`,
 `node_modules/`, hidden folders, `*.g.cs`, `*.Designer.cs` and symbolic links. Above 200 types it writes nothing: choose
 a smaller folder, or raise the limit with `--max-types`. What it leaves out is named on standard error, as
 `path:line: message`; tell the user. Exit codes: `0` written, `1` no type or too many, `2` wrong use. It writes the whole
@@ -765,6 +768,8 @@ component level; use a component diagram for that.
   No relation leads from or to a boundary.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart; the Markdown page has tables and sentences and no picture.
+- `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around`
+  name an element or a relation. The picture shows them; Mermaid, PlantUML and Markdown do not have them yet.
 
 ```yaml
 kind: c4-diagram
@@ -799,6 +804,17 @@ relations:
     from: web
     to: database
     text: Reads and writes orders
+annotations:
+  - id: open-question
+    type: note
+    text: To be agreed with the team.
+    to: orders
+  - id: first-release
+    type: frame
+    name: First release
+    around:
+      - web
+      - database
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/c4-diagram-format.md>
@@ -852,6 +868,8 @@ flow starts, forks or ends; use an activity diagram when UML rules matter.
 - Leave positions out: the layout places the nodes. Give a `decision` at least two ways out.
 - `convert` reads a Mermaid `flowchart` or `graph`. Styles, classes, clicks, icons, a direction inside a subgraph and
   lengths of lines are left out, and a shape that is not in the list becomes the nearest one.
+- `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around`
+  name a node, a group or a line. The picture shows them; Mermaid, PlantUML and Markdown do not have them yet.
 
 ```yaml
 kind: flowchart
@@ -885,6 +903,17 @@ lines:
     from: check
     to: reorder
     text: sold out
+annotations:
+  - id: open-question
+    type: note
+    text: To be agreed with the team.
+    to: missing
+  - id: first-release
+    type: frame
+    name: First release
+    around:
+      - check
+      - reorder
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/flowchart-format.md>
@@ -908,6 +937,8 @@ the user that a clean diagram is a secure system.
 - Which boundaries a flow crosses is not written: it follows from where its ends lie. The Markdown page
   (`--to md`) lists these flows under "Flows across trust boundaries".
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
+- `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around`
+  name an element or a flow. The picture shows them; Mermaid, PlantUML and Markdown do not have them yet.
 
 ```yaml
 kind: data-flow-diagram
@@ -947,6 +978,17 @@ flows:
     to: user
     text: session cookie
     protocol: HTTPS
+annotations:
+  - id: open-question
+    type: note
+    text: To be agreed with the team.
+    to: credentials
+  - id: first-release
+    type: frame
+    name: First release
+    around:
+      - check
+      - accounts
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/data-flow-diagram-format.md>

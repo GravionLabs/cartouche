@@ -17,6 +17,7 @@ import {
   type Rect,
   roundPoint,
   type Spacing,
+  annotationIds,
 } from '@gravionlabs/cartouche-format';
 import type { Flowchart, FlowchartLine, FlowchartNode } from './model';
 import { holdsNodes, linesIntoOwnGroup } from './rules';
@@ -448,11 +449,13 @@ const slug = (text: string): string =>
  * `base`, or `base-2`, `base-3` and so on: an id no node or line has. Ids that are only referred to
  * are taken too, so that a new node does not silently repair a dangling reference.
  */
-function newId({ nodes, lines }: Flowchart, base: string): string {
+function newId(flowchart: Flowchart, base: string): string {
+  const { nodes, lines } = flowchart;
   const taken = new Set([
     ...[...nodes, ...lines].map(({ id }) => id),
     ...nodes.map((n) => n.parent),
     ...lines.flatMap(({ from, to }) => [from, to]),
+    ...annotationIds(flowchart),
   ]);
   let id = base;
   for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;

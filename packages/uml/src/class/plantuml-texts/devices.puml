@@ -1,0 +1,20 @@
+@startuml
+set separator none
+header Draft
+
+-class sensor.v2 {
+  ~raw() : byte[]
+  __ calibration __
+  -offset : float
+}
++interface "Read out" as Readable
+protocol Wire
+exception Timeout
+struct Sample<T>
+
+sensor.v2 --|> Readable
+sensor.v2 "1" o--> "0..1" Wire : uses\nover the bus
+sensor.v2 ..> Timeout
+Sample --* sensor.v2
+note bottom : A sample is never changed.
+@enduml

@@ -75,3 +75,19 @@ describe('serializeFlowchart', () => {
     ]);
   });
 });
+
+/** Elements `a` and `b` in `g`, joined by the line `l`. */
+const ANNOTATED_ELEMENTS =
+  'kind: flowchart\nversion: 1\nname: A\nnodes:\n  - id: g\n    type: group\n    text: Group\n  - id: a\n    text: A\n    parent: g\n  - id: b\n    text: B\n    parent: g\nlines:\n  - id: l\n    from: a\n    to: b\n    text: goes\n';
+const NOTES =
+  'annotations:\n  - id: on-element\n    type: note\n    text: About A\n    to: a\n  - id: on-line\n    type: note\n    text: About the line\n    to: l\n    color: red\n  - id: both\n    type: frame\n    name: Phase 1\n    around:\n      - a\n      - b\n';
+
+describe('serializeFlowchart and annotations', () => {
+  it('writes them back as they were read, as YAML and JSON', () => {
+    const text = ANNOTATED_ELEMENTS + NOTES;
+    const model = parseFlowchart(text);
+
+    expect(serializeFlowchart(model)).toBe(text);
+    expect(parseFlowchart(serializeFlowchartJson(model))).toStrictEqual(model);
+  });
+});

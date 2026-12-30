@@ -6,7 +6,7 @@ import { largeClassDiagram } from '@gravionlabs/cartouche-uml/testing/large';
 import { expect, test } from './fixtures';
 
 const COUNT = 200;
-const BUDGETS = { open: 2_860, move: 2_530 };
+const BUDGETS = { open: 2_860, move: 2_240 };
 const MOVES = 9;
 
 // No trace, unlike the other tests: it takes a snapshot of the page around every action of the
@@ -134,4 +134,51 @@ test('opens 200 classes and moves one within the budgets', async ({ page }) => {
     console.log(`perf: ${measured(what, median(times))}`);
   }
   report('move', median(moves));
+});
+
+/** What must not change with the zoom: the size and place of every card, and the lines. */
+const geometry = (page: Page) =>
+  page.evaluate(() => ({
+    cards: [...document.querySelectorAll<HTMLElement>('cx-class-canvas .f-node')].map((node) =>
+      [node.style.transform, node.offsetWidth, node.offsetHeight].join(' '),
+    ),
+    lines: [...document.querySelectorAll('cx-class-canvas f-connection path')].map((path) =>
+      path.getAttribute('d'),
+    ),
+  }));
+
+test('leaves the contents of the cards out while their text cannot be read', async ({ page }) => {
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-file="open"]').first().click();
+  await (
+    await chooser
+  ).setFiles({
+    name: 'large.uml.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(largeClassDiagram(COUNT))),
+  });
+  const flow = page.locator('cx-class-canvas f-flow');
+  const card = page.locator('cx-class-canvas .f-node').first();
+  const rows = card.locator('.attributes');
+  const name = card.locator('.name');
+
+  // Fitted into the window, the diagram is far out.
+  await expect(flow).toHaveClass(/\bcx-far\b/);
+  await expect(rows).toBeHidden();
+  await expect(name).toBeHidden();
+  await drawn(page);
+  const far = await geometry(page);
+  const label = await card.getAttribute('aria-label');
+
+  const zoomIn = page.locator('[data-action="zoom-in"]');
+  await expect(async () => {
+    await zoomIn.click();
+    await expect(flow).not.toHaveClass(/\bcx-far\b/, { timeout: 500 });
+  }).toPass();
+  await expect(rows).toBeVisible();
+  await expect(name).toBeVisible();
+  await drawn(page);
+
+  expect(await geometry(page)).toEqual(far);
+  await expect(card).toHaveAttribute('aria-label', label!);
 });
