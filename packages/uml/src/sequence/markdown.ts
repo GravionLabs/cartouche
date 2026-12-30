@@ -1,4 +1,4 @@
-import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
+import { annotationSection, escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeSequenceDiagram } from './describe';
 import { isFragment, isRef, type SequenceDiagram, type SequenceItem } from './model';
@@ -29,6 +29,10 @@ export function renderSequenceDiagramMarkdown(
   const rows: string[][] = [];
   /** What a note that follows an entry says of it. */
   const places = new Map<string, string>();
+  /** The names that notes and frames show: of a message its text, or else its number. */
+  const annotatable = new Map(
+    [...diagram.participants, ...(diagram.groups ?? [])].map(({ id, name }) => [id, name]),
+  );
   const numbers = messageNumbers(diagram);
   const walk = (items: readonly SequenceItem[], within: readonly string[]): void => {
     for (const item of items) {
@@ -37,6 +41,7 @@ export function renderSequenceDiagramMarkdown(
           ? String(numbers.get(item.id) ?? '')
           : String(rows.length + 1);
         places.set(item.id, number || escape(isRef(item) ? item.ref : item.id));
+        annotatable.set(item.id, isRef(item) ? item.ref : item.text?.trim() || `message ${number}`);
         if (isRef(item)) {
           // Over its participants; it goes from nobody to nobody.
           const file = item.file === undefined ? '' : ` (${escape(item.file)})`;
@@ -104,5 +109,6 @@ export function renderSequenceDiagramMarkdown(
         escape(n.text),
       ]),
     ),
+    ...annotationSection(diagram.annotations, annotatable),
   ].join('\n\n')}\n`;
 }

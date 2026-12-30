@@ -173,7 +173,7 @@ The picture shows a note as a small card with a line to its element. A note with
 
 A frame is a colored border behind its elements, with its name above them, or below them where another text stands above. A frame whose elements all lie in another frame is drawn inside that one. An unknown id in `around` is left out, and a frame without a known element is not drawn. Notes and frames do not move the elements.
 
-The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` and the text exports except [JSON](#json) do not list notes and frames yet; saving a file keeps them.
+The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` and the text exports except [JSON](#json) and [the Markdown page](class-diagram-format.md#notes-and-frames) do not list notes and frames yet; saving a file keeps them.
 
 ## Reading
 

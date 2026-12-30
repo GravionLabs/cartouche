@@ -116,7 +116,7 @@ A click on a note, or on the border or name of a frame, selects it; a press insi
 - `Delete` or **Delete** removes the selected notes and frames, alone or together with elements; the elements of a deleted frame stay.
 - When an element is deleted, its note stays without a line, a frame loses the element, and a frame without elements goes.
 
-Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Their texts, names and colors, and what a frame is around, are changed in the source. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way.
+Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Their texts, names and colors, and what a frame is around, are changed in the source. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way. The exported Markdown page of every kind lists them in a section **Notes and frames**.
 
 ## Packages in packages
 

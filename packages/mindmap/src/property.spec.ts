@@ -75,8 +75,8 @@ describe('mind map Markdown, property-based', () => {
     fc.assert(
       fc.property(anyTexts, ([generated, texts]) => {
         const model = renamed(generated, texts);
-        // Without the description, the page is the heading, a blank line and the list.
-        const page = renderMindMapMarkdown({ ...model, description: '' });
+        // Without the description and notes and frames, the page is the heading, a blank line and the list.
+        const page = renderMindMapMarkdown({ ...model, description: '', annotations: undefined });
         const [, , ...list] = page.slice(0, -1).split('\n');
         expect(list.map((line) => line.indexOf('- ') / 2)).toEqual(
           outline(model.root, (n) => n.children),

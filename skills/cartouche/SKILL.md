@@ -169,7 +169,8 @@ diagram anew, so do not use `--force` on a diagram that was changed by hand with
 `lint`, `export` and `convert` take `-` as the file and read the diagram from standard input, so a text you hold needs
 no temporary file: `git show main:docs/order.uml.yaml | cartouche lint -`. It is read as YAML or JSON only; a Mermaid
 or PlantUML text or a Compose file needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
-page.
+page. The Markdown page of a diagram with `annotations` ends with a section "Notes and frames": the notes with the
+element each leads to, and the frames with their elements.
 
 ### diff
 

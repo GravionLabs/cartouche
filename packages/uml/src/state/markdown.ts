@@ -1,4 +1,10 @@
-import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  heading,
+  table,
+  withLineNames,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeStateDiagram } from './describe';
 import type { State, StateDiagram } from './model';
@@ -52,11 +58,20 @@ export function renderStateDiagramMarkdown(
       ]),
     ),
   );
+  const names = withLineNames(
+    diagram.states.map((state) => [state.id, plainLabel(state)] as const),
+    diagram.transitions,
+  );
+  blocks.push(...annotationSection(diagram.annotations, names));
   return `${blocks.join('\n\n')}\n`;
 }
 
+function label(state: State): string {
+  return escape(plainLabel(state));
+}
+
 /** The name; a pseudostate is marked with its type, and needs none. */
-function label({ type, name }: State): string {
-  if (type === 'state') return escape(name ?? '');
-  return name ? `${escape(name)} (${type})` : `(${type})`;
+function plainLabel({ type, name }: State): string {
+  if (type === 'state') return name ?? '';
+  return name ? `${name} (${type})` : `(${type})`;
 }
