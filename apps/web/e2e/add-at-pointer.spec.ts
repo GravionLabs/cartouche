@@ -37,6 +37,11 @@ test('the context menu adds a class where it was opened', async ({ page }) => {
   const added = page.locator(
     'cx-class-canvas .f-node[data-cx-id]:not([data-cx-id="a"]):not([data-cx-id="b"])',
   );
+  // Naming is part of adding, and the card is larger while its field is open.
+  const field = added.locator('.rename');
+  await expect(field).toBeFocused();
+  await field.press('Enter');
+  await expect(field).toHaveCount(0);
   // From the other class, as the view may have moved to show the new one beside the inspector.
   await expect
     .poll(async () => {
