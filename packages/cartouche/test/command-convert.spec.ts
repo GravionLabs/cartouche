@@ -443,7 +443,7 @@ describe('cartouche convert of a Compose file', () => {
 
       expect(status).toBe(0);
       expect(stderr).toBe(
-        'cartouche: Other settings of services, such as ports, networks and volumes, are left out.\n',
+        'cartouche: Other settings of services, such as environment and restart, are left out.\n',
       );
       expect(stdout).toBe(`kind: deployment-diagram
 version: 1

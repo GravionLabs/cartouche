@@ -172,7 +172,7 @@ What Cartouche has no place for is left out and named on standard error; the gui
 
 ### Docker Compose
 
-`convert` reads a Compose file into a [deployment diagram](deployment-diagrams.md#from-a-compose-file): its services, their images and what they depend on.
+`convert` reads a Compose file into a [deployment diagram](deployment-diagrams.md#from-a-compose-file): its services, their images, what they depend on, and their networks, named volumes and published ports.
 
 ```sh
 cartouche convert compose.yaml --to yaml --out services.uml.yaml
