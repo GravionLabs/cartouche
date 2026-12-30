@@ -44,7 +44,13 @@ async function open(window: Page, file: string): Promise<void> {
 }
 
 async function pick(window: Page, label: string): Promise<void> {
-  await window.locator('.quick-input-list .monaco-list-row', { hasText: label }).first().click();
+  // The whole label: a row the command palette leaves behind, as "Class Diagram from Code…" beside
+  // "New Diagram", is used again by the next picker, and a click on it would pick what it then shows.
+  await window
+    .locator('.quick-input-list .monaco-list-row')
+    .filter({ has: window.locator('.label-name', { hasText: new RegExp(`^${label}$`) }) })
+    .first()
+    .click();
 }
 
 /** Names a file in the dialog for opening or saving. */
