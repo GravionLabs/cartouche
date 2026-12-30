@@ -1,6 +1,7 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { useCaseDiagramNameOf } from './annotations';
 import { describeUseCaseDiagram } from './describe';
 import type { UseCaseDiagram, UseCaseElement, UseCaseRelationKind } from './model';
 import { systemsOf } from './systems';
@@ -99,6 +100,7 @@ export function renderUseCaseDiagramMermaid(diagram: UseCaseDiagram): string {
     lines.push(`  ${aliases.get(from)!} ${arrow}${label && `|"${label}"|`} ${aliases.get(to)!}`);
   }
 
+  comments.push(...mermaidAnnotations(diagram.annotations, useCaseDiagramNameOf(diagram)));
   return `${[...lines, ...comments].join('\n')}\n`;
 }
 

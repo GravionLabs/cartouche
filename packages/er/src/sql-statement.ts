@@ -128,7 +128,10 @@ export class Statement {
 export const atElementEnd = (statement: Statement): boolean =>
   statement.done() || statement.is(',') || statement.is(')');
 
-/** The statements of the text, each ends at a `;` outside of parentheses and of a body. */
+/**
+ * The statements of the text, each ends at a `;` outside of parentheses and of a body, or at what
+ * `DELIMITER` says.
+ */
 export function* statements({ words, end }: SqlSource): Generator<Statement> {
   let from = 0;
   let depth = 0;
@@ -139,7 +142,19 @@ export function* statements({ words, end }: SqlSource): Generator<Statement> {
   for (let at = 0; at < words.length; at++) {
     const word = words[at]!;
     const keyword = word.kind === 'name' ? word.value.toUpperCase() : undefined;
-    if (word.raw === '(') depth++;
+    if (word.kind === 'end') {
+      // Ends the statement whatever is open, such as the body of a trigger.
+      yield new Statement(words.slice(from, at), {
+        line: word.line,
+        column: word.column,
+        endLine: word.line,
+        endColumn: word.column + word.raw.length,
+      });
+      from = at + 1;
+      depth = 0;
+      blocks = 0;
+      body = undefined;
+    } else if (word.raw === '(') depth++;
     else if (word.raw === ')') depth = Math.max(0, depth - 1);
     else if (word.raw === ';' && depth === 0 && blocks === 0) {
       yield new Statement(words.slice(from, at), {

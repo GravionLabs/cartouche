@@ -1,3 +1,4 @@
+import { namesOf, type NameOf } from '@gravionlabs/cartouche-drawing';
 import type { AnnotationSupport } from '@gravionlabs/cartouche-format';
 import type { ActivityDiagram } from './model';
 
@@ -11,3 +12,10 @@ export const activityDiagramAnnotations: AnnotationSupport<ActivityDiagram> = {
   },
   targets: ({ lanes = [], nodes, flows }) => [...lanes, ...nodes, ...flows].map(({ id }) => id),
 };
+
+/** What the comments of the text exports call the elements that notes and frames name. */
+export const activityDiagramNameOf = ({ lanes = [], nodes, flows }: ActivityDiagram): NameOf =>
+  namesOf(
+    [...lanes, ...nodes.map(({ id, type, name }) => ({ id, name: name || `${type} node ${id}` }))],
+    flows,
+  );

@@ -45,8 +45,8 @@ Mermaid, PlantUML, SQL or DBML text or a Compose file needs a file name. Finding
 needs --out, which names the picture of the page. A file that is named "-" is given as ./-.
 convert also reads a Mermaid class, sequence, state or entity-relationship diagram, mind map or
 flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file), and a PlantUML class or
-sequence diagram (*.puml, *.plantuml), and the CREATE TABLE statements of an SQL file of PostgreSQL or
-SQLite (*.sql) and a DBML file (*.dbml) as an entity-relationship diagram; what it leaves out is named on
+sequence diagram (*.puml, *.plantuml), and the CREATE TABLE statements of an SQL file of PostgreSQL,
+SQLite, MySQL or MariaDB (*.sql) and a DBML file (*.dbml) as an entity-relationship diagram; what it leaves out is named on
 standard error. It reads a Docker Compose
 file (a name that ends in compose.yaml or compose.yml, without a field "kind" at its top) into a deployment
 diagram: services, images, dependencies, networks, named volumes with their paths in the container and

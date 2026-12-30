@@ -1,6 +1,9 @@
 // What PlantUML text of every kind of diagram shares: the escaping of names and texts, the frame and
 // the comments.
 
+import type { Annotation } from '@gravionlabs/cartouche-format';
+import { annotationRemark, type NameOf } from './annotations/remark';
+
 /** Read by PlantUML as markup, as the start of a command or of the preprocessor, or as a quote. */
 const ALWAYS = '<>"\'\\~[]{}%$@#&|«»';
 /** Two in a row are markup: bold, italics, underline, strike and a rule. */
@@ -38,6 +41,16 @@ export function comment(value: string): string {
     .trim()
     .replace(/@(?=start)/gi, '@ ');
   return `' ${line}${line.endsWith('\\') ? ' .' : ''}`;
+}
+
+/** The notes and frames as comment lines, which PlantUML does not show. */
+export function plantUmlAnnotations(
+  annotations: readonly Annotation[] = [],
+  nameOf: NameOf,
+): string[] {
+  return annotations.map((annotation) =>
+    comment(annotationRemark(annotation, nameOf, (value) => value)),
+  );
 }
 
 /**

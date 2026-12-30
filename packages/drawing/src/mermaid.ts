@@ -1,5 +1,16 @@
 // What Mermaid text of every kind of diagram shares: the escaping of names and texts, and the lines
-// for those who cannot see the picture.
+// for those who cannot see the picture and the comments on notes and frames.
+
+import type { Annotation } from '@gravionlabs/cartouche-format';
+import { annotationRemark, type NameOf } from './annotations/remark';
+
+/** The notes and frames as comment lines, which Mermaid does not show. */
+export function mermaidAnnotations(
+  annotations: readonly Annotation[] = [],
+  nameOf: NameOf,
+): string[] {
+  return annotations.map((annotation) => `  %% ${annotationRemark(annotation, nameOf, text)}`);
+}
 
 /** `accTitle` and `accDescr`. Mermaid takes no empty title, so a name of only spaces has none. */
 export function accessibility(name: string, alternative: string): string[] {

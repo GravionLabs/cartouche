@@ -1,5 +1,6 @@
-import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import { comment, frame, text, plantUmlAnnotations } from '@gravionlabs/cartouche-drawing/plantuml';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { activityDiagramNameOf } from './annotations';
 import type { ActivityDiagram, ActivityFlow, ActivityNode } from './model';
 
 /** PlantUML lays out downwards or to the right only. */
@@ -211,5 +212,6 @@ export function renderActivityDiagramPlantUml(diagram: ActivityDiagram): string 
       lines.push(`partition "${labels.get(lane)!}" {`, ...written.map((line) => `  ${line}`), '}');
     }
   }
+  lines.push(...plantUmlAnnotations(diagram.annotations, activityDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }
