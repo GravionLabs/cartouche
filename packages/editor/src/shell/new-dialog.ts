@@ -251,8 +251,10 @@ export const NARROW_QUERY = '(width < 600px)';
         gap: 0;
       }
       .kinds button {
-        /* A pixel less than the step, or ten kinds do not fit a window 480 px high. */
-        padding-block: calc(var(--h-space-1) - 1px);
+        /* 24 px with the border, the least for a target, whatever the font: twelve kinds then fit a
+           window 480 px high. */
+        padding-block: 2px;
+        line-height: 18px;
       }
     }
     .select {

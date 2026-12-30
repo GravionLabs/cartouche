@@ -13,7 +13,7 @@ import { validateDataFlowDiagram } from './validate';
 
 const LISTS = ['elements', 'flows'] as const;
 
-/** What data flow diagrams offer of their kind. */
+/** Data flow diagrams, as a kind of diagram. */
 export const dataFlowDiagramKind: DiagramKind<DataFlowDiagram, DataFlowDiagramLayout> = {
   id: DATA_FLOW_DIAGRAM_KIND,
   label: 'Data flow diagram',

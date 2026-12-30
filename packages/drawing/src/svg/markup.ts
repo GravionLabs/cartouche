@@ -26,6 +26,18 @@ export const rectElement = (
 ): string =>
   `<rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="${num(radius)}" ${attributes}/>`;
 
+/** The same rectangle as the `d` of a path, for whoever draws paths only. */
+export function rectPath({ x, y, width, height }: Rect, radius: number): string {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  const arc = `A${num(r)} ${num(r)} 0 0 1`;
+  return (
+    `M${num(x + r)} ${num(y)}H${num(x + width - r)}${arc} ${num(x + width)} ${num(y + r)}` +
+    `V${num(y + height - r)}${arc} ${num(x + width - r)} ${num(y + height)}` +
+    `H${num(x + r)}${arc} ${num(x)} ${num(y + height - r)}` +
+    `V${num(y + r)}${arc} ${num(x + r)} ${num(y)}Z`
+  );
+}
+
 export interface TextStyle {
   readonly size: number;
   readonly fill: string;

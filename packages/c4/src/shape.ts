@@ -1,6 +1,6 @@
 // What the outline of a look is made of, for whoever draws it: the SVG and the canvas of the editor.
 
-import { cylinder, num } from '@gravionlabs/cartouche-drawing';
+import { cylinder, num, rectPath } from '@gravionlabs/cartouche-drawing';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { C4_CARD, type C4Look } from './size';
 
@@ -88,13 +88,5 @@ export function c4PartPath(part: C4ShapePart): string {
     const arc = `A${num(r)} ${num(r)} 0 1 0`;
     return `M${num(cx - r)} ${num(cy)}${arc} ${num(cx + r)} ${num(cy)}${arc} ${num(cx - r)} ${num(cy)}Z`;
   }
-  const { x, y, width, height, radius } = part;
-  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
-  const arc = `A${num(r)} ${num(r)} 0 0 1`;
-  return (
-    `M${num(x + r)} ${num(y)}H${num(x + width - r)}${arc} ${num(x + width)} ${num(y + r)}` +
-    `V${num(y + height - r)}${arc} ${num(x + width - r)} ${num(y + height)}` +
-    `H${num(x + r)}${arc} ${num(x)} ${num(y + height - r)}` +
-    `V${num(y + r)}${arc} ${num(x + r)} ${num(y)}Z`
-  );
+  return rectPath(part, part.radius);
 }
