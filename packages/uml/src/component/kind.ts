@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { componentDiagramAnnotations } from './annotations';
 import { renderComponentDiagramDiffSvg } from './compare';
 import { diffComponentDiagrams } from './diff';
 import { type ComponentDiagramLayout, layoutComponentDiagram } from './layout';
@@ -12,7 +13,7 @@ import { serializeComponentDiagram, serializeComponentDiagramJson } from './seri
 import { renderComponentDiagramSvg } from './svg';
 import { validateComponentDiagram } from './validate';
 
-const LISTS = ['elements', 'relations'] as const;
+const LISTS = ['elements', 'relations', 'annotations'] as const;
 
 /** Component diagrams as a kind. */
 export const componentDiagramKind: DiagramKind<ComponentDiagram, ComponentDiagramLayout> = {
@@ -38,15 +39,17 @@ export const componentDiagramKind: DiagramKind<ComponentDiagram, ComponentDiagra
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
-      const index = model[list].findIndex(({ id }) => id === elementId);
+      const index = (model[list] ?? []).findIndex(({ id }) => id === elementId);
       if (index >= 0) return [list, index];
     }
     return undefined;
   },
   elementAt(model, [list, index]) {
     const known = LISTS.find((name) => name === list);
-    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+    return known && typeof index === 'number' ? model[known]?.[index]?.id : undefined;
   },
+
+  annotations: componentDiagramAnnotations,
 
   exporters: [
     {

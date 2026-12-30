@@ -1,4 +1,11 @@
-import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
+import {
+  type AnnotationFindingCode,
+  annotationFindings,
+  type DocumentPath,
+  type Finding,
+  type Severity,
+} from '@gravionlabs/cartouche-format';
+import { useCaseDiagramAnnotations } from './annotations';
 import type { UseCaseDiagram, UseCaseElement } from './model';
 import { fitsEnd, fitsPair, isAcyclic, mayLieIn, successors, wayBetween } from './rules';
 
@@ -23,14 +30,14 @@ export const USE_CASE_FINDING_SEVERITY = {
 
 export type UseCaseFindingCode = keyof typeof USE_CASE_FINDING_SEVERITY;
 
-export interface UseCaseFinding extends Finding<UseCaseFindingCode> {
+export interface UseCaseFinding extends Finding<UseCaseFindingCode | AnnotationFindingCode> {
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
 }
 
 /**
  * The mistakes of a use case diagram that can be read; docs/specs/use-case-diagram-format.md lists
- * the rules. Relations come first, then elements. Relations that run in a circle are reported once
+ * the rules. Relations come first, then elements, then notes and frames. Relations that run in a circle are reported once
  * for all that are connected both ways, at the first of them.
  */
 export function validateUseCaseDiagram(diagram: UseCaseDiagram): readonly UseCaseFinding[] {
@@ -182,6 +189,7 @@ export function validateUseCaseDiagram(diagram: UseCaseDiagram): readonly UseCas
     }
   }
 
+  findings.push(...annotationFindings(diagram, useCaseDiagramAnnotations.targets(diagram)));
   return findings;
 }
 

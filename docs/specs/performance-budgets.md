@@ -4,7 +4,7 @@ How fast the core functions of Cartouche must stay on large diagrams, and how th
 
 ## Core functions
 
-`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh` and its part `budgets`, so CI runs it too, in a job of its own, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap`, `packages/flowchart`, `packages/dfd` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
+`pnpm perf` runs every `*.perf.ts` file; it is the last step of `scripts/verify.sh` and its part `budgets`, so CI runs it too, in a job of its own, for a pull request into `release/next` only for the packages the change reaches. `pnpm test` does not run them. A new benchmark goes into a `*.perf.ts` file of a package that has the script `perf`. These are `packages/format`, `packages/uml`, `packages/er`, `packages/c4`, `packages/mindmap`, `packages/flowchart`, `packages/dfd`, `packages/code` and `packages/editor`. The last one runs its benchmarks with the Angular builder (the target `perf` of its `angular.json`), one file after the other like the others.
 
 `parse`, `serialize`, `validate`, `layout` and `svg` of `classDiagramKind` and `sequenceDiagramKind` are measured at 50, 200 and 500 classes or messages, the Mermaid, PlantUML and Markdown exporters at 500. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `erDiagramKind` are measured at 200 entities. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML and Markdown exporters of `stateDiagramKind` are measured at 200 states. The same functions are measured of `activityDiagramKind` at 200 nodes and of `componentDiagramKind` and `useCaseDiagramKind` at 200 elements; `parse`, `serialize`, `layout` and `svg` of `deploymentDiagramKind` and `c4DiagramKind` at 200 elements, and the PlantUML exporters of both too. `parse`, `serialize`, `layout`, `svg` and the PlantUML exporter of `mindMapKind` are measured at 500 nodes. `parse`, `serialize`, `validate`, `layout`, `svg` and the Mermaid, PlantUML, Markdown and JSON exporters of `flowchartKind` are measured at 200 nodes, `parse`, `serialize`, `layout` and `svg` of `dataFlowDiagramKind` at 200 elements. The diagrams come from `packages/uml/src/testing/large.ts`, `packages/er/src/testing/large.ts`, `packages/c4/src/testing/large.ts`, `packages/mindmap/src/testing/large.ts`, `packages/flowchart/src/testing/large.ts` and `packages/dfd/src/testing/large.ts`, the same on every run:
 
@@ -256,6 +256,16 @@ Set with the layout and drawing ([#930](https://github.com/GravionLabs/cartouche
 | serialize | 11 / **50** |
 | layout | 97 / **300** |
 | svg | 90 / **270** |
+
+### Reading C#
+
+`importCode` of `packages/code` on C# text of 50, 200 and 500 classes, without the loading of the WebAssembly (`packages/code/src/import.perf.ts`). The text comes from `largeCSharp` (`packages/code/src/testing/large-csharp.ts`), the same on every run: namespaces of ten classes, 7 members per class (4 properties, one of them typed by another class, and 3 methods), 1.3 relations per class, 500 classes giving 649 relations. The 500 classes need `maxTypes: 500`. The 500 classes may take at most 24 times as long as the 50.
+
+Set on 2026-12-30 on a developer machine (16 cores, load average 4 to 8, the highest of three runs).
+
+| Function | 50 / 200 / 500 classes: seen / budget |
+| :-- | --: |
+| importCode | 14 / **50**, 39 / **120**, 100 / **300** |
 
 ### Layout of nodes inside nodes
 
