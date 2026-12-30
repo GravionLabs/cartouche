@@ -22,13 +22,13 @@
     "@gravionlabs/cartouche-uml": "workspace:*"
   },
   "devDependencies": {
-    "@astrojs/markdown-remark": "^7.3.10",
-    "@astrojs/starlight": "~0.43.2",
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/starlight": "~0.43.4",
     "@gravionlabs/cartouche": "workspace:*",
-    "@gravionlabs/helix-starlight": "23.22.0",
-    "@types/node": "^26.6.0",
-    "astro": "^7.4.14",
-    "starlight-links-validator": "^0.27.1",
+    "@gravionlabs/helix-starlight": "23.23.0",
+    "@types/node": "^26.6.12",
+    "astro": "^7.5.3",
+    "starlight-links-validator": "^0.27.2",
     "typescript": "~6.0.3",
     "unist-util-visit": "^5.2.0",
     "vitest": "^5.1.2"

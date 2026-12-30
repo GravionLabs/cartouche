@@ -25,7 +25,7 @@
   },
   "devDependencies": {
     "@dagrejs/dagre": "^3.1.5",
-    "fast-check": "^4.11.0",
+    "fast-check": "^4.11.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },
