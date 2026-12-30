@@ -2,9 +2,12 @@ import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
 import { renderDataFlowDiagramDiffSvg } from './compare';
 import { diffDataFlowDiagrams } from './diff';
 import { type DataFlowDiagramLayout, layoutDataFlowDiagram } from './layout';
+import { renderDataFlowDiagramMarkdown } from './markdown';
+import { renderDataFlowDiagramMermaid } from './mermaid';
 import { DATA_FLOW_DIAGRAM_KIND, DATA_FLOW_DIAGRAM_VERSION, type DataFlowDiagram } from './model';
 import { parseDataFlowDiagram } from './parse';
-import { serializeDataFlowDiagram } from './serialize';
+import { renderDataFlowDiagramPlantUml } from './plantuml';
+import { serializeDataFlowDiagram, serializeDataFlowDiagramJson } from './serialize';
 import { renderDataFlowDiagramSvg } from './svg';
 import { validateDataFlowDiagram } from './validate';
 
@@ -27,7 +30,6 @@ export const dataFlowDiagramKind: DiagramKind<DataFlowDiagram, DataFlowDiagramLa
   serialize: serializeDataFlowDiagram,
   layout: layoutDataFlowDiagram,
   svg: renderDataFlowDiagramSvg,
-  exporters: [],
   validate: validateDataFlowDiagram,
   diff: diffDataFlowDiagrams,
   diffSvg: renderDataFlowDiagramDiffSvg,
@@ -43,4 +45,51 @@ export const dataFlowDiagramKind: DiagramKind<DataFlowDiagram, DataFlowDiagramLa
     const known = LISTS.find((name) => name === list);
     return known && typeof index === 'number' ? model[known][index]?.id : undefined;
   },
+
+  exporters: [
+    {
+      id: 'mermaid',
+      label: 'Mermaid',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.mmd`,
+          mediaType: 'text/vnd.mermaid',
+          content: renderDataFlowDiagramMermaid(model),
+        },
+      ],
+    },
+    {
+      id: 'plantuml',
+      label: 'PlantUML',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.puml`,
+          mediaType: 'text/x-plantuml',
+          content: renderDataFlowDiagramPlantUml(model),
+        },
+      ],
+    },
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.md`,
+          mediaType: 'text/markdown',
+          content: renderDataFlowDiagramMarkdown(model),
+        },
+      ],
+    },
+    {
+      id: 'json',
+      label: 'JSON',
+      export: (model, { baseName }) => [
+        {
+          name: `${baseName}.dfd.json`,
+          mediaType: 'application/json',
+          content: serializeDataFlowDiagramJson(model),
+        },
+      ],
+    },
+  ],
 };
