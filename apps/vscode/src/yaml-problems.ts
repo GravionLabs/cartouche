@@ -2,7 +2,8 @@
 // commit 58d8016414153d1d95d87b334252690f5e75b6d6. Unlike there, only open files are checked.
 
 import * as vscode from 'vscode';
-import { diagramEnding, kindRegistry } from './kinds';
+import { isCheckedFile } from './checked-file';
+import { kindRegistry } from './kinds';
 import { isShown, tabUri } from './tabs';
 import { checkDiagramText } from './yaml-diagnostics';
 
@@ -14,9 +15,8 @@ const SEVERITIES = {
   info: vscode.DiagnosticSeverity.Information,
 };
 
-/** Not the old versions of a file, which a diff shows under other schemes. */
 const isChecked = (uri: vscode.Uri): boolean =>
-  (uri.scheme === 'file' || uri.scheme === 'untitled') && diagramEnding(uri.path) !== undefined;
+  isCheckedFile(uri.scheme, uri.path, vscode.workspace.getWorkspaceFolder(uri) !== undefined);
 
 const isAtOrBelow = (uri: vscode.Uri, path: vscode.Uri): boolean =>
   uri.toString() === path.toString() || uri.toString().startsWith(`${path.toString()}/`);
@@ -25,7 +25,7 @@ const isAtOrBelow = (uri: vscode.Uri, path: vscode.Uri): boolean =>
  * The problems panel for the open `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` and
  * `*.dfd.yaml` files, as a diagram or as text, and their JSON forms `*.uml.json`, `*.er.json`, `*.c4.json`,
  * `*.mindmap.json`, `*.flow.json` and `*.dfd.json`: checked on opening and after a short pause in typing, until the
- * file is closed or it or a folder above it is gone.
+ * file is closed, it or a folder above it is gone, or it is no longer one that `isCheckedFile` takes.
  */
 export class YamlProblems implements vscode.Disposable {
   private readonly diagnostics = vscode.languages.createDiagnosticCollection('cartouche');
@@ -141,7 +141,9 @@ export class YamlProblems implements vscode.Disposable {
 
   private check(document: vscode.TextDocument): void {
     const { uri } = document;
-    if (!isChecked(uri) || document.isClosed || this.closed.has(uri.toString())) return;
+    // Also when its folder has left the workspace.
+    if (!isChecked(uri)) return this.clear(uri);
+    if (document.isClosed || this.closed.has(uri.toString())) return;
     this.watchOutside(uri);
     this.diagnostics.set(
       uri,

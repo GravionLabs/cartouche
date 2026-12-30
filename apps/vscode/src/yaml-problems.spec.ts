@@ -5,9 +5,11 @@ const vscode = vi.hoisted(() => {
   const listener = () => ({ dispose: () => {} });
   const documents: unknown[] = [];
   const problems = new Map<string, unknown[]>();
+  const workspace = { holds: true, changed: () => {} };
   return {
     documents,
     problems,
+    workspace,
     api: {
       DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2 },
       Diagnostic: class {
@@ -29,14 +31,18 @@ const vscode = vi.hoisted(() => {
       languages: {
         createDiagnosticCollection: () => ({
           set: (uri: { path: string }, found: unknown[]) => problems.set(uri.path, found),
+          delete: (uri: { path: string }) => problems.delete(uri.path),
         }),
       },
       window: { tabGroups: { onDidChangeTabs: listener } },
       workspace: {
         textDocuments: documents,
-        getWorkspaceFolder: () => ({}),
+        getWorkspaceFolder: () => (workspace.holds ? {} : undefined),
         createFileSystemWatcher: () => ({ onDidDelete: listener, onDidCreate: listener }),
-        onDidChangeWorkspaceFolders: listener,
+        onDidChangeWorkspaceFolders: (changed: () => void) => {
+          workspace.changed = changed;
+          return listener();
+        },
         onDidDeleteFiles: listener,
         onDidRenameFiles: listener,
         onDidOpenTextDocument: listener,
@@ -49,11 +55,11 @@ const vscode = vi.hoisted(() => {
 vi.mock('vscode', () => vscode.api);
 
 /** The problems of a file with that name and content, or `undefined` when it is not checked. */
-function problemsOf(path: string, content: unknown): unknown[] | undefined {
+function problemsOf(path: string, content: unknown, scheme = 'file'): unknown[] | undefined {
   const text = `${JSON.stringify(content, null, 2)}\n`;
   vscode.problems.clear();
   vscode.documents.splice(0, Infinity, {
-    uri: { scheme: 'file', path, toString: () => `file://${path}` },
+    uri: { scheme, path, toString: () => `${scheme}://${path}` },
     isClosed: false,
     getText: () => text,
   });
@@ -78,6 +84,10 @@ const entities = {
 };
 
 describe('YamlProblems', () => {
+  beforeEach(() => {
+    vscode.workspace.holds = true;
+  });
+
   it('lists a finding of a *.uml.json file at the value', () => {
     expect(problemsOf('/w/shop.uml.json', classes)).toMatchObject([
       {
@@ -100,5 +110,20 @@ describe('YamlProblems', () => {
 
   it('leaves a JSON file alone that is no diagram by its name', () => {
     expect(problemsOf('/w/package.json', classes)).toBeUndefined();
+  });
+
+  it('lists the findings of a file of a virtual workspace until its folder leaves it', () => {
+    expect(problemsOf('/w/shop.uml.json', classes, 'vscode-vfs')).toHaveLength(1);
+
+    vscode.workspace.holds = false;
+    vscode.workspace.changed();
+
+    expect(vscode.problems.has('/w/shop.uml.json')).toBe(false);
+  });
+
+  it('leaves the old version of a file alone, which is not in the workspace', () => {
+    vscode.workspace.holds = false;
+
+    expect(problemsOf('/w/shop.uml.json', classes, 'git')).toBeUndefined();
   });
 });
