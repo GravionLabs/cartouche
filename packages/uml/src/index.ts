@@ -47,6 +47,10 @@ export { formatAttribute, formatMethod, parseMemberLine, type MemberLine } from 
 export { parseClassDiagram } from './class/parse';
 export { serializeClassDiagram } from './class/serialize';
 export {
+  addBend,
+  moveBend,
+  moveBendsAlong,
+  removeBend,
   addAttribute,
   addValue,
   addClass,

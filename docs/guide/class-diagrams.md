@@ -197,7 +197,7 @@ The inspector on the right shows what is selected. In a window of 800 px and mor
 
 ## Arrange
 
-Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](editor.md#grid); these are settings of your browser, not of the diagram.
+Classes without a position are placed by the automatic layout. The **layout** menu of the toolbar sets the direction and the spacing, and **Lay out anew** removes all positions and the [bends](../specs/class-diagram-format.md#relation) of relations; one undo brings them back. The **grid** menu shows or hides the grid and can [snap dragged elements to it](editor.md#grid); these are settings of your browser, not of the diagram.
 
 The same **layout** menu brings selected classes into line. With two or more selected, **Align left**, **center**, **right**, **top**, **middle** and **bottom** move them to that edge of the outermost one, or to the middle between the outer edges. With three or more, **Distribute across** and **Distribute down** leave the outer edges where they are and make the gaps between the classes equal. In the menu, the arrow keys move between the entries and `Enter` chooses one.
 
