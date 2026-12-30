@@ -5,7 +5,9 @@
 import {
   ancestorsOf,
   annotationIds,
+  bendsAfterMove,
   nestingOf,
+  type Point,
   type Rect,
   type SvgOptions,
 } from '@gravionlabs/cartouche-format';
@@ -77,6 +79,8 @@ function together(
     newIds.set(value.id, renamed.get(value)!);
   }
   const at = (id: string) => newIds.get(id) ?? id;
+  /** The removed relation each one that is put back stands for. */
+  const originals = new Map<Relation, Relation>();
 
   const changedIds = (element: string) =>
     new Set(
@@ -156,16 +160,59 @@ function together(
       to.relations,
       relations,
       (r) => ({ ...r }),
-      (r) => ({ ...r, id: renamed.get(r)!, from: at(r.from), to: at(r.to) }),
+      (r) => {
+        const ghost = { ...r, id: renamed.get(r)!, from: at(r.from), to: at(r.to) };
+        originals.set(ghost, r);
+        return ghost;
+      },
     ),
   };
-  const clear = withoutCovered(diagram, to, marks);
+  const clear = withBends(withoutCovered(diagram, to, marks), from, to, originals, marks);
   const room = spread(clear, new Map(to.classes.map((c) => [c.id, c])));
   for (const [old, now] of room.moved) {
     const mark = marks.get(old);
     if (mark) marks.set(now, mark);
   }
   return { diagram: room.diagram, marks };
+}
+
+/**
+ * `diagram` with the bends where its lines are drawn: a relation whose two ends stand elsewhere than
+ * in the diagram it comes from, by the same offset, takes its bends along.
+ */
+function withBends(
+  diagram: ClassDiagram,
+  from: ClassDiagram,
+  to: ClassDiagram,
+  originals: ReadonlyMap<Relation, Relation>,
+  marks: Map<object, Mark>,
+): ClassDiagram {
+  if (!diagram.relations.some((r) => r.bends)) return diagram;
+  const drawn = layoutClassDiagram(diagram).elements;
+  const old = layoutClassDiagram(from).elements;
+  const now = layoutClassDiagram(to).elements;
+  return {
+    ...diagram,
+    relations: diagram.relations.map((relation) => {
+      if (!relation.bends) return relation;
+      const original = originals.get(relation);
+      const source = original ?? relation;
+      const was = original ? old : now;
+      const offset = (id: string, sourceId: string): Point | undefined => {
+        const [a, b] = [was.get(sourceId), drawn.get(id)];
+        return a && b && { x: b.x - a.x, y: b.y - a.y };
+      };
+      const start = offset(relation.from, source.from);
+      const end = offset(relation.to, source.to);
+      if (!start || !end) return relation;
+      const bends = bendsAfterMove(relation.bends, start, end);
+      if (bends === relation.bends) return relation;
+      const next = { ...relation, bends };
+      const mark = marks.get(relation);
+      if (mark) marks.set(next, mark);
+      return next;
+    }),
+  };
 }
 
 /** The members of a kept class with the removed ones, each marked. */

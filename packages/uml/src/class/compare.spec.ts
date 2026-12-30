@@ -296,3 +296,39 @@ annotations:
     expect(apart(boxOf(svg, 'Gone'), boxOf(svg, 'New'))).toBe(true);
   });
 });
+
+describe('the bends in the picture of a comparison', () => {
+  const state = (classes: string, relations: string) =>
+    diagram(`classes:\n${classes}relations:\n${relations}`);
+  const two = `  - { id: a, name: A, position: { x: 0, y: 0 } }
+  - { id: b, name: B, position: { x: 0, y: 400 } }
+`;
+  const relation = (id: string, x: number) =>
+    `  - { id: ${id}, kind: association, from: a, to: b, bends: [{ x: ${x}, y: 200 }] }\n`;
+  /** Whether a line passes this x, which only a bend leads it to. */
+  const passes = (svg: string, x: number) =>
+    all(svg, 'path').some((path) => new RegExp(`\\b${x}\\b`).test(path.getAttribute('d') ?? ''));
+
+  it('are those of the removed and of the added relation', () => {
+    const svg = renderClassDiagramDiffSvg(
+      state(two, relation('old', 611)),
+      state(two, relation('new', 733)),
+    );
+
+    expect(passes(svg, 611)).toBe(true);
+    expect(passes(svg, 733)).toBe(true);
+  });
+
+  it('move with a removed relation whose classes moved together', () => {
+    const aside = `  - { id: a, name: A, position: { x: 1000, y: 0 } }
+  - { id: b, name: B, position: { x: 1000, y: 400 } }
+`;
+    const svg = renderClassDiagramDiffSvg(
+      state(two, relation('old', 611)),
+      diagram(`classes:\n${aside}`),
+    );
+
+    expect(passes(svg, 1611)).toBe(true);
+    expect(passes(svg, 611)).toBe(false);
+  });
+});

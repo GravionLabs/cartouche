@@ -33,6 +33,7 @@ export {
   placesFor,
   unionRects,
 } from './arrange';
+export { bendInserted, bendMoved, bendRemoved, bendsAfterMove, shiftedBends } from './bends';
 export { hasYamlComments } from './comments';
 export { NODE_COLORS, isNodeColor, type NodeColor } from './color';
 export {
