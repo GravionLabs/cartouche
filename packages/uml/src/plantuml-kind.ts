@@ -24,9 +24,17 @@ export interface PlantUmlKind {
 export const TITLE_ARROW =
   /[ \t]*(?:"[^"]*"[ \t]*)?(?:<\||<|o(?=--|\.\.)|\*)?(?:--|\.\.|[-.]\|?>|<(?!U\+))/y;
 
-const SEQUENCE_ONLY = /^(?:autonumber(?![^ \t])|(?:note|ref)[ \t]+over[ \t])/;
+const SEQUENCE_ONLY =
+  /^(?:(?:autonumber|return)(?![^ \t])|autoactivate[ \t]+o(?:n|ff)$|(?:[hr]?note|ref)[ \t]+over[ \t])/;
+/** A message from outside, or one with half an arrowhead. */
+const SEQUENCE_ARROW =
+  /^(?:[[?][ox]?[-<\\/]|(?:"[^"]*"|[\p{L}\p{N}_.]+)[ \t]*[ox]?(?:-+[\\/]{1,2}|[\\/]{1,2}-+)[ox]?[ \t])/u;
+/** A divider or a delay, whose text may look like anything. */
+const SEPARATOR = /^(?:==(?!=).*==|\.\.\..*)$/;
+/** What a message does to lifelines, after its arrow; `--++` would look like a relation of classes. */
+const LIFELINE = /(?<=[<>\\/].*[ \t])(?:--\+\+|\+\+--)(?=[ \t]*(?:#\w+[ \t]*)?$)/;
 /** The start of a block of a sequence diagram with its label, and the line that ends one. */
-const SEQUENCE_BLOCK = /^(?:alt|opt|loop|par|break|critical|else|box)[ \t]/;
+const SEQUENCE_BLOCK = /^(?:alt|opt|loop|par|break|critical|group|else|box)[ \t]/;
 const BLOCK_END = /^end(?:[ \t]+box)?$/;
 
 /** What a line of a `skinparam` statement adds to the depth of the braces of its block. */
@@ -151,6 +159,11 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     }
     // In a text with blocks, what follows the word of one is its label, whatever it looks like.
     if (hasBlocks && SEQUENCE_BLOCK.test(line)) continue;
+    if (SEPARATOR.test(line)) continue;
+    if (SEQUENCE_ARROW.test(line)) {
+      isSequence ??= { kind: 'sequence', line: at(cursor) };
+      continue;
+    }
     line = line.replace(CLASS_MARK, '');
     TITLE_ARROW.lastIndex = 'title'.length;
     if (/^title[ \t]/.test(line) && !TITLE_ARROW.test(line)) continue;
@@ -162,9 +175,13 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     const plain = line.replace(MEMBER, '');
     // Only a sequence diagram has these, also one without a message.
     if (SEQUENCE_ONLY.test(line)) isSequence ??= { kind: 'sequence', line: at(cursor) };
-    if (word === 'note') {
+    if (word === 'note' || word === 'hnote' || word === 'rnote') {
       const text = plain.replace(/#[^\s:]*(?::[^\s;]+;?)*(?=\s|$)/g, '');
-      if (!text.includes(':') && !text.includes('"')) until = /^end ?note$/;
+      if (!text.includes(':') && !text.includes('"')) until = /^end ?[hr]?note$/;
+      continue;
+    }
+    if (word === 'ref' && SEQUENCE_ONLY.test(line) && !line.includes(':')) {
+      until = /^end ?ref$/;
       continue;
     }
     if (word === 'skinparam') {
@@ -183,7 +200,8 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     }
     if (word === 'package' || word === 'namespace') continue;
     // What follows a colon is a text.
-    const [statement = ''] = plain.replace(/"[^"]*"/g, '""').split(':', 1);
+    const [written = ''] = plain.replace(/"[^"]*"/g, '""').split(':', 1);
+    const statement = written.replace(LIFELINE, '');
     if (DIRECTED.test(statement) || (plain !== line && /[-.]/.test(statement))) {
       isClass ??= { kind: 'class', line: at(cursor) };
       continue;

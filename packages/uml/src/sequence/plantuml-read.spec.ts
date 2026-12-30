@@ -329,9 +329,7 @@ describe('readSequenceDiagramPlantUml', () => {
   it.each([
     ['', 1, 1],
     ['@startuml\nnonsense\n@enduml', 2, 1],
-    ['@startuml\nA -> B\n  == x ==\n@enduml', 3, 3],
-    ['@startuml\nA ->x B\n@enduml', 2, 7],
-    ['@startuml\nA -> B ++\n@enduml', 2, 8],
+    ['@startuml\nA -- B\n@enduml', 2, 1],
     ['@startuml\nA -> : x\n@enduml', 2, 6],
     ['@startuml\nloop\n A -> B\n@enduml', 4, 1],
     ['@startuml\nbox\n@enduml', 3, 1],
@@ -350,7 +348,6 @@ describe('readSequenceDiagramPlantUml', () => {
     ['@startuml\nnote top : x\n@enduml', 2, 6],
     ['@startuml\nref A : x\n@enduml', 2, 5],
     ['@startuml\nparticipant\n@enduml', 2, 12],
-    ['@startuml\nparticipant A #red\n@enduml', 2, 15],
     ['@startuml\ntitle\n@enduml', 2, 1],
     ['@startuml\nclass A\n@enduml', 2, 1],
   ])('refuses %j at line %i, column %i', (text, line, column) => {

@@ -1,0 +1,16 @@
+@startuml
+participant Scheduler
+[-> Scheduler ++ : tick
+Scheduler -> Worker ** : start
+note right
+  One worker
+  for each job.
+end note
+Scheduler -> Worker ++ #gold : run
+... some seconds later ...
+Worker -[#red]>x Log : warning
+return result
+Scheduler -> Worker !! : stop
+Scheduler ->] : report
+|||
+@enduml
