@@ -5,6 +5,7 @@ import {
   type Finding,
   type Severity,
   formatPath,
+  isRelativePath,
 } from '@gravionlabs/cartouche-format';
 import { sequenceDiagramAnnotations } from './annotations';
 import { sequenceElements } from './elements';
@@ -49,9 +50,6 @@ interface State {
   /** The `sync` messages, each as `callKey(from, to)`. */
   readonly calls: Set<string>;
 }
-
-/** A scheme, which a drive letter looks like too, or a leading slash or backslash. */
-const NOT_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|[/\\])/i;
 
 const callKey = (from: string, to: string): string => JSON.stringify([from, to]);
 
@@ -181,7 +179,7 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
         [...at, 'over', i],
       );
     });
-    if (file !== undefined && NOT_RELATIVE.test(file)) {
+    if (file !== undefined && !isRelativePath(file)) {
       report(
         'file-not-relative',
         `The file "${file}" of the reference "${id}" is not a relative path`,

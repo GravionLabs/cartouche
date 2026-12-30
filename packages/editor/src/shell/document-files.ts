@@ -143,6 +143,25 @@ export class DocumentFiles {
     return this.loading;
   }
 
+  /**
+   * Shows a file that a document names, in the tab it has or in a new one: always as a diagram, never
+   * as an import. Resolves to why it cannot be shown, for the caller to tell, or to `null`.
+   */
+  showDiagram(file: OpenedFile): Promise<string | null> {
+    const shown = this.loading.then(async () => {
+      void this.recent.refresh();
+      await this.drafts.loaded;
+      try {
+        await this.show(file);
+        return null;
+      } catch (error) {
+        return `${at(error)}${reason(error)}`;
+      }
+    });
+    this.loading = shown.then(() => {});
+    return shown;
+  }
+
   async save(document: OpenDocument | null = this.registry.active()): Promise<void> {
     await this.exclusively(document, async (open) => {
       const ref = open.store.file();
@@ -244,28 +263,32 @@ export class DocumentFiles {
   }
 
   private async load(file: OpenedFile): Promise<void> {
-    const { ref, content } = file;
-    // What is open comes to the front, with what was changed in it.
-    const open = this.tabOf(ref);
-    if (open) return this.registry.activate(open.id);
     try {
-      const read = await loadReader(this.kinds);
-      const { editor, model, notes, schemaLine } = read(content);
-      const module = await editor.load();
-      // The file session may have opened it in the meantime.
-      const restored = this.tabOf(ref);
-      if (restored) return this.registry.activate(restored.id);
-      const opened = this.registry.openLoaded(module, {
-        model,
-        name: ref.name,
-        file: ref,
-        base: content,
-        schemaLine,
-      });
-      if (notes.length > 0) opened.store.setNotice(notes.join(' '));
+      await this.show(file);
     } catch (error) {
       this.notOpened([file], error);
     }
+  }
+
+  /** Fails when the file cannot be read as a diagram; nothing has changed then. */
+  private async show({ ref, content }: OpenedFile): Promise<void> {
+    // What is open comes to the front, with what was changed in it.
+    const open = this.tabOf(ref);
+    if (open) return this.registry.activate(open.id);
+    const read = await loadReader(this.kinds);
+    const { editor, model, notes, schemaLine } = read(content);
+    const module = await editor.load();
+    // The file session may have opened it in the meantime.
+    const restored = this.tabOf(ref);
+    if (restored) return this.registry.activate(restored.id);
+    const opened = this.registry.openLoaded(module, {
+      model,
+      name: ref.name,
+      file: ref,
+      base: content,
+      schemaLine,
+    });
+    if (notes.length > 0) opened.store.setNotice(notes.join(' '));
   }
 
   /**
@@ -463,6 +486,6 @@ function isJson(name: string): boolean {
   return /\.json$/i.test(name);
 }
 
-function reason(error: unknown): string {
+export function reason(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }

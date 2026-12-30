@@ -634,6 +634,10 @@ describe('BrowserHost', () => {
     expect(abilities.has('folder-edit')).toBe(false);
   });
 
+  it.each([true, false])('opens no linked files (File System Access API: %s)', (fileSystem) => {
+    expect(setUp(fileSystem).abilities.has('linked-files')).toBe(false);
+  });
+
   it('marks an uploaded file as not writable in place', async () => {
     const host = setUp(false);
 

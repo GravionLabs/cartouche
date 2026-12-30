@@ -4,8 +4,12 @@ import { parseSequenceDiagram, type SequenceDiagram } from '@gravionlabs/cartouc
 import { DocumentRegistry, type OpenDocument } from '../../documents/document-registry';
 import { Selection } from '../../documents/view-state';
 import { HOST } from '../../host/host-token';
-import { MemoryHost } from '../../host/memory-host';
+import { HOST_ABILITIES } from '../../host/host';
+import { MemoryHost, type MemoryHostOptions } from '../../host/memory-host';
+import { provideEditorKinds } from '../../documents/editor-kind';
+import { DocumentFiles } from '../../shell/document-files';
 import { Shell } from '../../shell/shell';
+import { axeFindings } from '../../testing/axe';
 import { sequenceEditor } from './index';
 import { SAMPLE } from './testing';
 
@@ -16,15 +20,15 @@ globalThis.ResizeObserver ??= class {
   disconnect(): void {}
 };
 
+const settle = async () => {
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await TestBed.inject(ApplicationRef).whenStable();
+};
+
 describe('sequence inspector', () => {
   let fixture: ComponentFixture<Shell>;
   let element: HTMLElement;
   let open: OpenDocument;
-
-  const settle = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    await TestBed.inject(ApplicationRef).whenStable();
-  };
 
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [{ provide: HOST, useValue: new MemoryHost() }] });
@@ -209,5 +213,126 @@ describe('sequence inspector', () => {
     await click('cx-inspector-frame .footer button');
 
     expect(model().participants.map((p) => p.id)).toEqual(['b', 'c']);
+  });
+});
+
+describe('the entry "Open diagram" of a reference', () => {
+  const FILE = 'p/a.uml.yaml';
+  const withRef = (file: string) => `${SAMPLE}  - id: login
+    ref: Sign in
+    over: [a]
+    file: ${JSON.stringify(file)}
+`;
+  let host: MemoryHost;
+  let element: HTMLElement;
+  let registry: DocumentRegistry;
+
+  /** The reference selected in a diagram opened from its file. */
+  const start = async (file: string, options: MemoryHostOptions = {}) => {
+    host = new MemoryHost({
+      ...options,
+      files: { [FILE]: withRef(file), 'p/b.uml.yaml': SAMPLE, 'p/broken.uml.yaml': 'kind: none' },
+    });
+    TestBed.configureTestingModule({
+      providers: [{ provide: HOST, useValue: host }, provideEditorKinds(sequenceEditor)],
+    });
+    registry = TestBed.inject(DocumentRegistry);
+    element = TestBed.createComponent(Shell).nativeElement;
+    document.body.append(element);
+    await openFile(FILE);
+    await select();
+  };
+  const openFile = async (name: string) => {
+    host.pickNext(name);
+    await TestBed.inject(DocumentFiles).open();
+    await settle();
+  };
+  const select = async () => {
+    registry.active()!.injector.get(Selection).set(['login']);
+    await settle();
+  };
+  const entry = () => element.querySelector<HTMLButtonElement>('[data-action="open-linked"]');
+  const press = async () => {
+    entry()!.click();
+    await settle();
+  };
+  const error = () => element.querySelector('cx-inspector-frame [role="alert"]')?.textContent;
+  const names = () => registry.documents().map(({ store }) => store.name());
+
+  afterEach(() => element.remove());
+
+  it('opens the named diagram in a tab, and shows that tab the next time', async () => {
+    await start('b.uml.yaml');
+    const [first] = registry.documents();
+
+    await press();
+    expect(names()).toEqual(['a.uml.yaml', 'b.uml.yaml']);
+    expect(registry.active()!.store.name()).toBe('b.uml.yaml');
+
+    registry.activate(first!.id);
+    await settle();
+    await press();
+    expect(names()).toEqual(['a.uml.yaml', 'b.uml.yaml']);
+    expect(registry.active()!.store.name()).toBe('b.uml.yaml');
+  });
+
+  it.each(['gone.uml.yaml', '../b.uml.yaml', 'broken.uml.yaml'])(
+    'says at the reference that %s could not be opened, and changes nothing',
+    async (path) => {
+      await start(path);
+      const { store } = registry.active()!;
+      const before = store.model();
+
+      await press();
+
+      expect(error()).toContain(`"${path}" could not be opened: `);
+      expect(TestBed.inject(DocumentFiles).messages()).toEqual([]);
+      expect(names()).toEqual(['a.uml.yaml']);
+      expect(store.model()).toBe(before);
+      expect(store.dirty()).toBe(false);
+      expect(await axeFindings(element)).toEqual([]);
+    },
+  );
+
+  it('takes the message away when the reference names another file', async () => {
+    await start('gone.uml.yaml');
+    await press();
+
+    const field = element.querySelector<HTMLInputElement>('[name="file"]')!;
+    field.value = 'b.uml.yaml';
+    field.dispatchEvent(new Event('change'));
+    await settle();
+    expect(error()).toBeUndefined();
+
+    await press();
+    expect(names()).toEqual(['a.uml.yaml', 'b.uml.yaml']);
+  });
+
+  it.each(['', '/p/b.uml.yaml', 'https://x.test/b.uml.yaml'])(
+    'is absent for the file "%s"',
+    async (path) => {
+      await start(path);
+      expect(element.querySelector('[name="file"]')).not.toBeNull();
+      expect(entry()).toBeNull();
+    },
+  );
+
+  it('is absent where the host opens no linked files', async () => {
+    await start('b.uml.yaml', {
+      abilities: HOST_ABILITIES.filter((a) => a !== 'linked-files' && a !== 'document-session'),
+    });
+    expect(element.querySelector('[name="file"]')).not.toBeNull();
+    expect(entry()).toBeNull();
+  });
+
+  it('is absent in a diagram without a file', async () => {
+    await start('b.uml.yaml');
+    await registry.open(sequenceEditor, {
+      model: parseSequenceDiagram(withRef('b.uml.yaml')),
+      name: 'New',
+    });
+    await select();
+    expect(element.querySelector('[name="file"]')).not.toBeNull();
+    expect(entry()).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { isRelativePath } from '@gravionlabs/cartouche-format/relative-path';
 import {
   HOST_ABILITIES,
   HostError,
@@ -61,6 +62,28 @@ function pathOf(ref: FileRef): string {
 
 function baseName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
+}
+
+/**
+ * The file that `path` names in the file `from`. It cannot leave the folders of `opened` that hold
+ * `from`, or the folder of `from` when none does; there are no links in memory.
+ */
+function linkedPath(from: string, path: string, opened: readonly string[]): string {
+  if (path === '') throw new HostError('denied', 'The path is empty.');
+  if (!isRelativePath(path)) throw new HostError('denied', 'The path is not relative.');
+  const parts = from.split('/').slice(0, -1);
+  const holding = opened.filter((folder) => from.startsWith(`${folder}/`));
+  const reach = holding.length > 0 ? holding : [parts.join('/')];
+  const reached = (folder: string) =>
+    reach.some((top) => top === '' || `${folder}/`.startsWith(`${top}/`));
+  for (const part of path.split('/')) {
+    if (part === '' || part === '.') continue;
+    if (part !== '..') parts.push(part);
+    else if (parts.pop() === undefined || !reached(parts.join('/'))) {
+      throw new HostError('denied', 'The path leads out of the folder.');
+    }
+  }
+  return parts.join('/');
 }
 
 /** As the desktop app has them. */
@@ -473,6 +496,21 @@ export class MemoryHost implements Host {
     this.trashed.push(path);
     const at = this.recent.indexOf(path);
     if (at >= 0) this.recent.splice(at, 1);
+  }
+
+  async openLinked(
+    open: FileRef,
+    path: string,
+    patterns: readonly string[],
+  ): Promise<OpenedFile | null> {
+    this.require('linked-files');
+    const linked = linkedPath(pathOf(open), path, [...this.folders.all]);
+    if (fileEnding(baseName(linked), patterns) === '') {
+      throw new HostError('denied', 'The file does not have the ending of a diagram.');
+    }
+    const opened = this.readNow(linked);
+    this.remember(linked);
+    return opened;
   }
 
   async confirm(question: Question): Promise<string | null> {

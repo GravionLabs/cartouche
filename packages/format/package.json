@@ -15,6 +15,7 @@
     "./finding": "./src/finding.ts",
     "./color": "./src/color.ts",
     "./png-size": "./src/png-size.ts",
+    "./relative-path": "./src/relative-path.ts",
     "./checks": "./src/checks.ts",
     "./nested-edits": "./src/nested-edits.ts",
     "./testing/arbitraries": "./src/testing/arbitraries.ts",
