@@ -1,4 +1,11 @@
-import type { CodeModel, CodeName, CodeNote, CodeType, CodeValue } from '../model';
+import {
+  type CodeModel,
+  type CodeName,
+  type CodeNote,
+  type CodeType,
+  type CodeValue,
+  shownName,
+} from '../model';
 import { lineOf, type SyntaxNode } from '../parser';
 import { hasModifier, identifier, readMembers, typeParameters } from './members';
 
@@ -59,6 +66,14 @@ export function readCSharp(root: SyntaxNode): CodeModel {
     if (NAMESPACES.has(node.type)) {
       const full = [namespace, namespaceName(node)].filter(Boolean).join('.');
       inside({ namespace: full || undefined, depth: depth + 1 });
+      continue;
+    }
+
+    // `extension(string s) { … }` of C# 14: its members are those of no type of the diagram.
+    if (node.type === 'extension_declaration') {
+      const owner = shownName({ names });
+      const message = `An extension block of "${owner}" is left out: a class diagram has no place for it`;
+      notes.push({ line: lineOf(node), message });
       continue;
     }
 

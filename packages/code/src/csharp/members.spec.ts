@@ -190,6 +190,28 @@ describe('importCode, members of C#', () => {
     ]);
   });
 
+  it('leaves out an extension block of C# 14 with a warning at its line', async () => {
+    const source = `public static class A {
+      extension(string s) {
+        public int Len => 1;
+        public bool Has(int a) => true;
+      }
+    #if X
+      extension<T>(T item) { public void Use() {} }
+    #endif
+      public static int After;
+    }`;
+
+    const { warnings } = await run(source);
+
+    const message = 'An extension block of "A" is left out: a class diagram has no place for it';
+    expect(warnings).toEqual([
+      { path: 'a.cs', line: 2, message },
+      { path: 'a.cs', line: 7, message },
+    ]);
+    expect(await members(source)).toEqual(['+static After: int']);
+  });
+
   it('gives each member of a condition and of a partial method once', async () => {
     const source = `partial class A {
       partial void On(int a);
