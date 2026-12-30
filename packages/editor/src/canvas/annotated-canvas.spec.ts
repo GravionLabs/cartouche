@@ -185,6 +185,55 @@ describe('Canvas with notes and frames', () => {
     expect(selection().ids()).toEqual(['phase']);
   });
 
+  it.each([
+    ['.cx-note', 'why'],
+    ['.cx-frame', 'phase'],
+  ])('asks for the field of %s with Enter', async (part, id) => {
+    const controls = fixture.debugElement.children[0]!.injector.get(CanvasControls);
+    const enter = () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+
+    selection().set([id]);
+    await settle();
+    await press('Enter');
+    expect(controls.fieldWanted()).toBe(id);
+
+    controls.fieldTaken();
+    selection().clear();
+    find(part).dispatchEvent(enter());
+    await settle();
+    expect(controls.fieldWanted()).toBe(id);
+    expect(selection().ids()).toEqual([id]);
+  });
+
+  it('asks for no field with Enter on an element, on several or with a modifier', async () => {
+    const controls = fixture.debugElement.children[0]!.injector.get(CanvasControls);
+    for (const ids of [['a'], ['why', 'phase'], []]) {
+      selection().set(ids);
+      await settle();
+      await press('Enter');
+    }
+    selection().set(['why']);
+    await settle();
+    await press('Enter', { ctrlKey: true });
+
+    expect(controls.fieldWanted()).toBeNull();
+  });
+
+  it.each([
+    ['.cx-note-text', 'why'],
+    ['.cx-frame-name', 'phase'],
+  ])('asks for the field with a double click on %s', async (part, id) => {
+    const controls = fixture.debugElement.children[0]!.injector.get(CanvasControls);
+    find(part).dispatchEvent(new MouseEvent('dblclick', { bubbles: true, ctrlKey: true }));
+    expect(controls.fieldWanted()).toBeNull();
+
+    find(part).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settle();
+
+    expect(controls.fieldWanted()).toBe(id);
+    expect(selection().ids()).toEqual([id]);
+  });
+
   it('hides the note of an element that the view leaves out', async () => {
     shown.set(new Map([...ELEMENTS].filter(([id]) => id !== 'a')));
     await settle();

@@ -11,7 +11,6 @@ import {
   type HostAbility,
   HostError,
   type HostErrorCode,
-  HostUnsupportedError,
   type HostExtensionToken,
   type MenuCommand,
   type OpenedFile,
@@ -97,6 +96,7 @@ export class TauriHost implements Host {
     'recent-files',
     'folders',
     'folder-edit',
+    'linked-files',
     'native-menu',
     'print',
   ]);
@@ -287,8 +287,10 @@ export class TauriHost implements Host {
     await this.call(this.commands.deleteFile(Number(key)));
   }
 
-  async openLinked(): Promise<never> {
-    throw new HostUnsupportedError('linked-files');
+  /** The path goes on as it is: the Rust part alone knows the folders and checks it. */
+  async openLinked(open: FileRef, path: string, patterns: readonly string[]): Promise<OpenedFile> {
+    const { id } = open as TauriFileRef;
+    return opened(await this.call(this.commands.openLinked(id, path, patterns)));
   }
 
   /** The dialog is shown by the Rust part: the web view of macOS has no `window.print()`. */

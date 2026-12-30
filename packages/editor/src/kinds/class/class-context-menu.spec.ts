@@ -108,6 +108,7 @@ describe('class diagram context menu', () => {
     'Rename',
     'Add note',
     'Add frame',
+    'Add to frame (needs a frame and an element outside it)',
     'Cut',
     'Copy',
     'Duplicate',
@@ -133,7 +134,13 @@ describe('class diagram context menu', () => {
       );
     await until(() => expect(entries()).not.toEqual([]));
 
-    expect(disabled()).toEqual(['Rename', 'Cut', 'Copy', 'Duplicate']);
+    expect(disabled()).toEqual([
+      'Rename',
+      'Add to frame (needs a frame and an element outside it)',
+      'Cut',
+      'Copy',
+      'Duplicate',
+    ]);
   });
 
   it('renames on the canvas', async () => {

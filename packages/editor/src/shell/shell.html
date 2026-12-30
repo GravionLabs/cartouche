@@ -66,13 +66,7 @@
       />
       @if (!dockedInspector()) {
         <aside class="inspector" aria-label="Inspector">
-          <ng-container
-            *ngComponentOutlet="
-              document.module.inspector;
-              injector: document.injector;
-              environmentInjector: document.injector
-            "
-          />
+          <cx-document-inspector [document]="document" />
         </aside>
       }
       <cx-editor-toolbar

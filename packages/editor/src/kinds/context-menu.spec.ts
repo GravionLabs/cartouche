@@ -125,7 +125,9 @@ describe.each(KINDS)('context menu of $id', (editor, sample, node, forSelection)
     await until(() => expect(labels()).toContain('Rename'));
     const { annotations } = kind;
     const note = annotations?.linkedNotesOnly ? 'Add linked note' : 'Add note';
-    const shared = annotations ? [note, 'Add frame'] : [];
+    const shared = annotations
+      ? [note, 'Add frame', 'Add to frame (needs a frame and an element outside it)']
+      : [];
     expect(labels()).toEqual([
       'Rename',
       ...forSelection,
@@ -253,6 +255,7 @@ describe('context menu of a mind map', () => {
       'Rename',
       'Add linked note',
       'Add frame',
+      'Add to frame (needs a frame and an element outside it)',
       'Cut',
       'Copy',
       'Duplicate',

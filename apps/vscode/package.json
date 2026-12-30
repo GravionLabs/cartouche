@@ -26,7 +26,7 @@
     },
     "virtualWorkspaces": {
       "supported": "limited",
-      "description": "Diagrams, New Diagram, Class Diagram from Code and Export work, and the Markdown preview draws fenced diagrams. It draws no linked diagram file, and the Problems panel lists nothing for the files of the workspace."
+      "description": "Diagrams, New Diagram, Class Diagram from Code, Export and the Problems panel work, and the Markdown preview draws fenced diagrams. It draws no linked diagram file."
     }
   },
   "contributes": {
