@@ -64,12 +64,12 @@ version: 1
 name: Flows
 elements:
   - { id: customer, type: external, name: Customer, position: { x: 0, y: 0 } }
-  - { id: orders, type: store, name: Orders, position: { x: 360, y: 0 } }
+  - { id: billing, type: process, name: Bill, position: { x: 360, y: 0 } }
 flows: []
 `,
   );
   const customer = canvas.locator('.f-node[aria-label^="External entity Customer"]');
-  const orders = canvas.locator('.f-node[aria-label^="Data store Orders"]');
+  const billing = canvas.locator('.f-node[aria-label^="Process Bill"]');
   const flows = canvas.locator('.f-connection[aria-label^="Flow"]');
   const middle = async (element: Locator) => {
     // Waits until it stays where it is: the view is fitted with an animation.
@@ -88,12 +88,12 @@ flows: []
     await page.mouse.up();
   };
 
-  await dragFromCustomerTo(await middle(orders));
+  await dragFromCustomerTo(await middle(billing));
   const text = canvas.getByRole('textbox', { name: 'Text' });
   await expect(text).toBeFocused();
   await page.keyboard.type('order');
   await page.keyboard.press('Enter');
-  await expect(flows).toHaveAttribute('aria-label', 'Flow from Customer to Orders, order');
+  await expect(flows).toHaveAttribute('aria-label', 'Flow from Customer to Bill, order');
 
   const box = (await customer.boundingBox())!;
   await dragFromCustomerTo({ x: box.x + box.width / 2, y: box.y + box.height + 120 });
