@@ -30,7 +30,8 @@ interface Way {
  * skipped. Without a point left it is the line of `orthogonal`, which alone uses `shift`.
  *
  * The line leaves and enters each rectangle square to the side, and its end pieces are at least as
- * long as `straight` where that takes no further corner. It goes around the two rectangles and the
+ * long as `straight` where that takes no further corner; a given point the end piece runs on through
+ * does not end it. It goes around the two rectangles and the
  * `obstacles` where a way between two points can; the points themselves are never moved.
  */
 export function orthogonalThrough(
@@ -58,16 +59,20 @@ export function orthogonalThrough(
     ...new Set([...STUBS, Math.max(STUBS[0], straight.start), Math.max(STUBS[0], straight.end)]),
   ];
 
-  // A point closer in front of a side than the marker is long is where the line turns.
-  const room = (point: Point, out: Direction, near: Point, wanted: number) => {
-    const ahead = (near.x - point.x) * out.x + (near.y - point.y) * out.y;
+  // A point closer in front of a side than the marker is long, and off the straight line out of it,
+  // is where the line turns. Through a point on that line it can run on.
+  const room = (point: Point, out: Direction, near: readonly Point[], wanted: number) => {
+    const turn = near.find((p) => !equal(direction(point, p), out));
+    if (!turn) return wanted;
+    const ahead = (turn.x - point.x) * out.x + (turn.y - point.y) * out.y;
     return ahead > 0 ? Math.min(ahead, wanted) : wanted;
   };
-  const roomAtStart = room(start, first, points[0]!, straight.start);
-  const roomAtEnd = room(end, { x: -last.x, y: -last.y }, points[points.length - 1]!, straight.end);
+  const roomAtStart = room(start, first, points, straight.start);
+  const roomAtEnd = room(end, { x: -last.x, y: -last.y }, [...points].reverse(), straight.end);
 
   const stops = [start, ...points, end];
-  // For each way the line can arrive at a point, the best line that does.
+  // For each way the line can arrive at a point, the best line that does. The end pieces run over
+  // points, so the way also tells apart what is still to be said about them.
   let arrived = new Map<string, Way>();
   for (let i = 1; i < stops.length; i++) {
     const a = stops[i - 1]!;
@@ -85,7 +90,7 @@ export function orthogonalThrough(
       const tail = direction(points[points.length - 2]!, points[points.length - 1]!);
       if (isFirst && !equal(head, first)) continue;
       if (isLast && !equal(tail, last)) continue;
-      const own = costOf(points, isFirst, isLast);
+      const own = costOf(points);
       // A single piece between two points may run back the way the line came: no corner helps there.
       const straightBack = points.length === 2;
       for (const way of before) {
@@ -95,19 +100,33 @@ export function orthogonalThrough(
             direction(way.points[way.points.length - 2]!, way.points[way.points.length - 1]!),
             head,
           );
+        // Without the points in the middle of a straight piece, also where two stretches meet.
+        const seam =
+          !isFirst && equal(head, direction(way.points[way.points.length - 2]!, a))
+            ? way.points.slice(0, -1)
+            : way.points;
+        const line = [...seam, ...points.slice(1)];
+        const tailLength = distance(line[line.length - 2]!, line[line.length - 1]!);
+        // The piece at the start is measured once, when the line turns or ends.
+        const short =
+          Number(
+            way.points.length <= 2 &&
+              (line.length > 2 || isLast) &&
+              distance(line[0]!, line[1]!) < roomAtStart,
+          ) + Number(isLast && tailLength < roomAtEnd);
         const cost = own.map(
           (value, k) =>
             value +
             way.cost[k]! +
             Number(back && k === (straightBack ? 4 : 1)) +
             // A turn where two stretches meet is a corner as well.
-            Number(k === 2 && !isFirst && turns(way.points, head)),
+            Number(k === 2 && !isFirst && turns(way.points, head)) +
+            (k === 3 ? short : 0),
         );
-        const key = `${tail.x},${tail.y}`;
+        const stillAtEnd = equal(tail, last) ? Math.min(tailLength, roomAtEnd) : 0;
+        const key = `${tail.x},${tail.y},${line.length === 2},${stillAtEnd}`;
         const best = next.get(key);
-        if (!best || less(cost, best.cost)) {
-          next.set(key, { points: [...way.points, ...points.slice(1)], cost });
-        }
+        if (!best || less(cost, best.cost)) next.set(key, { points: line, cost });
       }
     }
     arrived = next;
@@ -156,7 +175,8 @@ export function orthogonalThrough(
     return found;
   }
 
-  function costOf(way: readonly Point[], isFirst: boolean, isLast: boolean): Cost {
+  /** The cost of one stretch by itself, without what only the whole line tells. */
+  function costOf(way: readonly Point[]): Cost {
     let back = 0;
     let corners = 0;
     let length = 0;
@@ -168,11 +188,8 @@ export function orthogonalThrough(
       if (reverses(before, after)) back++;
       else if (!equal(before, after)) corners++;
     }
-    const short =
-      Number(isFirst && distance(way[0]!, way[1]!) < roomAtStart) +
-      Number(isLast && distance(way[way.length - 2]!, way[way.length - 1]!) < roomAtEnd);
     const crossed = crossedBy(way, ends).size + crossedBy(way, obstacles).size;
-    return [crossed, back, corners, short, 0, length];
+    return [crossed, back, corners, 0, 0, length];
   }
 }
 

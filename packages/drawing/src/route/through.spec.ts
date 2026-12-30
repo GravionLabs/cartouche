@@ -116,6 +116,39 @@ describe('orthogonalThrough', () => {
     expect(way.slice(0, 3)).toEqual([start, { x: 105, y: 30 }, near]);
   });
 
+  it('counts a marker room across a point on the straight piece at the start', () => {
+    const straight = { start: 30, end: 30 };
+    const points = [
+      { x: 101, y: 30 },
+      { x: 250, y: 200 },
+    ];
+    expect(orthogonalThrough(start, end, points, from, to, new RectIndex(), 0, straight)).toEqual([
+      start,
+      { x: 176, y: 30 },
+      { x: 176, y: 200 },
+      { x: 250, y: 200 },
+      { x: 250, y: 30 },
+      end,
+    ]);
+  });
+
+  it('counts a marker room across a point on the straight piece at the end', () => {
+    const straight = { start: 30, end: 30 };
+    const points = [
+      { x: 350, y: 30 },
+      { x: 350, y: 100 },
+      { x: 399, y: 30 },
+    ];
+    expect(orthogonalThrough(start, end, points, from, to, new RectIndex(), 0, straight)).toEqual([
+      start,
+      { x: 350, y: 30 },
+      { x: 350, y: 100 },
+      { x: 370, y: 100 },
+      { x: 370, y: 30 },
+      end,
+    ]);
+  });
+
   it('goes around its own element to a point behind it', () => {
     const way = route([{ x: -80, y: 30 }]);
     expect(crossedBy(way, new RectIndex([from, to])).size).toBe(0);
