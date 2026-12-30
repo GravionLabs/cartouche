@@ -12,9 +12,14 @@ export class MindMapView {
 
   readonly layout = computed(() => layoutMindMap(this.store.model(), this.folded.ids()));
 
-  /** Unfolds what hides any of these nodes. */
+  /** Unfolds what hides any of these nodes, or what these notes and frames are of. */
   show(ids: readonly string[]): void {
     const model = this.store.model();
-    this.folded.unfold(ids.flatMap((id) => ancestorsOf(model, id)));
+    const named = (this.store.kind.annotations?.list(model) ?? []).flatMap((annotation) => {
+      if (!ids.includes(annotation.id)) return [];
+      if (annotation.type === 'frame') return annotation.around;
+      return annotation.to === undefined ? [] : [annotation.to];
+    });
+    this.folded.unfold([...ids, ...named].flatMap((id) => ancestorsOf(model, id)));
   }
 }

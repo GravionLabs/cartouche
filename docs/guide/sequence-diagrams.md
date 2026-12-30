@@ -35,25 +35,36 @@ Participants and actors with their aliases and kinds, all message arrows, `creat
 
 The text stands between `@startuml` and `@enduml`, one diagram in a file. These are read:
 
-- `participant`, `actor`, `boundary`, `control`, `entity` and `database`, with a quoted name and an `as` alias in either order. A participant that is only used in a message is added where it is used first
-- messages `->`, `->>`, `-->` and `-->>` and their mirrored forms, with a text; `\n` is a new line. A solid line with a filled head is synchronous, with an open one asynchronous; a dotted line is a reply
+- `participant`, `actor`, `boundary`, `control`, `entity`, `database`, `queue` and `collections`, with a quoted name and an `as` alias in either order, and with `order`, a stereotype and a color. A participant that is only used in a message is added where it is used first
+- messages `->`, `->>`, `-->` and `-->>` and their mirrored forms, with a text; `\n` is a new line. A solid line with a filled head is synchronous, with an open one asynchronous; a dotted line is a reply. Also arrows with a color or style (`-[#red]>`), half or doubled heads, `x`, `o` and two ends
+- `++`, `--`, `**` and `!!` after a message, also `--++` and `++--`, with a color: they activate the receiver, end an activation of the sender, create the receiver and destroy it
+- `return` with a text: the reply to the message that started the last open activation
+- `autoactivate on` and `off`
 - `create` and `destroy`: a message after `create`, or before `destroy`, of its receiver has that kind
 - `activate` and `deactivate`
-- `alt`, `opt`, `loop`, `par`, `break` and `critical` with `else`, inside one another, as deep as [the file](../specs/sequence-diagram-format.md) allows
-- `note over`, `note left` and `note right`, with or without `of` a participant, on one line
-- `ref over`, on one line
+- `alt`, `opt`, `loop`, `par`, `break` and `critical` with `else`, inside one another, as deep as [the file](../specs/sequence-diagram-format.md) allows, closed by `end`, also with the word of a block after it
+- `group`: as the block its first word names, as in `group loop 3 times`, else as `opt` with its label
+- `note over`, `note left` and `note right`, with or without `of` a participant, also `hnote` and `rnote`; with the text after `:` or on the lines up to `end note`
+- `ref over`, with the text after `:` or on the lines up to `end ref`
 - `box … end box` around participants, with a name and a color (`#rrggbb`, `#rgb` or a CSS name)
 - `autonumber`, `title` and comments (`'` and `/' … '/`)
 
 A notice says what was left out or read differently, once for each:
 
+- `queue` and `collections` are read as participants; colors and stereotypes of participants are left out
+- `group` is read as a block
+- colors and other styles of arrows, activations and notes, circles (`o`) and the shapes of `hnote` and `rnote`
+- an arrow with a cross, with two ends or with half a head is drawn with one whole head
+- messages from or to outside the diagram (`[->`, `->]`, `?->`)
+- dividers (`==`), delays (`...`), space (`|||`), `newpage`, `mainframe`, anchors and the durations between them, `hide footbox` and links
 - a note left or right becomes a note on a participant: the one it names, else the outermost one on that side of the message or reference before it
 - a start, step or stop of `autonumber`: a diagram that uses it numbers all its messages from 1
 - a `box` without participants, and a color of a box that is not read; a `box` without a name is called `Group`
 - activations and their ends that the format cannot say: in Cartouche a message activates its receiver, and the activation ends after the next reply of that participant, at its destruction or at the end
+- a `--` where no activation is open
 - a `create` or `destroy` without a message to its participant
 
-Anything else is not read: the file is refused, with the line and column. That includes short forms such as `++`, other arrows, colors of blocks and participants, notes and references of several lines, `skinparam`, `hide`, `!include` and the rest of the preprocessor.
+Anything else is not read: the file is refused, with the line and column. That includes a `return` without an open activation, parallel messages (`&`), colors of blocks, `note across`, `skinparam`, any `hide` but `hide footbox`, `!include` and the rest of the preprocessor.
 
 PlantUML has no word for the kind of a diagram; [its statements tell it](class-diagrams.md#from-plantuml).
 

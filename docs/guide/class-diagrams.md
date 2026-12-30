@@ -35,6 +35,14 @@ Classes, their members with the marks of static (`$`) and abstract (`*`) members
 
 The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces, with the names around them joined by dots, may have 1000 characters together. A dotted name such as `namespace A.B` is read as Mermaid reads it: each part is a package, so `namespace A.B` gives the package `A` and the package `B` inside it; a namespace that repeats a dotted name, or names the same parts, is the same package. A label such as `["Bee"]` names the last part only.
 
+## From C#
+
+**Open…** in the web app and the desktop app also takes `*.cs` files. All that you pick together become one new, unsaved class diagram, named after the first; the C# files are not changed. A dropped file becomes a diagram of its own. The code is only read, as text, and does not leave your machine; the parser is loaded with the first C# file.
+
+[The command line](command-line.md#import-code) says what is read and how it is drawn. It also takes whole folders and has options, such as public types only. A diagram takes at most 200 types; above that, pick fewer files.
+
+A notice names what is missing from the diagram, with file and line: the first 20 places, and how many more there are.
+
 ## From PlantUML
 
 **Open…** and dropping also take a `*.puml` or `*.plantuml` file with a PlantUML class diagram. It becomes a new, unsaved class diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
@@ -96,6 +104,12 @@ Zoomed out so far that the text of a class would be smaller than 4 px on the scr
 The six kinds are association, dependency, inheritance, aggregation, composition and realization. The **Relations** legend at the top of the canvas shows which line is which. Drag an end of a selected relation to another class to move it.
 
 An association can say which class knows the other: choose **Navigable** in the inspector, and an open arrowhead stands at each navigable end. In the file it is the field `navigable`.
+
+## Notes and frames
+
+The [source](#the-text-saving-and-exporting) can hold notes and colored frames around elements, in the list [`annotations`](../specs/class-diagram-format.md#notes-and-frames). The canvas shows them where the exported picture has them: a note as a small card with a line to its element, a frame as a border around its elements.
+
+A click on a note, or on the border or name of a frame, selects it; a press inside a frame goes to what lies there. The arrow keys reach both, the search finds a note by its text and a frame by its name, and a problem of one is marked on it. They are added, changed and deleted in the source.
 
 ## Packages in packages
 

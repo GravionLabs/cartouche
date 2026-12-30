@@ -4,7 +4,7 @@
 - Date: 2026-12-22
 - Issues: #12, #2, #1, #19
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0002](0002-uml-document-format.md)
-- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer and JSON; [ADR 0020](0020-folder-explorer.md) (Accepted): the abilities `folders` and `folder-edit`; [ADR 0975](0975-notes-and-frames.md) (Accepted): the optional field `annotations` of `DiagramKind` and `DiagramLayout`
+- Amended by: [ADR 0005](0005-embeddable-viewer-and-json.md) (Accepted): the viewer and JSON; [ADR 0020](0020-folder-explorer.md) (Accepted): the abilities `folders` and `folder-edit`; [ADR 0975](0975-notes-and-frames.md) (Accepted): the optional field `annotations` of `DiagramKind` and `DiagramLayout`; [ADR 1017](1017-open-a-referenced-diagram.md) (Proposed): the ability `linked-files`
 
 ## Context
 
@@ -124,7 +124,7 @@ Changed with #110: the editor part holds no `DiagramKind` itself, so that readin
 - `shortcuts` are the keys only this kind has and its canvas listens for. The shared list holds those that work for every kind. The dialog of `?` shows the shared ones and those of the active document, from `shortcuts` and the commands; without a document only those that work then.
 - `layout` gives direction, spacing and "lay out anew" of a document (#78). The shell shows the layout menu for a kind that has it. The grid menu is the same for every kind; the grid is a choice on the device.
 - `details` gives name and description of a document (#79). The shell shows a card at the top left of the canvas for a kind that has it: the name, editable in place, folding out for the description. Each change is one undo step. The card tells `CanvasControls` what it covers, so that Fit keeps the diagram below it.
-- `searchable` gives the elements of a document and the texts they are found by, in the order of the hits (#197). The shell has the search field over the canvas, its key and its button for a kind that has it; it selects a hit and has the canvas reveal it. It is a signal, so that the texts are collected once per change of the model and only while the field is open.
+- `searchable` gives the elements of a document and the texts they are found by, in the order of the hits (#197). The shell has the search field over the canvas, its key and its button for a kind that has it; it selects a hit and has the canvas reveal it. It is a signal, so that the texts are collected once per change of the model and only while the field is open. The registry of the documents adds the notes and frames that `DiagramKind.annotations` lists (#987).
 - The toolbar reaches the canvas of a document through `CanvasControls`, where a `cx-canvas` registers itself. A canvas that is not a `cx-canvas` has no zoom and fit.
 
 ### `Host`

@@ -16,9 +16,44 @@
     "spacing": { "enum": ["compact", "normal", "spacious"] },
     "lanes": { "type": "array", "items": { "$ref": "#/$defs/lane" } },
     "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
-    "flows": { "type": "array", "items": { "$ref": "#/$defs/flow" } }
+    "flows": { "type": "array", "items": { "$ref": "#/$defs/flow" } },
+    "annotations": {
+      "type": "array",
+      "items": { "anyOf": [{ "$ref": "#/$defs/note" }, { "$ref": "#/$defs/frame" }] }
+    }
   },
   "$defs": {
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "note" },
+        "text": { "$ref": "#/$defs/requiredText" },
+        "to": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "position": { "$ref": "#/$defs/point" }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "around"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "frame" },
+        "name": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "around": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/requiredText" } }
+      }
+    },
+    "color": {
+      "anyOf": [
+        { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+        { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      ]
+    },
     "requiredText": { "type": "string", "minLength": 1 },
     "point": {
       "type": "object",

@@ -4,6 +4,7 @@
   label="Entity-relationship diagram"
   [nodes]="nodes()"
   [connections]="connections()"
+  [annotations]="layout().annotations"
   [markers]="markers"
   connectable
   (connectRequested)="onConnect($event)"

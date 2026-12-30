@@ -28,19 +28,25 @@ const DIAGRAMS: Readonly<Record<string, string>> = {
   mindmap:
     'root:\n  id: a\n  text: A\n  children:\n' +
     '    - id: b\n      text: B\n    - id: l\n      text: L\n',
+  'state-diagram':
+    'states:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'transitions:\n  - id: l\n    from: a\n    to: b\n',
+  'activity-diagram':
+    'nodes:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'flows:\n  - id: l\n    from: a\n    to: b\n',
+  'er-diagram':
+    'entities:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+    'relationships:\n  - id: l\n    from: a\n    to: b\n' +
+    '    cardinality:\n      from: one\n      to: zero-or-many\n',
 };
-/**
- * The kinds that have no notes and frames yet, with the issue that brings them. A new kind does not
- * go here: it calls the shared functions (ADR 0975). A kind that has them leaves the list, or the
- * test fails; with the last one the list goes.
- */
-const PENDING: Readonly<Record<string, number>> = {
-  'state-diagram': 978,
-  'activity-diagram': 978,
-  'er-diagram': 978,
-  'component-diagram': 979,
-  'use-case-diagram': 979,
-  'deployment-diagram': 979,
+// Those of the other kinds with elements: the lists are the same.
+const elements = (kind: string) =>
+  'elements:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+  `relations:\n  - id: l\n    kind: ${kind}\n    from: a\n    to: b\n`;
+const UML: Readonly<Record<string, string>> = {
+  'component-diagram': elements('depends-on'),
+  'use-case-diagram': elements('include'),
+  'deployment-diagram': elements('communication-path'),
 };
 const ANNOTATIONS =
   'annotations:\n' +
@@ -62,19 +68,22 @@ beforeAll(() => {
 afterAll(() => rmSync(project, { recursive: true, force: true }));
 
 describe('cartouche and annotations', () => {
-  it('are in every kind of diagram but the pending ones', () => {
+  // A new kind has them too: it calls the shared functions (ADR 0975).
+  it('are in every kind of diagram', () => {
     const without = kindRegistry.all().filter((kind) => !kind.annotations);
-    expect(without.map(({ id }) => id).sort()).toEqual(Object.keys(PENDING).sort());
+    expect(without.map(({ id }) => id)).toEqual([]);
   });
 
   it('covers each kind that has them', () => {
-    expect(annotated.map(({ id }) => id).sort()).toEqual(Object.keys(DIAGRAMS).sort());
+    expect(annotated.map(({ id }) => id).sort()).toEqual(
+      Object.keys({ ...DIAGRAMS, ...UML }).sort(),
+    );
   });
 
   describe.each(annotated.map((kind) => [kind.id, kind] as const))('of a %s', (id, kind) => {
     const pattern = kind.filePatterns[0]!.slice(1);
     const file = `${id}${pattern}`;
-    const text = () => `kind: ${id}\nversion: 1\nname: A\n${DIAGRAMS[id]}${ANNOTATIONS}`;
+    const text = () => `kind: ${id}\nversion: 1\nname: A\n${DIAGRAMS[id] ?? UML[id]}${ANNOTATIONS}`;
 
     it('reads and writes them back the same, as YAML and JSON', async () => {
       const { model } = kind.parse(text());
@@ -98,12 +107,16 @@ describe('cartouche and annotations', () => {
     });
 
     it('lints them', async () => {
-      save(file, text().replace('to: a\n  - id: on-line', 'to: gone\n  - id: on-line'));
+      const broken = text()
+        .replace('to: a\n  - id: on-line', 'to: gone\n  - id: on-line')
+        .replace('      - b\n', '      - b\n      - gone\n');
+      save(file, broken);
 
       const { status, stdout } = await cartouche('lint', file);
 
       expect(status).toBe(1);
       expect(stdout).toContain(' error unknown-note-target: ');
+      expect(stdout).toContain(' unknown-frame-element: ');
     });
 
     it('draws them', async () => {

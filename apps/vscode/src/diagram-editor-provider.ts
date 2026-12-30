@@ -81,7 +81,10 @@ export class DiagramEditorProvider implements vscode.CustomTextEditorProvider {
       // VS Code closes a diagram without asking when the change came too late for it to know. The
       // change is then applied here and the diagram shown again, unsaved.
       const applied = await session.close();
-      if ((applied || document.isDirty) && !isShown(document.uri)) {
+      // An untitled document stays dirty when it is closed with "Don't Save", which it must be. VS
+      // Code knows that it has changes from the start, so it always asks.
+      const unsaved = document.isDirty && !document.isUntitled;
+      if ((applied || unsaved) && !isShown(document.uri)) {
         this.views.ask(document.uri);
         await vscode.commands.executeCommand('vscode.openWith', document.uri, VIEW_TYPE);
       }

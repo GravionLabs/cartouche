@@ -1,4 +1,11 @@
-import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
+import {
+  type AnnotationFindingCode,
+  annotationFindings,
+  type DocumentPath,
+  type Finding,
+  type Severity,
+} from '@gravionlabs/cartouche-format';
+import { deploymentDiagramAnnotations } from './annotations';
 import type { DeploymentDiagram, DeploymentElement } from './model';
 import { fitsRelationEnd, mayLieIn } from './rules';
 
@@ -17,14 +24,14 @@ export const DEPLOYMENT_FINDING_SEVERITY = {
 
 export type DeploymentFindingCode = keyof typeof DEPLOYMENT_FINDING_SEVERITY;
 
-export interface DeploymentFinding extends Finding<DeploymentFindingCode> {
+export interface DeploymentFinding extends Finding<DeploymentFindingCode | AnnotationFindingCode> {
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
 }
 
 /**
  * The mistakes of a deployment diagram that can be read; docs/specs/deployment-diagram-format.md
- * lists the rules. Relations come first, then elements.
+ * lists the rules. Relations come first, then elements, then notes and frames.
  */
 export function validateDeploymentDiagram(
   diagram: DeploymentDiagram,
@@ -125,6 +132,7 @@ export function validateDeploymentDiagram(
     names.add(key);
   });
 
+  findings.push(...annotationFindings(diagram, deploymentDiagramAnnotations.targets(diagram)));
   return findings;
 }
 

@@ -9,7 +9,7 @@ import {
   type NodeColor,
   YAML_LIMITS,
 } from '@gravionlabs/cartouche-format';
-import { type Cursor, ids } from '@gravionlabs/cartouche-drawing/mermaid-source';
+import type { Cursor } from '@gravionlabs/cartouche-drawing/mermaid-source';
 import {
   decodePlantUml,
   plantUmlDiagram,
@@ -18,20 +18,52 @@ import {
 import { PLANTUML_FILE_PATTERNS } from '../class/plantuml-read';
 import { plantUmlKindOf } from '../plantuml-kind';
 import { cssColor } from './mermaid-box';
+import { Activations } from './plantuml-activations';
+import { type ArrowNote, type PlantUmlArrow, readPlantUmlArrow } from './plantuml-arrows';
 import {
-  type Branch,
+  type Draft,
+  type DraftBox,
+  type DraftBranch,
+  type DraftEntry,
+  type DraftFragment,
+  type DraftItem,
+  type DraftMessage,
+  type DraftNote,
+  type DraftRef,
+  plantUmlModel,
+  type Open,
+} from './plantuml-model';
+import {
+  NAME,
+  QUOTED,
+  WORD,
+  SIDE,
+  OF,
+  OUTSIDE_LEFT,
+  OUTSIDE_RIGHT,
+  LIFELINE,
+  COLOR,
+  STEREOTYPE,
+  ORDER,
+  URL,
+  LINKS,
+  ANCHOR,
+  DURATION,
+  SPACING,
+  END_NOTE,
+  END_REF,
+  BRACKETS,
+  GROUP_WORD,
+  COLLECTIONS,
+  DECLARATIONS,
+  ENDS,
+} from './plantuml-patterns';
+import {
   FRAGMENT_KINDS,
   type FragmentKind,
-  type Message,
   type MessageKind,
-  type Note,
-  type ParticipantGroup,
-  PARTICIPANT_KINDS,
   type ParticipantKind,
-  SEQUENCE_DIAGRAM_KIND,
-  SEQUENCE_DIAGRAM_VERSION,
   type SequenceDiagram,
-  type SequenceItem,
 } from './model';
 
 /** PlantUML sequence diagrams as an importer of the kind. It reads the first of the files it gets. */
@@ -60,80 +92,36 @@ const NOTES = {
   boxes: 'Boxes without participants are left out.',
   unnamed: 'Boxes without a name are called "Group".',
   colors: 'Colors of boxes that are not a name or a hexadecimal value are left out.',
+  kinds: 'Collections and queues are read as participants.',
+  participantColors: 'Colors of participants are left out.',
+  stereotypes: 'Stereotypes of participants are left out.',
+  groups: 'Groups are read as the fragment their first word names, else as "opt".',
   autonumber: 'All messages are numbered from 1; a start, step or stop of autonumber is left out.',
+  styles: 'Colors and other styles of arrows and activations are left out.',
+  circles: 'Circles at the ends of arrows are left out.',
+  crosses: 'Crosses of lost messages are drawn as arrowheads.',
+  twoWay: 'Arrows with two ends keep only one of them.',
+  halves: 'Half arrowheads are drawn as whole ones.',
+  outside: 'Messages from or to outside the diagram are left out.',
   sides: 'Notes left or right are read as notes on a participant.',
+  shapes: 'Shapes of hnote and rnote are drawn as notes.',
+  noteColors: 'Colors of notes are left out.',
+  dividers: 'Dividers (==) are left out.',
+  delays: 'Delays (...) are left out.',
+  spaces: 'Extra space (|||) is left out.',
+  pages: 'Page breaks (newpage) are left out.',
+  mainframe: 'The mainframe is left out.',
+  anchors: 'Anchors and the durations between them are left out.',
+  footbox: '"hide footbox" is left out.',
+  links: 'Links are left out.',
   activations: 'Activations that no message to their participant starts are left out.',
   deactivations: 'An activation ends after the next reply of its participant; other ends are lost.',
+  closed: 'A "--" where no activation is open is left out.',
   creations: 'A create or destroy without a message to its participant is left out.',
-} as const;
+} as const satisfies Record<ArrowNote, string> & Record<string, string>;
 type Left = keyof typeof NOTES;
 
-interface Draft {
-  name: string;
-  kind: ParticipantKind;
-}
-
-type DraftMessage = { -readonly [K in keyof Message]: Message[K] };
-
-/** A reference; its participants are still the names the text uses. */
-interface DraftRef {
-  id: string;
-  readonly ref: string;
-  readonly over: readonly string[];
-}
-
-interface DraftBranch {
-  readonly label: string;
-  readonly messages: DraftItem[];
-}
-
-interface DraftFragment {
-  readonly fragment: FragmentKind;
-  readonly label: string;
-  readonly messages: DraftItem[];
-  readonly else: DraftBranch[];
-}
-
-type DraftItem = DraftMessage | DraftRef | DraftFragment;
-type DraftEntry = DraftMessage | DraftRef;
-
-interface DraftNote {
-  /** Empty for a note that says only a side: it stands beside the entry before it. */
-  readonly on: readonly string[];
-  readonly side?: 'left' | 'right';
-  readonly after: DraftEntry | undefined;
-  readonly text: string;
-}
-
-interface DraftBox {
-  readonly name: string;
-  readonly color?: NodeColor;
-  /** The names messages use, in the order they are in the box. */
-  readonly members: string[];
-}
-
-interface Open {
-  /** Absent for a box. */
-  readonly draft?: DraftFragment;
-  /** Only of a box. */
-  readonly box?: DraftBox;
-  /** Where messages go, and how many collections of the file are around that list, itself counted. */
-  readonly list: DraftItem[];
-  readonly depth: number;
-  /** The depth of the list the block stands in. */
-  readonly outer: number;
-}
-
-// All patterns are sticky and cannot backtrack: each character fits one branch only.
-const NAME = /(?:[\p{L}\p{M}\p{N}_]|\.(?=[\p{L}\p{N}_]))+/uy;
-const QUOTED = /"([^"]*)"/y;
-/** A solid or dotted line with a filled or an open head, to the right or to the left. */
-const ARROW = /<<--|<<-|<--|<-|-->>|-->|->>|->/y;
-const WORD = /[a-z]+(?![\p{L}\p{N}_])/uy;
-const SIDE = /(over|left|right)(?![\p{L}\p{N}_])/uy;
-const OF = /of(?![\p{L}\p{N}_])/uy;
-
-const say = (raw: string): string => decodePlantUml(raw.replace(/\\n/g, '\n'));
+const decoded = (raw: string): string => decodePlantUml(raw.replace(/\\n/g, '\n'));
 
 class Reader {
   private next = 0;
@@ -156,6 +144,10 @@ class Reader {
   /** The last message as long as no block began or ended since: what `activate` belongs to. */
   private activatable: DraftMessage | undefined;
   private numbered = false;
+  private readonly activations = new Activations();
+  private autoactivated = false;
+  /** The participant of the last message if that came from outside: `activate` may belong to it. */
+  private incoming: string | undefined;
 
   constructor(
     private readonly lines: readonly Cursor[],
@@ -172,8 +164,20 @@ class Reader {
       this.last.fail(`The "end${unclosed.box ? ' box' : ''}" of a block is missing`, 0);
     }
     if (this.creating.size > 0) this.found.add('creations');
+    const model = plantUmlModel(
+      {
+        name: this.title || fallback || 'Untitled',
+        numbered: this.numbered,
+        participants: this.participants,
+        boxes: this.boxes,
+        boxed: this.boxed,
+        messages: this.messages,
+        noted: this.noted,
+      },
+      (what) => this.found.add(what),
+    );
     return {
-      model: this.model(fallback),
+      model,
       notes: (Object.keys(NOTES) as Left[])
         .filter((note) => this.found.has(note))
         .map((note) => NOTES[note]),
@@ -184,17 +188,51 @@ class Reader {
     if (!cursor.done()) cursor.fail('Unexpected text');
   }
 
+  /** A text as it is shown: a link is its label, or else its address. */
+  private say(raw: string): string {
+    return decoded(this.unlinked(raw));
+  }
+
+  private unlinked(raw: string): string {
+    return raw.replace(LINKS, (_, link: string) => {
+      this.found.add('links');
+      const plain = link.replace(/\{[^{}]*\}/, '').trim();
+      const space = plain.indexOf(' ');
+      return space < 0 ? plain : plain.slice(space + 1).trim();
+    });
+  }
+
+  /** Dividers, delays and space, which are not words. */
+  private separator(cursor: Cursor): boolean {
+    const line = cursor.text.slice(cursor.at).trim();
+    let left: Left;
+    if (line.startsWith('==') && line.endsWith('==')) left = 'dividers';
+    else if (line.startsWith('...')) left = 'delays';
+    else if (SPACING.test(line)) left = 'spaces';
+    else return false;
+    this.found.add(left);
+    return true;
+  }
+
   private statement(cursor: Cursor): void {
+    if (cursor.match(ANCHOR)) {
+      this.found.add('anchors');
+      cursor.space();
+      if (cursor.match(DURATION)) return;
+    }
     const start = cursor.at;
+    if (!this.open.at(-1)?.box && this.separator(cursor)) return;
     // A participant may be called like a keyword, so a message is looked for first.
     if (this.messageStatement(cursor)) return;
     cursor.at = start;
     const word = cursor.match(WORD)?.[0] ?? '';
     cursor.space();
-    if ((PARTICIPANT_KINDS as readonly string[]).includes(word)) {
-      this.declaration(word as ParticipantKind, cursor);
+    if (DECLARATIONS.includes(word)) {
+      this.declaration(word, cursor);
     } else if ((FRAGMENT_KINDS as readonly string[]).includes(word)) {
       this.begin(word as FragmentKind, this.label(cursor), cursor, start);
+    } else if (word === 'group') {
+      this.group(cursor, start);
     } else if (word === 'else') {
       this.branch(this.label(cursor), cursor, start);
     } else if (word === 'end') {
@@ -208,11 +246,32 @@ class Reader {
     } else if (word === 'destroy') {
       this.destroy(this.only(cursor));
     } else if (word === 'activate') {
-      this.activate(this.only(cursor));
+      const name = this.name(cursor);
+      if (cursor.match(COLOR)) this.found.add('styles');
+      this.end(cursor);
+      this.activate(name);
     } else if (word === 'deactivate') {
       this.deactivate(this.only(cursor));
+    } else if (word === 'return') {
+      this.answer(cursor, start);
+    } else if (word === 'autoactivate') {
+      const at = cursor.at;
+      const value = cursor.rest();
+      if (value !== 'on' && value !== 'off') cursor.fail('"on" or "off" is expected', at);
+      this.autoactivated = value === 'on';
     } else if (word === 'note') {
       this.note(cursor, start);
+    } else if (word === 'hnote' || word === 'rnote') {
+      this.found.add('shapes');
+      this.note(cursor, start);
+    } else if (word === 'newpage') {
+      this.found.add('pages');
+    } else if (word === 'mainframe') {
+      this.found.add('mainframe');
+    } else if (word === 'hide' && cursor.rest() === 'footbox') {
+      this.found.add('footbox');
+    } else if (word === 'url' && /^(?:of|for)\s.*\]\]$/.test(cursor.rest())) {
+      this.found.add('links');
     } else if (word === 'ref') {
       this.reference(cursor, start);
     } else if (word === 'autonumber') {
@@ -220,7 +279,7 @@ class Reader {
     } else if (word === 'title') {
       const title = cursor.rest();
       if (!title) cursor.fail('The title is written on the line of "title"', start);
-      this.title = plantUmlTitle(title);
+      this.title = plantUmlTitle(this.unlinked(title));
     } else {
       cursor.fail('This statement is not read', start);
     }
@@ -229,7 +288,35 @@ class Reader {
   /** The label of a fragment or branch, which is the rest of the line. */
   private label(cursor: Cursor): string {
     if (cursor.text[cursor.at] === '#') cursor.fail('Colors of blocks are not read');
-    return say(cursor.rest());
+    return this.say(cursor.rest());
+  }
+
+  /** `group label` or `group Title [label]`; the first word may name a kind of fragment. */
+  private group(cursor: Cursor, at: number): void {
+    const text = cursor.text.slice(cursor.at).trim();
+    const label = this.label(cursor);
+    const [, title = text, inner = ''] = BRACKETS.exec(text) ?? [];
+    const word = GROUP_WORD.exec(title.trim());
+    const named = word?.[1]?.toLowerCase();
+    const fragment = FRAGMENT_KINDS.find((kind) => kind === named);
+    this.found.add('groups');
+    if (!fragment) this.begin('opt', label, cursor, at);
+    else {
+      const rest = title.trim().slice(word![0].length);
+      this.begin(fragment, this.say([rest, inner].filter(Boolean).join(' ')), cursor, at);
+    }
+  }
+
+  /** `return text`: the reply to the message that started the last open activation. */
+  private answer(cursor: Cursor, at: number): void {
+    if (cursor.match(COLOR)) this.found.add('styles');
+    const text = this.say(cursor.rest());
+    const activation = this.activations.last();
+    if (!activation) cursor.fail('There is no activation for this "return" to end', at);
+    const { of, caller } = activation;
+    this.activations.end(of);
+    if (caller === undefined) this.found.add('outside');
+    else this.add(of, caller, { from: of, to: caller, text, kind: 'reply' }, cursor, at);
   }
 
   /** A name as statements call a participant: a word or a quoted text. */
@@ -252,21 +339,21 @@ class Reader {
   private declare(key: string): Draft {
     let draft = this.participants.get(key);
     if (!draft) {
-      draft = { name: key, kind: 'participant' };
+      draft = { name: key, kind: 'participant', order: 0 };
       this.participants.set(key, draft);
     }
     return draft;
   }
 
   /** `name`, `"Shown"`, and either of them `as` the other; gives the name that messages use. */
-  private declaration(kind: ParticipantKind, cursor: Cursor): string {
+  private declaration(word: string, cursor: Cursor): string {
     const part = () => {
       const quoted = cursor.text[cursor.at] === '"';
       return { quoted, name: this.name(cursor) };
     };
     const first = part();
     const second = cursor.keyword('as') ? part() : undefined;
-    this.end(cursor);
+    const order = this.details(cursor);
     // Of two names the quoted one is shown; else the first. Messages use the other one.
     const [shown, key] = !second
       ? [first, first]
@@ -274,7 +361,11 @@ class Reader {
         ? [second, first]
         : [first, second];
     const draft = this.declare(key.name);
-    draft.kind = kind;
+    if (COLLECTIONS.includes(word)) {
+      this.found.add('kinds');
+      draft.kind = 'participant';
+    } else draft.kind = word as ParticipantKind;
+    if (order !== undefined) draft.order = order;
     // A declaration without `as` does not take back a name that one with it gave.
     if (second) draft.name = shown.name;
     const box = this.open.at(-1)?.box;
@@ -285,20 +376,35 @@ class Reader {
     return key.name;
   }
 
+  /** What may follow the names of a declaration; gives the value of `order`. */
+  private details(cursor: Cursor): number | undefined {
+    let order: number | undefined;
+    while (!cursor.done()) {
+      const value = cursor.match(ORDER)?.[1];
+      if (value !== undefined) order = Number(value);
+      else if (cursor.match(STEREOTYPE)) this.found.add('stereotypes');
+      else if (cursor.match(URL)) this.found.add('links');
+      else if (cursor.match(COLOR)) this.found.add('participantColors');
+      else cursor.fail('Unexpected text');
+    }
+    return order;
+  }
+
   /** `create name` or `create <kind> name`; the next message to it creates it. */
   private create(cursor: Cursor): void {
     const start = cursor.at;
     const word = cursor.match(WORD)?.[0] ?? '';
     cursor.space();
-    let kind: ParticipantKind | undefined;
+    let kind: string | undefined;
     // Without a name after it the word is the name itself.
-    if ((PARTICIPANT_KINDS as readonly string[]).includes(word) && !cursor.done()) {
-      kind = word as ParticipantKind;
-    } else cursor.at = start;
+    if (DECLARATIONS.includes(word) && !cursor.done()) kind = word;
+    else cursor.at = start;
     if (kind) this.creating.add(this.declaration(kind, cursor));
     else {
-      const name = this.only(cursor);
-      this.declare(name);
+      const name = this.name(cursor);
+      const order = this.details(cursor);
+      const draft = this.declare(name);
+      if (order !== undefined) draft.order = order;
       this.creating.add(name);
     }
   }
@@ -306,6 +412,7 @@ class Reader {
   private destroy(key: string): void {
     this.declare(key);
     this.deactivated.delete(key);
+    this.activations.endAll(key);
     const message = this.message;
     if (message?.to === key && message.kind !== 'create' && message.kind !== 'destroy') {
       message.kind = 'destroy';
@@ -315,12 +422,21 @@ class Reader {
   private activate(key: string): void {
     this.declare(key);
     const message = this.activatable;
-    if (message?.to === key && !message.activate) message.activate = true;
-    else this.found.add('activations');
+    if (message?.to === key && !message.activate) {
+      message.activate = true;
+      this.activations.start(key, message.from);
+    } else {
+      this.found.add('activations');
+      if (this.incoming === key) {
+        this.incoming = undefined;
+        this.activations.start(key, undefined);
+      }
+    }
   }
 
   private deactivate(key: string): void {
     this.declare(key);
+    this.activations.end(key);
     const message = this.activatable;
     if (message?.kind !== 'reply' || message.from !== key) this.deactivated.add(key);
   }
@@ -361,6 +477,11 @@ class Reader {
   /** `end` of a fragment, or `end box`. */
   private close(cursor: Cursor, at: number): void {
     const box = cursor.keyword('box');
+    // `end loop`, `end group` and the like close a fragment too.
+    if (!box && !cursor.done()) {
+      const start = cursor.at;
+      if (!ENDS.includes(cursor.rest())) cursor.fail('Unexpected text', start);
+    }
     this.end(cursor);
     const block = this.open.pop();
     if (!block) cursor.fail('There is nothing for this "end" to close', at);
@@ -387,7 +508,7 @@ class Reader {
       }
       name = name.slice(1, -1);
     }
-    const box: DraftBox = { name: say(name), ...(color && { color }), members: [] };
+    const box: DraftBox = { name: this.say(name), ...(color && { color }), members: [] };
     this.boxes.push(box);
     this.open.push({ box, list: this.messages, depth: 2, outer: 2 });
   }
@@ -401,28 +522,98 @@ class Reader {
     return named;
   }
 
-  /** `A -> B : text`; false when the line does not begin with a name and an arrow. */
+  /** `A -> B : text`; false when the line does not begin with an end and an arrow. */
   private messageStatement(cursor: Cursor): boolean {
     const start = cursor.at;
-    if (!cursor.match(QUOTED) && !cursor.match(NAME)) return false;
+    const outside = Boolean(cursor.match(OUTSIDE_LEFT));
+    if (!outside && !cursor.match(QUOTED) && !cursor.match(NAME)) return false;
     cursor.space();
-    if (!cursor.match(ARROW)) return false;
+    if (!readPlantUmlArrow(cursor)) return false;
     if (this.open.at(-1)?.box) cursor.fail('Only participants stand in a box', start);
     cursor.at = start;
-    const left = this.name(cursor);
-    const arrow = cursor.match(ARROW)![0];
+    const end = (pattern: RegExp): string | undefined => {
+      if (!cursor.match(pattern)) return this.name(cursor);
+      cursor.space();
+      return undefined;
+    };
+    const left = end(OUTSIDE_LEFT);
+    const arrow = readPlantUmlArrow(cursor)!;
     cursor.space();
-    const right = this.name(cursor);
+    if (cursor.match(ANCHOR)) this.found.add('anchors');
+    cursor.space();
+    const right = end(OUTSIDE_RIGHT);
+    const lifeline = cursor.match(LIFELINE)?.[0];
+    cursor.space();
+    if (cursor.match(COLOR)) this.found.add('styles');
+    cursor.space();
+    if (cursor.match(URL)) this.found.add('links');
+    cursor.space();
     let text = '';
-    if (cursor.take(':')) text = say(cursor.rest());
+    if (cursor.take(':')) text = this.say(cursor.rest());
     this.end(cursor);
-    const reversed = arrow.startsWith('<');
-    const [from, to] = reversed ? [right, left] : [left, right];
-    let kind: MessageKind = 'sync';
-    if (arrow.includes('--')) kind = 'reply';
-    else if (arrow === '->>' || arrow === '<<-') kind = 'async';
-    this.add(left, right, { from, to, text, kind }, cursor, start);
+    const [sender, receiver] = arrow.reversed ? [right, left] : [left, right];
+    if (sender === undefined || receiver === undefined) {
+      this.fromOutside(sender, receiver, lifeline);
+      return true;
+    }
+    for (const note of arrow.notes) this.found.add(note);
+    const message = this.add(
+      left!,
+      right!,
+      { from: sender, to: receiver, text, kind: arrow.kind },
+      cursor,
+      start,
+    );
+    this.lifelines(message, lifeline, arrow);
     return true;
+  }
+
+  /** A message with an end outside of the diagram; only what it does to lifelines is kept. */
+  private fromOutside(
+    sender: string | undefined,
+    receiver: string | undefined,
+    lifeline = '',
+  ): void {
+    this.found.add('outside');
+    this.message = this.activatable = undefined;
+    this.incoming = receiver;
+    if (receiver !== undefined) {
+      this.declare(receiver);
+      // It starts no activation that is drawn, but a `return` may end it.
+      if (lifeline.includes('++')) this.activations.start(receiver, undefined);
+    }
+    if (sender !== undefined) {
+      this.declare(sender);
+      if (lifeline.includes('--')) this.minus(sender);
+    }
+  }
+
+  /** `++`, `--`, `**` and `!!` after a message, and what `autoactivate` does without them. */
+  private lifelines(
+    message: DraftMessage,
+    lifeline: string | undefined,
+    arrow: PlantUmlArrow,
+  ): void {
+    const { from, to } = message;
+    if (lifeline === undefined) {
+      if (!this.autoactivated || arrow.crossed) return;
+      if (message.kind !== 'reply') this.activate(to);
+      else this.activations.end(from);
+      return;
+    }
+    if (lifeline === '**') message.kind = 'create';
+    if (lifeline === '!!') this.destroy(to);
+    // `--++` and `++--` are done in the order they are written.
+    for (const part of lifeline.match(/\+\+|--/g) ?? []) {
+      if (part === '++') this.activate(to);
+      else this.minus(from);
+    }
+  }
+
+  /** `--`: ends an activation of the sender of the last message. */
+  private minus(key: string): void {
+    if (!this.activations.end(key)) this.found.add('closed');
+    else if (this.message?.kind !== 'reply' || this.message.from !== key) this.deactivated.add(key);
   }
 
   private add(
@@ -431,7 +622,7 @@ class Reader {
     { from, to, text, kind }: { from: string; to: string; text: string; kind: MessageKind },
     cursor: Cursor,
     at: number,
-  ): void {
+  ): DraftMessage {
     const { list, depth } = this.current();
     this.fit(depth + 1, cursor, at);
     this.declare(left);
@@ -448,10 +639,17 @@ class Reader {
     if (this.creating.delete(from)) this.found.add('creations');
     list.push(message);
     this.message = this.previous = this.activatable = message;
+    this.incoming = undefined;
+    return message;
   }
 
-  /** The names before the colon, and the text after it. */
-  private noteText(cursor: Cursor, named: boolean): { names: string[]; text: string } {
+  /** The names, and the text after the colon or on the lines up to `end`. */
+  private noteText(
+    cursor: Cursor,
+    named: boolean,
+    end: RegExp,
+    closing: string,
+  ): { names: string[]; text: string } {
     const names: string[] = [];
     if (named) {
       do {
@@ -459,21 +657,38 @@ class Reader {
         names.push(this.name(cursor));
       } while (cursor.take(','));
     }
+    if (cursor.match(COLOR)) this.found.add('noteColors');
+    cursor.space();
     const colon = cursor.at;
-    if (!cursor.take(':')) cursor.fail('A ":" and the text on the same line are expected');
-    const text = say(cursor.rest());
+    let text: string;
+    if (cursor.take(':')) text = this.say(cursor.rest());
+    else {
+      if (!cursor.done()) cursor.fail('A ":" or the end of the line is expected');
+      text = this.block(end, closing);
+    }
     if (!text) cursor.fail('A text is expected', colon);
     return { names: [...new Set(names)], text };
   }
 
-  /** `note over A, B : text`, `note left of A : text` and `note right : text`. */
+  /** The lines up to the one that ends a note or reference, without their indentation. */
+  private block(end: RegExp, closing: string): string {
+    const lines: string[] = [];
+    while (this.next < this.lines.length) {
+      const line = this.lines[this.next++]!.text.trim();
+      if (end.test(line)) return this.say(lines.join('\n'));
+      lines.push(line);
+    }
+    return this.last.fail(`The "${closing}" is missing`, 0);
+  }
+
+  /** `note over A, B : text`, `note left of A : text` and `note right : text`, or on more lines. */
   private note(cursor: Cursor, at: number): void {
     const place = cursor.at;
     const side = cursor.match(SIDE)?.[1] as 'over' | 'left' | 'right' | undefined;
     if (!side) cursor.fail('"over", "left" or "right" is expected', place);
     cursor.space();
     const of = side !== 'over' && Boolean(cursor.match(OF));
-    const { names, text } = this.noteText(cursor, side === 'over' || of);
+    const { names, text } = this.noteText(cursor, side === 'over' || of, END_NOTE, 'end note');
     if (side !== 'over') {
       if (names.length > 1) cursor.fail('A note left or right is of one participant', at);
       if (!of && !this.previous) cursor.fail('There is no message for this note to be beside', at);
@@ -488,11 +703,11 @@ class Reader {
     });
   }
 
-  /** `ref over A, B : text`. */
+  /** `ref over A, B : text`, or with the text on the lines up to `end ref`. */
   private reference(cursor: Cursor, at: number): void {
     const place = cursor.at;
     if (cursor.match(SIDE)?.[1] !== 'over') cursor.fail('"over" is expected', place);
-    const { names, text } = this.noteText(cursor, true);
+    const { names, text } = this.noteText(cursor, true, END_REF, 'end ref');
     const { list, depth } = this.current();
     // The reference and the list of its participants.
     this.fit(depth + 2, cursor, at);
@@ -513,95 +728,6 @@ class Reader {
     // Numbering that begins partway, or with another start or step, is not that of the diagram.
     if (this.message || args.some((arg) => arg !== '1')) this.found.add('autonumber');
     this.numbered = true;
-  }
-
-  /**
-   * The participants in the order they are first named. One that was named before its box follows the
-   * others of the box, as those of a group stand beside each other.
-   */
-  private ordered(): (readonly [string, Draft])[] {
-    return [...this.participants].flatMap(([key, draft]) => {
-      const members = this.boxed.get(key)?.members;
-      if (!members) return [[key, draft] as const];
-      if (members[0] !== key) return [];
-      return members.map((member) => [member, this.participants.get(member)!] as const);
-    });
-  }
-
-  private model(fallback: string): SequenceDiagram {
-    const id = ids();
-    const participantIds = new Map<string, string>();
-    /** Where each participant stands, from the left. */
-    const places = new Map<string, number>();
-    const participants = this.ordered().map(([key, { name, kind }], place) => {
-      const own = id(key);
-      participantIds.set(key, own);
-      places.set(key, place);
-      return { id: own, name, kind };
-    });
-    const idOf = (key: string) => participantIds.get(key)!;
-    const entryIds = new Map<DraftEntry, string>();
-    let messages = 0;
-    let references = 0;
-    const items = (list: readonly DraftItem[]): SequenceItem[] =>
-      list.map((item) => {
-        if ('fragment' in item) {
-          const { fragment, label } = item;
-          const inner = items(item.messages);
-          const branches: Branch[] = item.else.map((branch) => ({
-            ...(branch.label && { label: branch.label }),
-            messages: items(branch.messages),
-          }));
-          return {
-            fragment,
-            ...(label && { label }),
-            messages: inner,
-            ...(branches.length > 0 && { else: branches }),
-          };
-        }
-        const own = id('ref' in item ? `r${++references}` : `m${++messages}`);
-        entryIds.set(item, own);
-        if ('ref' in item) return { id: own, ref: item.ref, over: item.over.map(idOf) };
-        return { ...item, id: own, from: idOf(item.from), to: idOf(item.to) };
-      });
-    const written = items(this.messages);
-    const groups = this.boxes.flatMap(({ name, color, members }): ParticipantGroup[] => {
-      if (members.length === 0) {
-        this.found.add('boxes');
-        return [];
-      }
-      if (!name) this.found.add('unnamed');
-      return [
-        {
-          id: id(name || 'Group'),
-          name: name || 'Group',
-          ...(color && { color }),
-          participants: members.map(idOf),
-        },
-      ];
-    });
-    /** The end of the entry that is furthest to this side. */
-    const beside = (entry: DraftEntry, side: 'left' | 'right'): string => {
-      const ends = 'ref' in entry ? entry.over : [entry.from, entry.to];
-      return ends.reduce((found, end) =>
-        places.get(end)! < places.get(found)! === (side === 'left') ? end : found,
-      );
-    };
-    const notes: Note[] = this.noted.map(({ on, side, after, text }) => ({
-      on: (on.length > 0 ? on : [beside(after!, side!)]).map(idOf),
-      ...(after && { after: entryIds.get(after)! }),
-      text,
-    }));
-    return {
-      kind: SEQUENCE_DIAGRAM_KIND,
-      version: SEQUENCE_DIAGRAM_VERSION,
-      name: this.title || fallback || 'Untitled',
-      ...(this.numbered && { numbered: true }),
-      participants,
-      ...(groups.length > 0 && { groups }),
-      messages: written,
-      ...(notes.length > 0 && { notes }),
-    };
   }
 }
 

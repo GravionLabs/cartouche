@@ -33,7 +33,7 @@ import { CanvasNodeTemplate } from '../../canvas/canvas-node-template';
 import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
 import { FoldedBranches, Selection } from '../../documents/view-state';
-import { accentOf } from '../accent';
+import { accentOf } from '../../canvas/accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
@@ -188,7 +188,7 @@ export class MindMapCanvas {
     return more.length === 0 && editable ? id : undefined;
   });
 
-  private readonly layout = this.view.layout;
+  protected readonly layout = this.view.layout;
   private readonly colors = computed(() => branchColors(this.store.model()));
 
   protected readonly nodes = computed<readonly TopicNode[]>(() => {
@@ -390,7 +390,10 @@ export class MindMapCanvas {
 
   private step(from: string, direction: Direction): void {
     const to = stepFrom(this.store.model(), this.layout().elements, from, direction);
-    if (to === undefined) return;
+    if (to === undefined) {
+      this.canvas().stepToAnnotation(direction);
+      return;
+    }
     this.selection.set([to]);
     const root = to === this.store.model().root.id;
     this.spoken.announce(`${root ? 'Central topic' : 'Topic'} ${this.nameOf(to)}`);
@@ -398,7 +401,7 @@ export class MindMapCanvas {
 
   private describeActive(id: string | undefined): void {
     const flow = this.element.querySelector('f-flow');
-    const node = [...this.element.querySelectorAll('.f-node')].find(
+    const node = [...this.element.querySelectorAll('.f-node, .f-group')].find(
       (found) => found.getAttribute('data-cx-id') === id,
     );
     if (node?.id) flow?.setAttribute('aria-activedescendant', node.id);

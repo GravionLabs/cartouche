@@ -41,11 +41,12 @@ server {
     gzip on;
     gzip_vary on;
     gzip_proxied any;
-    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_types text/css application/javascript application/json image/svg+xml application/wasm;
 
     # Every header is set here and none in a location: an add_header there would drop all of these.
+    # 'wasm-unsafe-eval' compiles WebAssembly, the parser of source code, and no JavaScript.
     # Styles are also set at run time (Angular, f-flow), hence 'unsafe-inline' for styles only.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
     add_header Cache-Control $cache_control always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "no-referrer" always;

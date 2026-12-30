@@ -12,6 +12,7 @@ import {
   type Signal,
   signal,
 } from '@angular/core';
+import { annotationTexts } from '../canvas/canvas-annotations';
 import { CanvasControls } from '../canvas/canvas-controls';
 import type { FileRef } from '../host/host';
 import { DOCUMENT_INIT, type DocumentInit, DocumentStore } from './document-store';
@@ -39,7 +40,7 @@ export interface OpenDocument {
   readonly layout?: LayoutContribution;
   /** Set for a kind whose name and description can be edited over the canvas. */
   readonly details?: DetailsContribution;
-  /** Set for a kind whose elements can be found by their texts. */
+  /** Set for a kind whose elements, or whose notes and frames, can be found by their texts. */
   readonly searchable?: Signal<readonly SearchableElement[]>;
 }
 
@@ -211,9 +212,23 @@ export class DocumentRegistry {
     const commands = runInInjectionContext(injector, () => module.commands?.() ?? []);
     const layout = runInInjectionContext(injector, () => module.layout?.());
     const details = runInInjectionContext(injector, () => module.details?.());
-    const searchable = runInInjectionContext(injector, () => module.searchable?.());
     const store = injector.get(DocumentStore);
-    const document = { id, module, injector, store, commands, layout, details, searchable };
+    const own = runInInjectionContext(injector, () => module.searchable?.());
+    const { annotations } = store.kind;
+    // The notes and frames after the elements, so that no kind has to give them.
+    const searchable =
+      annotations &&
+      computed(() => [...(own?.() ?? []), ...annotationTexts(annotations, store.model())]);
+    const document = {
+      id,
+      module,
+      injector,
+      store,
+      commands,
+      layout,
+      details,
+      searchable: searchable ?? own,
+    };
     this.state.update(({ documents, activeId }) => ({
       documents: [...documents, document],
       activeId: behind ? (activeId ?? id) : id,

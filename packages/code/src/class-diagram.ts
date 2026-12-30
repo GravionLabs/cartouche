@@ -14,7 +14,9 @@ import {
   type CodeValue,
   qualifiedName,
   shownName,
+  unique,
 } from './model';
+import { type DeclaredPart, relationsOf } from './relations';
 
 /** Something that is not in the diagram, or not as the code says it. */
 export interface CodeWarning {
@@ -51,12 +53,15 @@ export interface ClassDiagramOptions {
   readonly publicOnly?: boolean;
   /** Leaves out attributes and methods, but not the values of an enumeration. */
   readonly withoutMembers?: boolean;
+  /** Adds a dependency to each type that only the methods of a class use. */
+  readonly dependencies?: boolean;
 }
 
 /** A type with the parts joined so far, and the file of the first. */
 interface Drawn {
   readonly path: string;
   readonly type: CodeType;
+  readonly parts: readonly DeclaredPart[];
 }
 
 /**
@@ -68,7 +73,13 @@ interface Drawn {
  */
 export function classDiagramOf(
   files: readonly ReadFile[],
-  { name, maxTypes, publicOnly = false, withoutMembers = false }: ClassDiagramOptions,
+  {
+    name,
+    maxTypes,
+    publicOnly = false,
+    withoutMembers = false,
+    dependencies = false,
+  }: ClassDiagramOptions,
 ): { readonly diagram: ClassDiagram; readonly warnings: readonly CodeWarning[] } {
   const drawn = new Map<string, Drawn>();
   const warnings: CodeWarning[] = [];
@@ -77,9 +88,10 @@ export function classDiagramOf(
       const id = qualifiedName(type);
       const first = drawn.get(id);
       if (!first) {
-        drawn.set(id, { path, type });
+        drawn.set(id, { path, type, parts: [{ path, type }] });
       } else if (isPartOf(type, first.type)) {
-        drawn.set(id, { path: first.path, type: joinParts(first.type, type) });
+        const parts = [...first.parts, { path, type }];
+        drawn.set(id, { path: first.path, type: joinParts(first.type, type), parts });
       } else {
         const places = `${path}:${type.line} is no part of the one in ${first.path}:${first.type.line}`;
         const message = `A second type "${id}" is left out: ${places}`;
@@ -92,6 +104,17 @@ export function classDiagramOf(
 
   const sorted = chosen.sort(([a], [b]) => compareText(a, b));
   const namespaces = new Set(sorted.flatMap(([, { type }]) => type.namespace ?? []));
+  const members = new Map(
+    sorted.map(([id, { type }]) => [id, membersOf(type, publicOnly)] as const),
+  );
+  const related = relationsOf({
+    types: drawn,
+    drawn: members,
+    globalImports: unique(files.flatMap(({ model }) => model.globalImports ?? [])),
+    dependencies,
+  });
+  warnings.push(...related.warnings);
+
   const diagram: ClassDiagram = {
     kind: CLASS_DIAGRAM_KIND,
     version: CLASS_DIAGRAM_VERSION,
@@ -104,9 +127,10 @@ export function classDiagramOf(
       const unread = type.unread.filter((member) => !publicOnly || member.public).length;
       if (unread > 0)
         warnings.push({ path, line: type.line, message: unreadMessage(type, unread) });
-      return classOf(id, type, membersOf(type, publicOnly));
+      const attributes = members.get(id)!.filter((member) => !related.associated.has(member));
+      return classOf(id, type, attributes);
     }),
-    relations: [],
+    relations: related.relations,
   };
   return { diagram, warnings };
 }

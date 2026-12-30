@@ -2,7 +2,7 @@
 // diagram: a lane after the one it followed, a node at its old position unless another node stands
 // there; then both are laid out together.
 
-import type { Rect, SvgOptions } from '@gravionlabs/cartouche-format';
+import { annotationIds, type Rect, type SvgOptions } from '@gravionlabs/cartouche-format';
 import { changeSummary, type Mark, merge, pair } from '@gravionlabs/cartouche-drawing';
 import { diffActivityDiagrams } from './diff';
 import { layoutActivityDiagram } from './layout';
@@ -38,11 +38,12 @@ function together(
   const flows = byId(from.flows, to.flows);
 
   // An id of something removed may name something else in the new diagram, also where that refers
-  // to nothing: what is put back must not give it a meaning.
+  // to nothing or is a note or frame: what is put back must not give it a meaning.
   const taken = new Set([
     ...[...newLanes, ...to.nodes, ...to.flows].map(({ id }) => id),
     ...to.nodes.flatMap(({ lane }) => lane ?? []),
     ...to.flows.flatMap((f) => [f.from, f.to]),
+    ...annotationIds(to),
   ]);
   const newIds = new Map<string, string>();
   for (const { id } of [...lanes.removed, ...nodes.removed, ...flows.removed]) {

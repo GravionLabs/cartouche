@@ -15,9 +15,44 @@
     "direction": { "enum": ["top-bottom", "bottom-top", "left-right", "right-left"] },
     "spacing": { "enum": ["compact", "normal", "spacious"] },
     "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } },
-    "relationships": { "type": "array", "items": { "$ref": "#/$defs/relationship" } }
+    "relationships": { "type": "array", "items": { "$ref": "#/$defs/relationship" } },
+    "annotations": {
+      "type": "array",
+      "items": { "anyOf": [{ "$ref": "#/$defs/note" }, { "$ref": "#/$defs/frame" }] }
+    }
   },
   "$defs": {
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "note" },
+        "text": { "$ref": "#/$defs/requiredText" },
+        "to": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "position": { "$ref": "#/$defs/point" }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "around"],
+      "properties": {
+        "id": { "$ref": "#/$defs/requiredText" },
+        "type": { "const": "frame" },
+        "name": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "around": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/requiredText" } }
+      }
+    },
+    "color": {
+      "anyOf": [
+        { "enum": ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"] },
+        { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      ]
+    },
     "requiredText": { "type": "string", "minLength": 1 },
     "cardinality": { "enum": ["one", "zero-or-one", "many", "zero-or-many"] },
     "point": {

@@ -71,7 +71,16 @@ The container does neither TLS nor authentication; a reverse proxy does. To serv
 Keep using `BASE_HREF` for every later build, for example in a file `.env` next to `compose.yaml`.
 
 Keep the headers that the container sets. If the proxy adds its own `Content-Security-Policy`, the browser applies
-both, so it must allow what the app needs: scripts from the same origin, and inline styles.
+both, so it must allow what the app needs:
+
+| Directive | Why |
+| :-- | :-- |
+| `script-src 'self' 'wasm-unsafe-eval'` | Scripts come from the same origin only. `'wasm-unsafe-eval'` lets the browser compile WebAssembly: the parser that reads [C# files](guide/class-diagrams.md#from-c). It does not allow JavaScript from text; `'unsafe-eval'` is not needed. |
+| `connect-src 'self'` | The app fetches the parser from `wasm/` below its own address, once a C# file is opened. Nothing is sent: the code stays in the browser. |
+| `style-src 'self' 'unsafe-inline'` | Styles are also set at run time. |
+
+Another server for the static files should send `.wasm` as `application/wasm` and compressed: the parser has 5 MB, and
+a fraction of that compressed.
 
 ## What is served
 

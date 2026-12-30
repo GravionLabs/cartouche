@@ -1,3 +1,4 @@
+import { ANNOTATION_FIELDS } from '@gravionlabs/cartouche-format';
 import {
   ACTIVITY_DIAGRAM_KIND,
   ACTIVITY_DIAGRAM_VERSION,
@@ -19,23 +20,28 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { itRefusesBadInput, itRoundTrips, nonEmpty, RUNS } from '../testing-arbitraries';
+import { annotated, itRefusesBadInput, itRoundTrips, nonEmpty, RUNS } from '../testing-arbitraries';
 import { diagrams } from './arbitraries';
+import { activityDiagramAnnotations } from './annotations';
 import { FIELDS } from './fields';
 
+const withAnnotations = annotated(diagrams, (diagram) =>
+  activityDiagramAnnotations.targets(diagram),
+);
+
 describe('activity diagram file, property-based', () => {
-  itRoundTrips(diagrams, parseActivityDiagram, serializeActivityDiagram);
+  itRoundTrips(withAnnotations, parseActivityDiagram, serializeActivityDiagram);
   itRefusesBadInput(
-    diagrams,
+    withAnnotations,
     parseActivityDiagram,
     serializeActivityDiagram,
     { kind: ACTIVITY_DIAGRAM_KIND, version: ACTIVITY_DIAGRAM_VERSION, name: 'A' },
-    [...new Set(Object.values(FIELDS).flat())],
+    [...new Set([...Object.values(FIELDS), ...Object.values(ANNOTATION_FIELDS)].flat())],
   );
 });
 
 describe('activity diagram JSON, property-based', () => {
-  itRoundTrips(diagrams, parseActivityDiagram, serializeActivityDiagramJson);
+  itRoundTrips(withAnnotations, parseActivityDiagram, serializeActivityDiagramJson);
 });
 
 /** An edit with ids of the diagram, or ones it does not have. */

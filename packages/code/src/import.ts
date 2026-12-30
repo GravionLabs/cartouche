@@ -32,6 +32,13 @@ export interface ImportCodeOptions {
   readonly publicOnly?: boolean;
   /** Leaves out attributes and methods, but not the values of an enumeration. */
   readonly withoutMembers?: boolean;
+  /** Adds a dependency to each type that only the methods of a class use. */
+  readonly dependencies?: boolean;
+  /**
+   * Awaited before each file is parsed. Parsing blocks the program, so one with a user interface
+   * yields here. What it throws ends the import.
+   */
+  readonly beforeFile?: () => Promise<void>;
 }
 
 export interface ImportedCode {
@@ -64,6 +71,7 @@ export async function importCode(
     (a, b) => compareText(a.path, b.path) || compareText(a.content, b.content),
   );
   for (const { path, content } of sorted) {
+    await options.beforeFile?.();
     const language = languageOf(path);
     if (!language) {
       const message = 'The file is left out: its language is not one that is read';

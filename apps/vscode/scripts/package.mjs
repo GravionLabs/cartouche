@@ -20,12 +20,12 @@ import { writeIcon } from './icon.mjs';
 
 /**
  * The most bytes the .vsix may have. Who installs the extension downloads all of it, and a dependency, font or
- * WebAssembly that is bundled by accident shows in its size only. It had 2.76 MB when this was set (2026-12-26):
- * about 20 % are left for features, less than a second copy of the WebAssembly of the PNG export (0.95 MB
- * packed) needs. It is raised only for something that is meant to be in the file, with the reason and the new
+ * WebAssembly that is bundled by accident shows in its size only. It had 3.61 MB when this was set (2026-12-30),
+ * with the parser of "Class Diagram from Code…" (tree-sitter and the grammar of C#): about 20 % are left for
+ * features, less than a second copy of the WebAssembly of the PNG export (0.95 MB packed) needs. It is raised only for something that is meant to be in the file, with the reason and the new
  * size in the pull request, never only to make a check pass.
  */
-const SIZE_BUDGET = 3_300_000;
+const SIZE_BUDGET = 4_300_000;
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const repository = resolve(root, '../..');
@@ -69,6 +69,7 @@ const inExtension = [
   'packages/markdown',
 ];
 const drawnWith = [
+  'packages/code',
   'packages/format',
   'packages/drawing',
   'packages/uml',

@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { deploymentDiagramAnnotations } from './annotations';
 import { renderDeploymentDiagramDiffSvg } from './compare';
 import { diffDeploymentDiagrams } from './diff';
 import { type DeploymentDiagramLayout, layoutDeploymentDiagram } from './layout';
@@ -16,7 +17,7 @@ import { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './se
 import { renderDeploymentDiagramSvg } from './svg';
 import { validateDeploymentDiagram } from './validate';
 
-const LISTS = ['elements', 'relations'] as const;
+const LISTS = ['elements', 'relations', 'annotations'] as const;
 
 /** What deployment diagrams offer of their kind, without the reader of Compose files. */
 export const deploymentDiagramViewKind: DiagramKind<DeploymentDiagram, DeploymentDiagramLayout> = {
@@ -42,15 +43,17 @@ export const deploymentDiagramViewKind: DiagramKind<DeploymentDiagram, Deploymen
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
-      const index = model[list].findIndex(({ id }) => id === elementId);
+      const index = (model[list] ?? []).findIndex(({ id }) => id === elementId);
       if (index >= 0) return [list, index];
     }
     return undefined;
   },
   elementAt(model, [list, index]) {
     const known = LISTS.find((name) => name === list);
-    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+    return known && typeof index === 'number' ? model[known]?.[index]?.id : undefined;
   },
+
+  annotations: deploymentDiagramAnnotations,
 
   exporters: [
     {

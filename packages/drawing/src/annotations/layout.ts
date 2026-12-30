@@ -81,6 +81,8 @@ export function annotateLinked(
   { elements, routes, labels, ids, headingOf }: LinkedDrawing,
 ): { elements: Map<string, Rect>; annotations: AnnotationLayout } {
   const boxes = new Map(elements);
+  // A line as it is drawn, which the rectangle in `elements` need not be.
+  for (const [id, points] of routes) boxes.set(id, unionRects(points.map(asRect)));
   for (const { linkId, box } of labels) boxes.set(linkId, unionRects([boxes.get(linkId)!, box]));
   const placed = layoutAnnotations(annotations, {
     boxes,

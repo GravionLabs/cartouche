@@ -25,6 +25,7 @@ export interface ImportValues {
   readonly 'max-types'?: string | undefined;
   readonly 'public-only'?: boolean | undefined;
   readonly 'without-members'?: boolean | undefined;
+  readonly dependencies?: boolean | undefined;
   readonly force?: boolean | undefined;
 }
 
@@ -33,7 +34,7 @@ export async function importCommand(
   values: ImportValues,
   io: CommandIO,
 ): Promise<number> {
-  const { out, name, 'max-types': maxTypes, force = false } = values;
+  const { out, name, 'max-types': maxTypes, dependencies = false, force = false } = values;
   const publicOnly = values['public-only'] ?? false;
   const withoutMembers = values['without-members'] ?? false;
   if (inputs.length === 0) throw new UsageError('No files or folders.');
@@ -48,6 +49,7 @@ export async function importCommand(
     maxTypes: limit,
     publicOnly,
     withoutMembers,
+    dependencies,
   };
   let imported;
   try {

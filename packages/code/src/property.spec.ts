@@ -56,6 +56,12 @@ const TOKENS = [
   ' this[int i] ',
   ' operator + ',
   '(int X, string Y)',
+  ' : ',
+  ' using A = ',
+  ' global using ',
+  '[]',
+  '?',
+  'List<',
 ];
 
 /** A piece of a sample file. */
@@ -90,11 +96,15 @@ const files = fc
   .array(fc.oneof(content, changed), { maxLength: 4 })
   .map((contents) => contents.map((text, i): CodeFile => ({ path: `${i}.cs`, content: text })));
 
-const options = fc.record({ publicOnly: fc.boolean(), withoutMembers: fc.boolean() });
+const options = fc.record({
+  publicOnly: fc.boolean(),
+  withoutMembers: fc.boolean(),
+  dependencies: fc.boolean(),
+});
 
 async function run(
   input: readonly CodeFile[],
-  chosen: { publicOnly: boolean; withoutMembers: boolean },
+  chosen: { publicOnly: boolean; withoutMembers: boolean; dependencies: boolean },
 ): Promise<ImportedCode | undefined> {
   try {
     return await importCode(input, { name: 'Any', ...chosen }, () => Promise.resolve(parser));
@@ -106,7 +116,8 @@ async function run(
 
 describe('importCode, property-based', () => {
   it('reads members from the sample files', async () => {
-    const result = await run(csharpSamples, { publicOnly: false, withoutMembers: false });
+    const all = { publicOnly: false, withoutMembers: false, dependencies: true };
+    const result = await run(csharpSamples, all);
     const members = result!.diagram.classes.flatMap((c) => [...c.attributes, ...c.methods]);
     expect(members.length).toBeGreaterThan(20);
     expect(parseClassDiagram(serializeClassDiagram(result!.diagram))).toEqual(result!.diagram);
@@ -126,6 +137,8 @@ describe('importCode, property-based', () => {
         }
         const errors = validateClassDiagram(diagram).filter(({ severity }) => severity === 'error');
         expect(errors).toEqual([]);
+        const ids = diagram.relations.map(({ id }) => id);
+        expect(new Set(ids).size).toBe(ids.length);
         const text = serializeClassDiagram(diagram);
         expect(parseClassDiagram(text)).toEqual(diagram);
 
