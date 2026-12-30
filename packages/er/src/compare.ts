@@ -13,8 +13,10 @@ import {
   fieldChanges,
   type Mark,
   merge,
+  mergeAnnotations,
   pair,
   roomFor,
+  withoutCovering,
 } from '@gravionlabs/cartouche-drawing';
 import { attributeFields, diffErDiagrams, matchAttributes } from './diff';
 import { layoutErDiagram } from './layout';
@@ -53,13 +55,16 @@ function together(
     ...[...to.entities, ...to.relationships].map(({ id }) => id),
     ...annotationIds(to),
   ]);
+  const free = (id: string) => {
+    let next = id;
+    while (taken.has(next)) next += '~';
+    taken.add(next);
+    return next;
+  };
   const renamed = new Map<object, string>();
   const newIds = new Map<string, string>();
   for (const value of [...entities.removed, ...relationships.removed]) {
-    let { id } = value;
-    while (taken.has(id)) id += '~';
-    taken.add(id);
-    renamed.set(value, id);
+    renamed.set(value, free(value.id));
   }
   for (const value of entities.removed) newIds.set(value.id, renamed.get(value)!);
   const at = (id: string) => newIds.get(id) ?? id;
@@ -126,7 +131,35 @@ function together(
       (r) => ({ ...r, id: renamed.get(r)!, from: at(r.from), to: at(r.to) }),
     ),
   };
-  return { diagram: makeRoom(withoutCovered(diagram, to, marks), to, marks), marks };
+  const room = makeRoom(withoutCovered(diagram, to, marks), to, marks);
+
+  const targets = new Map([
+    ...[...from.entities, ...from.relationships].map(({ id }) => [id, id] as const),
+    ...[...renamed].map(([value, id]) => [(value as { id: string }).id, id] as const),
+  ]);
+  const merged = mergeAnnotations(from.annotations ?? [], to.annotations ?? [], {
+    idOf: free,
+    targetOf: (id) => targets.get(id),
+  });
+  for (const [annotation, mark] of merged.marks) marks.set(annotation, mark);
+  if (merged.annotations.length === 0) return { diagram: room, marks };
+  const both = { ...room, annotations: merged.annotations };
+  const annotations = withoutCovering(
+    merged.annotations,
+    marks,
+    () => coverable(from),
+    () => coverable(both, (entity) => marks.get(entity) !== 'removed'),
+  );
+  return { diagram: { ...both, annotations }, marks };
+}
+
+/** What a removed note must not cover: the entities. */
+function coverable(diagram: ErDiagram, stays: (entity: Entity) => boolean = () => true) {
+  const { elements, annotations: places } = layoutErDiagram(diagram);
+  const cards = new Map(
+    diagram.entities.filter(stays).map(({ id }) => [id, elements.get(id)!] as const),
+  );
+  return { cards, places };
 }
 
 /** The attributes of a kept entity with the removed ones, each marked. */

@@ -284,7 +284,7 @@ The picture shows a note as a small card with a line to its element. A note with
 
 A frame is a colored border behind its elements, with its name above them, or below them where another text stands above; where both ends are taken, it moves along the border. A frame whose elements all lie in another frame is drawn inside that one. An unknown id in `around` is left out, and a frame without a known element is not drawn. Notes and frames do not move the elements.
 
-The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` and the text exports except [JSON](#json) and the Markdown page do not list notes and frames yet; saving a file keeps them.
+The text alternative of the picture says how many notes and frames it shows. [`cartouche diff`](../guide/command-line.md#compare) lists each one that was added, removed or changed, and its picture marks it. The text exports except [JSON](#json) and the Markdown page do not list notes and frames yet; saving a file keeps them.
 
 The Markdown page of every kind with notes or frames ends with a section "Notes and frames": a table of the notes with their text and the name of the element each leads to, and one of the frames with their name and the names of their elements; a table without a row is left out. A line, such as a relation or message, is named by its own text or label. Without one, the page of a C4 or entity-relationship diagram names it by its sentence, that of a sequence diagram names a message by its number, and that of the other kinds by what it connects (`A → B`). An unknown id is marked as unknown.
 

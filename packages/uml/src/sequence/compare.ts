@@ -2,7 +2,14 @@
 // where it stood; it has its place but no effect on activations and lifelines.
 
 import { annotationIds, type SvgOptions } from '@gravionlabs/cartouche-format';
-import { changeSummary, type Mark, content, merge, pair } from '@gravionlabs/cartouche-drawing';
+import {
+  changeSummary,
+  type Mark,
+  content,
+  merge,
+  mergeAnnotations,
+  pair,
+} from '@gravionlabs/cartouche-drawing';
 import {
   diffSequenceDiagrams,
   matchBranches,
@@ -95,6 +102,7 @@ function together(
     },
   );
 
+  const removedGroups = new Map<string, string>();
   const grouped = matchGroups(from, to);
   const changedGroups = changedIds('group');
   const groups = [
@@ -105,9 +113,10 @@ function together(
       return next;
     }),
     ...grouped.removed.map((group) => {
+      removedGroups.set(group.id, free(group.id));
       const ghost: ParticipantGroup = {
         ...group,
-        id: free(group.id),
+        id: removedGroups.get(group.id)!,
         participants: group.participants.map(person),
       };
       marks.set(ghost, 'removed');
@@ -210,8 +219,22 @@ function together(
   };
 
   const list = items(to.messages, from.messages);
+  // After the messages, so that the removed ones have their new ids.
+  const oldIds = new Set([
+    ...[...from.participants, ...(from.groups ?? [])].map(({ id }) => id),
+    ...messageIds(from.messages),
+  ]);
+  const merged = mergeAnnotations(from.annotations ?? [], to.annotations ?? [], {
+    idOf: free,
+    targetOf: (id) =>
+      oldIds.has(id)
+        ? (removedPeople.get(id) ?? removedGroups.get(id) ?? removedMessages.get(id) ?? id)
+        : undefined,
+  });
+  for (const [annotation, mark] of merged.marks) marks.set(annotation, mark);
   const diagram: SequenceDiagram = {
     ...to,
+    ...(merged.annotations.length > 0 && { annotations: merged.annotations }),
     participants,
     ...(groups.length > 0 && { groups }),
     messages: list,

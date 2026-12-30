@@ -285,3 +285,24 @@ describe('diffSequenceDiagrams', () => {
     ]);
   });
 });
+
+describe('diffSequenceDiagrams of notes and frames', () => {
+  it('lists those of the annotations after the own notes', () => {
+    const now: SequenceDiagram = {
+      ...base,
+      notes: [{ on: ['b'], after: 'submit', text: 'checks twice' }],
+      annotations: [{ id: 'n', type: 'note', text: 'Why', to: 'submit' }],
+    };
+
+    expect(
+      diffSequenceDiagrams(base, now).changes.map(({ change, element, name }) => [
+        change,
+        element,
+        name,
+      ]),
+    ).toEqual([
+      ['changed', 'note', 'checks twice'],
+      ['added', 'note', 'Why'],
+    ]);
+  });
+});

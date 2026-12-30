@@ -177,15 +177,8 @@ describe('cartouche and annotations', () => {
     });
   });
 
-  describe.each([
-    'state-diagram',
-    'component-diagram',
-    'use-case-diagram',
-    'deployment-diagram',
-    'c4-diagram',
-    'data-flow-diagram',
-    'flowchart',
-  ])('of two %ss compared', (id) => {
+  // A new kind without a diagram above or without the comparison of its notes fails here.
+  describe.each(kindRegistry.all().map(({ id }) => id))('of two %ss compared', (id) => {
     const ending = kindRegistry.get(id)!.filePatterns[0]!.slice(1);
     const [old, now] = [`old${ending}`, `now${ending}`];
     const compare = (...options: string[]) => {
@@ -221,6 +214,16 @@ describe('cartouche and annotations', () => {
       expect(marks.sort()).toEqual(['added', 'changed', 'removed', 'removed']);
       expect(svg).toContain('>About A<');
       expect(svg).toContain('1 note and 1 frame.');
+    });
+
+    it('finds no difference between the same notes and frames', async () => {
+      await compare();
+      const words = await cartouche('diff', old, old);
+      const picture = await cartouche('diff', old, old, '--to', 'svg');
+      const exported = await cartouche('export', old, '--to', 'svg');
+
+      expect([words.status, words.stdout]).toEqual([0, '']);
+      expect(picture.stdout).toBe(exported.stdout);
     });
   });
 

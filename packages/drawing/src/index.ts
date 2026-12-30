@@ -11,6 +11,12 @@ export {
   type LinkedDrawing,
 } from './annotations/layout';
 export { annotationSentence, drawAnnotations } from './annotations/svg';
+export {
+  type Coverable,
+  diffAnnotations,
+  mergeAnnotations,
+  withoutCovering,
+} from './annotations/compare';
 export { textSize, wrapText } from './text';
 export {
   changed,

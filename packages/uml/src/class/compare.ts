@@ -15,7 +15,9 @@ import {
   type Mark,
   fieldChanges,
   merge,
+  mergeAnnotations,
   pair,
+  withoutCovering,
 } from '@gravionlabs/cartouche-drawing';
 import {
   attributeSignature,
@@ -65,13 +67,16 @@ function together(
     ...to.packages.flatMap((p) => p.parent ?? []),
     ...annotationIds(to),
   ]);
+  const free = (id: string) => {
+    let next = id;
+    while (taken.has(next)) next += '~';
+    taken.add(next);
+    return next;
+  };
   const renamed = new Map<object, string>();
   const newIds = new Map<string, string>();
   for (const value of [...packages.removed, ...classes.removed, ...relations.removed]) {
-    let { id } = value;
-    while (taken.has(id)) id += '~';
-    taken.add(id);
-    renamed.set(value, id);
+    renamed.set(value, free(value.id));
   }
   for (const value of [...packages.removed, ...classes.removed]) {
     newIds.set(value.id, renamed.get(value)!);
@@ -165,7 +170,41 @@ function together(
     const mark = marks.get(old);
     if (mark) marks.set(now, mark);
   }
-  return { diagram: room.diagram, marks };
+
+  const targets = new Map([
+    ...[...from.packages, ...from.classes, ...from.relations].map(({ id }) => [id, id] as const),
+    ...[...renamed].map(([value, id]) => [(value as { id: string }).id, id] as const),
+  ]);
+  const merged = mergeAnnotations(from.annotations ?? [], to.annotations ?? [], {
+    idOf: free,
+    targetOf: (id) => targets.get(id),
+  });
+  for (const [annotation, mark] of merged.marks) marks.set(annotation, mark);
+  if (merged.annotations.length === 0) return { diagram: room.diagram, marks };
+  const both = { ...room.diagram, annotations: merged.annotations };
+  const annotations = withoutCovering(
+    merged.annotations,
+    marks,
+    () => coverable(from),
+    () => coverable(both, (value) => marks.get(value) !== 'removed'),
+  );
+  return { diagram: { ...both, annotations }, marks };
+}
+
+/** What a removed note must not cover: every class, and every package or the head of a full one. */
+function coverable(diagram: ClassDiagram, stays: (value: Class | Package) => boolean = () => true) {
+  const { elements, annotations: places } = layoutClassDiagram(diagram);
+  const holders = new Set([
+    ...diagram.packages.flatMap((p) => p.parent ?? []),
+    ...diagram.classes.flatMap((c) => c.package ?? []),
+  ]);
+  const cards = new Map(
+    [...diagram.packages, ...diagram.classes].filter(stays).map(({ id }) => {
+      const rect = elements.get(id)!;
+      return [id, holders.has(id) ? { ...rect, height: PACKAGE_HEAD } : rect] as const;
+    }),
+  );
+  return { cards, places };
 }
 
 /** The members of a kept class with the removed ones, each marked. */
