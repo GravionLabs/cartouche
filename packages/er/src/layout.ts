@@ -1,5 +1,12 @@
-import { byPair, LOOP, PARALLEL_GAP, textSize } from '@gravionlabs/cartouche-drawing';
 import {
+  byPair,
+  layoutAnnotations,
+  LOOP,
+  PARALLEL_GAP,
+  textSize,
+} from '@gravionlabs/cartouche-drawing';
+import {
+  type Annotation,
   type DiagramLayout,
   isHorizontal,
   layoutGraph,
@@ -8,15 +15,11 @@ import {
   type Size,
   SPACING_GAPS,
 } from '@gravionlabs/cartouche-format';
-import { SIGN } from './markers';
+import { END_ROOM } from './markers';
 import type { ErDiagram, Relationship } from './model';
 import { relationshipRoutes } from './ports';
+import { drawErRelationships } from './relations';
 import { entitySize } from './size';
-
-/** The radius of the corners of a line. */
-export const CORNER = 8;
-/** How much of a line an end needs: the sign and the corner before it. */
-export const END_ROOM = SIGN.length + CORNER;
 
 export interface ErDiagramLayout extends DiagramLayout {
   /**
@@ -33,6 +36,8 @@ export interface ErDiagramLayout extends DiagramLayout {
  *
  * Between two related entities it leaves room for the signs and the labels of their relationships,
  * and above and to the right of an entity related to itself room for the loops.
+ *
+ * Notes and frames come last and move nothing: they follow from the places of all the others.
  */
 export function layoutErDiagram(diagram: ErDiagram): ErDiagramLayout {
   const { direction, spacing } = diagram;
@@ -117,7 +122,39 @@ export function layoutErDiagram(diagram: ErDiagram): ErDiagramLayout {
   for (const [id, points] of routes) {
     elements.set(id, union(points.map((point) => ({ ...point, width: 0, height: 0 }))));
   }
-  return { bounds: union([...elements.values()]), elements, routes };
+  const layout = { bounds: union([...elements.values()]), elements, routes };
+  return diagram.annotations ? withAnnotations(layout, diagram, diagram.annotations) : layout;
+}
+
+/** The layout with the places of the notes and frames, which leave everything else where it is. */
+function withAnnotations(
+  layout: ErDiagramLayout,
+  diagram: ErDiagram,
+  annotated: readonly Annotation[],
+): ErDiagramLayout {
+  const { relationships, signs, texts } = drawErRelationships(diagram, layout);
+  const lines = new Map(relationships.map(({ relationship, points }) => [relationship.id, points]));
+  const boxes = new Map(layout.elements);
+  // A relationship as it is drawn, with its label.
+  for (const [id, points] of lines) {
+    boxes.set(id, union(points.map((point) => ({ ...point, width: 0, height: 0 }))));
+  }
+  for (const { relationshipId, box } of texts) {
+    boxes.set(relationshipId, union([boxes.get(relationshipId)!, box]));
+  }
+  const annotations = layoutAnnotations(annotated, {
+    boxes,
+    lines,
+    taken: [
+      ...diagram.entities.map(({ id }) => boxes.get(id)!),
+      ...signs,
+      ...texts.map(({ box }) => box),
+    ],
+  });
+  const elements = new Map(layout.elements);
+  for (const [id, { box }] of annotations.frames) elements.set(id, box);
+  for (const [id, box] of annotations.notes) elements.set(id, box);
+  return { ...layout, bounds: union([...elements.values()]), elements, annotations };
 }
 
 /** The room the relationships between the same two entities need between them. */

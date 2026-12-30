@@ -2,7 +2,12 @@
 // new diagram, where it stays at its old position unless something new stands there; then both are laid
 // out together, and what a card with removed attributes would cover makes room for it.
 
-import type { Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
+import {
+  annotationIds,
+  type Point,
+  type Rect,
+  type SvgOptions,
+} from '@gravionlabs/cartouche-format';
 import {
   changeSummary,
   fieldChanges,
@@ -44,7 +49,10 @@ function together(
   const relationships = byId(from.relationships, to.relationships);
 
   // An id of something removed may name something else in the new diagram.
-  const taken = new Set([...to.entities, ...to.relationships].map(({ id }) => id));
+  const taken = new Set([
+    ...[...to.entities, ...to.relationships].map(({ id }) => id),
+    ...annotationIds(to),
+  ]);
   const renamed = new Map<object, string>();
   const newIds = new Map<string, string>();
   for (const value of [...entities.removed, ...relationships.removed]) {

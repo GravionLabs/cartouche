@@ -93,6 +93,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `lanes` | no | list of [lanes](#lane), in the order of the lanes |
 | `nodes` | no | list of nodes |
 | `flows` | no | list of flows |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 ### Lane
 
@@ -181,10 +182,51 @@ Whether a diamond splits or merges, and whether a bar forks or joins, follows fr
 
 A flow may lead back to an earlier node.
 
+### Notes and frames
+
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). They have no meaning for the model.
+
+| Field of a note | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `note` |
+| `text` | yes | text |
+| `to` | no | the `id` of the lane, node or flow its line leads to |
+| `color` | no | as for a node |
+| `position` | no | `x` and `y`, the top-left corner |
+
+| Field of a frame | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `frame` |
+| `name` | no | text |
+| `color` | no | as for a node |
+| `around` | yes | list of the `id`s of lanes, nodes and flows, at least one |
+
+A frame has no position and no size: both follow from its elements. A note or frame cannot name another one.
+
+```yaml
+annotations:
+  - id: why-first
+    type: note
+    text: Before packing, so that nothing is sent unpaid.
+    to: bill
+  - id: money
+    type: frame
+    name: Money
+    around: [pack, bill]
+```
+
+The picture shows a note as a small card with a line to its element. A note with a `position` stands there. Any other stands beside its element, or below the diagram when it has no known `to` or there is no room beside it, and covers no node, guard, name of a decision or of a lane or other note. A note that lies on its element has no line.
+
+A frame is a colored border behind its elements, with its name above them, or below them where another text stands above. A frame whose elements all lie in another frame is drawn inside that one. An unknown id in `around` is left out, and a frame without a known element is not drawn. Notes and frames do not move the elements. A frame around nodes of several lanes encloses them and changes no lane.
+
+The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` and the text exports except [JSON](#json) do not list notes and frames yet; saving a file keeps them.
+
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `nodes[2].name`.
-- The `id` of a lane, node or flow is unique in the whole document.
+- The `id` of a lane, node, flow, note or frame is unique in the whole document.
 - Whether `from`, `to` and `lane` name something that exists is not a matter of the format: such a diagram opens.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
@@ -212,6 +254,9 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | a flow out of a fork has a guard | warning | `guard-after-fork` | `flows[i].guard` |
 | a decision or fork has exactly one flow in and one out | warning | `needless-node` | `nodes[i]` |
 | a flow leads between the same nodes as an earlier one, in the same direction, with the same guard or also none | warning | `duplicate-flow` | `flows[i]` |
+| `to` of a note is no lane, node or flow | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no lane, node or flow | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
 The findings on flows come first, then those on nodes, then the one on the diagram as a whole.
 

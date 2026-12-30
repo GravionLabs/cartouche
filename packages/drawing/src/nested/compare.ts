@@ -4,6 +4,8 @@
 
 import {
   ancestorsOf,
+  type Annotated,
+  annotationIds,
   type DiagramLayout,
   type ElementChange,
   nestingOf,
@@ -47,11 +49,12 @@ export function together<D, E extends NestedElement, L extends NestedLink>(
   const links = byId(oldLinks, newLinks);
 
   // An id of something removed may name something else in the new diagram, also where that refers
-  // to nothing: what is put back must not give it a meaning.
+  // to nothing or is a note or frame: what is put back must not give it a meaning.
   const taken = new Set([
     ...[...newElements, ...newLinks].map(({ id }) => id),
     ...newElements.flatMap((e) => e.parent ?? []),
     ...newLinks.flatMap((l) => [l.from, l.to]),
+    ...annotationIds(to as Annotated),
   ]);
   const rename = (removed: readonly { readonly id: string }[]) => {
     const ids = new Map<string, string>();

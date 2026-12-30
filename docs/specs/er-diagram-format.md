@@ -65,6 +65,7 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `spacing` | no | `compact`, `normal`, `spacious` |
 | `entities` | no | list of entities |
 | `relationships` | no | list of relationships |
+| `annotations` | no | list of [notes and frames](#notes-and-frames) |
 
 ### Entity
 
@@ -109,10 +110,51 @@ Entities without a `position` are placed in layers, in the `direction` and `spac
 
 A relationship ends in a crow's foot sign on each card: two bars for `one`, a circle and a bar for `zero-or-one`, a bar and a foot for `many`, a circle and a foot for `zero-or-many`. A relationship of an entity to itself is a loop at the top right corner of its card. A relationship to an entity that does not exist is not drawn.
 
+### Notes and frames
+
+The list `annotations` holds notes and colored frames around a group of elements ([ADR 0975](../adr/0975-notes-and-frames.md)). They have no meaning for the model.
+
+| Field of a note | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `note` |
+| `text` | yes | text |
+| `to` | no | the `id` of the entity or relationship its line leads to |
+| `color` | no | as for an entity |
+| `position` | no | `x` and `y`, the top-left corner |
+
+| Field of a frame | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `type` | yes | `frame` |
+| `name` | no | text |
+| `color` | no | as for an entity |
+| `around` | yes | list of the `id`s of entities and relationships, at least one |
+
+A frame has no position and no size: both follow from its elements. A note or frame cannot name another one.
+
+```yaml
+annotations:
+  - id: why-kept
+    type: note
+    text: Kept for ten years.
+    to: order
+  - id: sales
+    type: frame
+    name: Sales
+    around: [customer, order]
+```
+
+The picture shows a note as a small card with a line to its element. A note with a `position` stands there. Any other stands beside its element, or below the diagram when it has no known `to` or there is no room beside it, and covers no entity, sign of a relationship, label or other note. A note that lies on its element has no line.
+
+A frame is a colored border behind its elements, with its name above them, or below them where another text stands above. A frame whose elements all lie in another frame is drawn inside that one. An unknown id in `around` is left out, and a frame without a known element is not drawn. Notes and frames do not move the elements.
+
+The text alternative of the picture says how many notes and frames it shows. The picture of a comparison shows those of the newer diagram without marks. `cartouche diff` and the text exports except [JSON](#json) do not list notes and frames yet; saving a file keeps them.
+
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `entities[1].attributes[0].key`.
-- The `id` of an entity or relationship is unique in the whole document.
+- The `id` of an entity, relationship, note or frame is unique in the whole document.
 - Whether `from` and `to` name an entity is not a matter of the format: such a diagram opens, and validation reports it.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
@@ -133,6 +175,9 @@ Each code with its severity and one sentence is on [the lint rules page](../guid
 | an attribute is `key` and `optional` | warning | `optional-key` | `entities[i].attributes[j]` |
 | two entities have the same name | warning | `duplicate-entity-name` | `entities[i].name` of each but the first |
 | two relationships have the same ends and label, in either direction | warning | `duplicate-relationship` | `relationships[i]` of the later one |
+| `to` of a note is no entity or relationship | error | `unknown-note-target` | `annotations[i].to` |
+| an entry of `around` of a frame is no entity or relationship | error | `unknown-frame-element` | `annotations[i].around[j]` |
+| a frame names an element more than once | warning | `repeated-frame-element` | `annotations[i].around[j]` of each but the first |
 
 Names are compared exactly, so `id` and `Id` are two names. The findings of relationships come first, then those of the entities.
 
