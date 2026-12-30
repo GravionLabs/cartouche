@@ -9,7 +9,7 @@
 | the [desktop app](desktop.md#installers) for macOS, Windows and Linux | GitHub release |
 | the VS Code extension, `cartouche-vscode-<version>.vsix` | GitHub release; the same file on the Visual Studio Marketplace and Open VSX, once [their secrets](#publish-the-extension-to-the-stores) are set |
 | the command, `gravionlabs-cartouche-<version>.tgz`, and the same file as `cartouche.tgz` | GitHub release |
-| `SHA256SUMS`, attested, and the list of the dependencies, `sbom.spdx.json` | GitHub release |
+| `SHA256SUMS`, with an attestation of each file it lists, and the list of the dependencies, `sbom.spdx.json` | GitHub release |
 | the [web app as an image](self-hosting.md), for amd64 and arm64 | `ghcr.io/gravionlabs/cartouche` |
 
 [The action](guide/command-line.md#in-github-actions) (`action.yml`) downloads `cartouche.tgz` and `SHA256SUMS` by these names, so both stay.
@@ -34,8 +34,25 @@ Each commit is one entry. Its type chooses the group, and the groups are in this
 2. Only when all of that is green, the image is pushed.
 3. The GitHub release is written as a draft with all files and then published. That creates the tag `v<version>`.
 4. The extension of the release goes to the Visual Studio Marketplace and to Open VSX, each in its own job ([ADR 0129](adr/0129-extension-stores.md)). A store without its secret is skipped with a notice.
+5. Beside them, the job "Check what users get" tries the release as a user does, with [`scripts/check-release.sh`](../scripts/check-release.sh): it pulls the image of the version without a login and starts it, installs the command from the [address of the guide](guide/command-line.md#install) and compares `cartouche --version` with the tag, and verifies the checksum and the attestation of every file that `SHA256SUMS` lists. `SHA256SUMS` itself and the image have no attestation.
 
 When something fails, use "Re-run failed jobs": before step 3 there is no release and no tag. When a store fails, the release is out already; the second run publishes only what the store does not have. It takes the file of the first run, which is kept for seven days; after that the next release publishes. A tag cannot be moved or deleted, so a bad release is followed by a new one.
+
+### When the check of the release fails
+
+The release is out already; the red job says that users cannot install it, or not completely. Run the check by hand, with Docker, npm and a signed-in `gh`, to see it again:
+
+```sh
+scripts/check-release.sh <version>
+```
+
+Its last line names what failed:
+
+- **image**: when the pull asks for a login, the package is private: [make it public](#make-the-image-public), as after the first release. A registry or runner that did not answer passes with "Re-run failed jobs".
+- **command**: the address of the guide leads to the release that is marked "Latest". When that is not this one, mark it (`gh release edit v<version> --latest --repo GravionLabs/cartouche`) and re-run the job. After a newer release the address leads to that one, so this part no longer passes for an older version. A tarball that does not install needs a fix and a new release.
+- **files**: a download that failed passes on a re-run. A file that differs from `SHA256SUMS` or has no attestation is not to be trusted: find out who changed the release, and follow it with a new one.
+
+A tag cannot be moved or deleted: what is wrong in the files is fixed by the next release.
 
 ## Keep the files of the release
 
