@@ -38,13 +38,18 @@ export type EditorMessage = Versioned &
     | { readonly type: 'confirm'; readonly id: string; readonly question: Question }
     | { readonly type: 'copy'; readonly id: string; readonly text: string }
     /**
+     * Opens the diagram that `path` names, as it is written in the document. The extension alone
+     * decides which file that is and whether it may be opened.
+     */
+    | { readonly type: 'open-linked'; readonly id: string; readonly path: string }
+    /**
      * The text the document is to have if the editor is closed now, made on `version`; `null` when
      * the edits sent say it all. Replaces the draft before; an `edit` does too. Has no answer.
      */
     | { readonly type: 'draft'; readonly text: string | null; readonly version: number }
   );
 
-export const FAILURE_CODES = ['changed-on-disk', 'denied', 'other'] as const;
+export const FAILURE_CODES = ['changed-on-disk', 'denied', 'not-found', 'other'] as const;
 export type FailureCode = (typeof FAILURE_CODES)[number];
 
 /** Extension → editor. */
@@ -58,6 +63,8 @@ export type HostMessage = Versioned &
         readonly version: number;
         /** Set when the document cannot be written; the editor then only shows it. */
         readonly readOnly?: true;
+        /** The name of the file of the document; left out when it was never saved. */
+        readonly file?: string;
       }
     | {
         readonly type: 'failed';
@@ -68,12 +75,15 @@ export type HostMessage = Versioned &
     /** The answer to `confirm`; `null` when cancelled. */
     | { readonly type: 'answer'; readonly id: string; readonly answer: string | null }
     | { readonly type: 'copied'; readonly id: string }
+    /** The answer to `open-linked`: VS Code shows the diagram. */
+    | { readonly type: 'opened'; readonly id: string }
     /** The document changed, and not by an edit of the editor. */
     | {
         readonly type: 'changed';
         readonly text: string;
         readonly version: number;
         readonly readOnly?: true;
+        readonly file?: string;
       }
   );
 
@@ -100,6 +110,10 @@ export function parseEditorMessage(data: unknown): EditorMessage | null {
     }
     case 'copy':
       return isText(text) ? { v: PROTOCOL_VERSION, type, id, text } : null;
+    case 'open-linked': {
+      const path = data['path'];
+      return isText(path) ? { v: PROTOCOL_VERSION, type, id, path } : null;
+    }
     default:
       return null;
   }
@@ -109,17 +123,21 @@ export function parseEditorMessage(data: unknown): EditorMessage | null {
 export function parseHostMessage(data: unknown): HostMessage | null {
   if (!isObject(data) || data['v'] !== PROTOCOL_VERSION) return null;
   const { type, id, text, version } = data;
-  const readOnly = data['readOnly'] === true ? ({ readOnly: true } as const) : {};
+  const file = data['file'];
+  const about = {
+    ...(data['readOnly'] === true && { readOnly: true as const }),
+    ...(isText(file) && { file }),
+  };
   if (type === 'changed') {
     return isText(text) && isVersion(version)
-      ? { v: PROTOCOL_VERSION, type, text, version, ...readOnly }
+      ? { v: PROTOCOL_VERSION, type, text, version, ...about }
       : null;
   }
   if (!isText(id)) return null;
   switch (type) {
     case 'document':
       return isText(text) && isVersion(version)
-        ? { v: PROTOCOL_VERSION, type, id, text, version, ...readOnly }
+        ? { v: PROTOCOL_VERSION, type, id, text, version, ...about }
         : null;
     case 'failed': {
       const code = FAILURE_CODES.find((candidate) => candidate === data['code']);
@@ -131,6 +149,7 @@ export function parseHostMessage(data: unknown): HostMessage | null {
       return answer === null || isText(answer) ? { v: PROTOCOL_VERSION, type, id, answer } : null;
     }
     case 'copied':
+    case 'opened':
       return { v: PROTOCOL_VERSION, type, id };
     default:
       return null;

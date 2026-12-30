@@ -11,7 +11,7 @@ import { provideEditorKinds } from '../documents/editor-kind';
 import { SESSION_PAUSE } from '../documents/session-sync';
 import { SETTINGS_TAB } from '../documents/settings-tab';
 import { addBox, BoxCanvas, type Boxes } from '../documents/testing-kind';
-import { type HostAbility, HostError } from '../host/host';
+import { type FileRef, type HostAbility, HostError } from '../host/host';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { Selection } from '../documents/view-state';
@@ -52,9 +52,10 @@ describe('SessionEditor', () => {
     document: string,
     readOnly = false,
     abilities: HostAbility[] = ['document-session'],
+    file?: FileRef,
   ) {
     host = new MemoryHost({ abilities, document });
-    session = watched(host, readOnly);
+    session = watched(host, readOnly, file);
     typing = undefined;
     const codeEditor = async (_: HTMLElement, options: CodeEditorOptions) => {
       typing = options;
@@ -187,6 +188,56 @@ describe('SessionEditor', () => {
     expect(element.querySelector(selector)).not.toBeNull();
     await sent();
     expect(session.edits).toEqual([]);
+  });
+
+  describe('the reference of a sequence diagram', () => {
+    const abilities: HostAbility[] = ['document-session', 'linked-files'];
+    const file: FileRef = { name: 'a.uml.yaml' };
+    const reference = [
+      'kind: sequence-diagram',
+      'version: 1',
+      'name: S',
+      'participants:',
+      '  - { id: a, name: A, kind: actor }',
+      'messages:',
+      '  - { id: login, ref: Sign in, over: [a], file: sub/b.uml.yaml }',
+      '',
+    ].join('\n');
+    const select = async () => {
+      fixture.debugElement
+        .query(By.directive(SequenceCanvas))
+        .injector.get(Selection)
+        .set(['login']);
+      await settle();
+    };
+    const entry = () => element.querySelector<HTMLButtonElement>('[data-action="open-linked"]');
+
+    it('opens its diagram through the host, and names the path when that fails', async () => {
+      await start(reference, false, abilities, file);
+      const openLinked = vi.spyOn(host, 'openLinked').mockResolvedValue(null);
+      await select();
+
+      entry()!.click();
+      await settle();
+      expect(openLinked).toHaveBeenCalledWith(file, 'sub/b.uml.yaml', expect.any(Array));
+      expect(element.querySelector('cx-inspector-frame [role="alert"]')).toBeNull();
+
+      openLinked.mockRejectedValue(new HostError('not-found', 'There is no such file.'));
+      entry()!.click();
+      await settle();
+      expect(
+        element.querySelector('cx-inspector-frame [role="alert"]')!.textContent!.trim(),
+      ).toContain('"sub/b.uml.yaml" could not be opened: There is no such file.');
+      expect(session.edits).toEqual([]);
+    });
+
+    it('has no entry while the document was never saved', async () => {
+      await start(reference, false, abilities);
+      await select();
+
+      expect(element.querySelector('[name="file"]')).not.toBeNull();
+      expect(entry()).toBeNull();
+    });
   });
 
   it('sends a waiting change at once when the window loses the focus', async () => {

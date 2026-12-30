@@ -39,6 +39,24 @@ export class Views implements vscode.Disposable {
     await vscode.commands.executeCommand('vscode.openWith', uri, view);
   }
 
+  /** Shows a file as a diagram, whatever the setting says: in its tab, or else in a new one. */
+  async showDiagram(uri: vscode.Uri): Promise<void> {
+    const shown = vscode.window.tabGroups.all.find(({ tabs }) =>
+      tabs.some(
+        ({ input }) =>
+          input instanceof vscode.TabInputCustom &&
+          input.viewType === VIEW_TYPE &&
+          input.uri.toString() === uri.toString(),
+      ),
+    );
+    if (!shown) this.ask(uri);
+    // No preview, which would take the place of the tab the user comes from if that is one.
+    await vscode.commands.executeCommand('vscode.openWith', uri, VIEW_TYPE, {
+      preview: false,
+      ...(shown && { viewColumn: shown.viewColumn }),
+    });
+  }
+
   /**
    * VS Code is about to show a diagram. Opened by VS Code itself it gives way to the text if the
    * setting says so; switched to from the text it stays. Resolves to whether it gave way.

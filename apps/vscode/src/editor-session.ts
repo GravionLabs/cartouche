@@ -8,12 +8,15 @@ import {
   PROTOCOL_VERSION,
   type Question,
 } from '@gravionlabs/cartouche-editor-protocol';
+import { LinkedPathError } from './linked-path';
 
 export interface TextState {
   readonly text: string;
   readonly version: number;
   /** Set when the document cannot be written; it then takes no edit and no draft. */
   readonly readOnly?: true;
+  /** The name of its file; left out when it was never saved. */
+  readonly file?: string;
 }
 
 /** The text document behind one editor, as far as a session needs it. */
@@ -28,6 +31,11 @@ export interface SessionView {
   post(message: HostMessage): void;
   confirm(question: Question): PromiseLike<string | null>;
   copy(text: string): PromiseLike<void>;
+  /**
+   * Opens the diagram that a path of the document names; fails with a {@link LinkedPathError} when it
+   * is missing or may not be opened.
+   */
+  openLinked(path: string): PromiseLike<void>;
 }
 
 type Reply = HostMessage extends infer M ? (M extends HostMessage ? Omit<M, 'v'> : never) : never;
@@ -83,6 +91,12 @@ export class EditorSession {
         void this.answer(id, async () => {
           await this.view.copy(message.text);
           this.post({ type: 'copied', id });
+        });
+        break;
+      case 'open-linked':
+        void this.answer(id, async () => {
+          await this.view.openLinked(message.path);
+          this.post({ type: 'opened', id });
         });
         break;
     }
@@ -167,7 +181,8 @@ export class EditorSession {
     try {
       await work();
     } catch (error) {
-      this.fail(id, 'other', error instanceof Error ? error.message : String(error));
+      const code = error instanceof LinkedPathError ? error.code : 'other';
+      this.fail(id, code, error instanceof Error ? error.message : String(error));
     }
   }
 

@@ -39,10 +39,10 @@ interface Waiting {
 
 /**
  * The host inside a webview of VS Code. VS Code owns the document, with its undo, saving and unsaved
- * state, so its abilities are `document-session` and, where the clipboard of the webview takes
- * pictures, `clipboard-image`; files are opened and saved by VS Code itself. The page writes a picture
- * to the clipboard itself, as the API of VS Code takes text only. All else goes to the extension as
- * messages of `@gravionlabs/cartouche-editor-protocol`.
+ * state, so its abilities are `document-session`, `linked-files` and, where the clipboard of the
+ * webview takes pictures, `clipboard-image`; files are opened and saved by VS Code itself. The page
+ * writes a picture to the clipboard itself, as the API of VS Code takes text only. All else goes to
+ * the extension as messages of `@gravionlabs/cartouche-editor-protocol`.
  */
 export class VsCodeHost implements Host {
   readonly abilities: ReadonlySet<HostAbility>;
@@ -62,6 +62,7 @@ export class VsCodeHost implements Host {
   ) {
     this.abilities = new Set<HostAbility>([
       'document-session',
+      'linked-files',
       ...(takesPictures(view) ? (['clipboard-image'] as const) : []),
     ]);
     messages.addEventListener('message', (event) => this.receive(event.data));
@@ -160,8 +161,13 @@ export class VsCodeHost implements Host {
     throw new HostUnsupportedError('folder-edit');
   }
 
-  async openLinked(): Promise<never> {
-    throw new HostUnsupportedError('linked-files');
+  /**
+   * The extension knows the file of the document and which diagrams it is, so only the path is sent;
+   * VS Code shows the file.
+   */
+  async openLinked(_open: FileRef, path: string): Promise<null> {
+    await this.ask({ type: 'open-linked', path });
+    return null;
   }
 
   /** A webview of VS Code cannot open a print dialog. */
@@ -220,6 +226,12 @@ function sessionDocument({
   text,
   version,
   readOnly,
+  file,
 }: Extract<HostMessage, { type: 'document' | 'changed' }>): SessionDocument {
-  return readOnly ? { text, version, readOnly } : { text, version };
+  return {
+    text,
+    version,
+    ...(readOnly && { readOnly }),
+    ...(file !== undefined && { file: { name: file } }),
+  };
 }
