@@ -26,7 +26,20 @@ pub struct Document {
 /// Reads a diagram. A file that is not UTF-8 is refused rather than read with losses, which a save
 /// would then write back, and one larger than [`MAX_BYTES`] is refused from its size.
 pub fn read(path: &Path) -> Result<Document, Error> {
-    let bytes = bytes(path)
+    document(path, bytes(path))
+}
+
+/// As [`read`], from a file that is open already: what `path` leads to by now is not read.
+pub(crate) fn read_open(path: &Path, file: File) -> Result<Document, Error> {
+    document(
+        path,
+        file.metadata()
+            .and_then(|found| content(&found, || Ok(file))),
+    )
+}
+
+fn document(path: &Path, bytes: io::Result<Option<Vec<u8>>>) -> Result<Document, Error> {
+    let bytes = bytes
         .map_err(|error| Error::io(path, &error))?
         .ok_or_else(|| {
             Error::new(
@@ -77,14 +90,20 @@ pub fn stamp(path: &Path) -> Result<Option<String>, Error> {
 /// The content; `None` for a file larger than [`MAX_BYTES`], which is not even opened. Only regular
 /// files: reading a pipe would never end.
 fn bytes(path: &Path) -> io::Result<Option<Vec<u8>>> {
-    let found = fs::metadata(path)?;
+    content(&fs::metadata(path)?, || File::open(path))
+}
+
+fn content(
+    found: &fs::Metadata,
+    open: impl FnOnce() -> io::Result<File>,
+) -> io::Result<Option<Vec<u8>>> {
     if !found.is_file() {
         return Err(io::Error::other("not a file"));
     }
     if found.len() > MAX_BYTES {
         return Ok(None);
     }
-    at_most_max(File::open(path)?)
+    at_most_max(open()?)
 }
 
 /// Stops one byte after the limit, as a file can grow after its size was asked.

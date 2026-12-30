@@ -313,9 +313,8 @@ the layout.
   (participant ids, at least one) and may have `file`, a relative path to another diagram. It has no `from`, `to` or
   `kind`; a note may follow it. Mermaid export writes it as a note. Write `file` relative to the folder of the file
   that holds it, with the ending of a diagram, and inside the same project folder: the entry "Open diagram" of the
-  editor opens nothing else. VS Code opens only the YAML form. The entry is missing where the editor cannot reach the
-  files beside the diagram: in the web app, and so far in the desktop app. The command does not check that the file
-  exists.
+  editor opens nothing else. VS Code opens only the YAML form. The entry is missing in the web app, which cannot reach
+  the files beside the diagram. The command does not check that the file exists.
 - A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on`, `text`, and may have `after` (a message). `on` is one participant id, or a list of ids for a

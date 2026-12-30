@@ -49,7 +49,7 @@ The Windows installer is not signed: SmartScreen warns, and "More info" → "Run
 
 ## Which files the app can reach
 
-The web part cannot name a path. A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, or when it is listed in a folder the user chose, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
+The web part cannot name a file by its path, but for a [reference in a diagram](#references). A file gets a number when the user chooses it in a dialog of the system, drops it on the window, starts the app with it (`cartouche-desktop diagram.uml.yaml`, also while the app runs: there is one app, and it opens the file) or opens it in the file manager, when it is listed in a folder the user chose, or when the user opens it by a reference, and the commands take that number. An unknown number is refused. The numbers last as long as the app runs. An export of several files writes plain file names into the folder chosen, and asks before it replaces one.
 
 A new diagram and a new name are a plain file name that does not start with a dot and has the ending of a diagram, for a new name that of the old one; a JSON file gets neither. No file is replaced: a new one is made only where there is none, and a rename makes the new name as a hard link, which the system refuses for a name that is taken, before it removes the old one. On a file system without hard links, such as FAT, nothing is renamed. Only a file of a listing is renamed; it keeps its number, so its tab, and its place among the recent files.
 
@@ -57,7 +57,7 @@ Only a file of a listing is deleted, after a question of the app, and only into 
 
 A file larger than 5 MB, the limit of every diagram, is refused with a message from its size, without being read. One that grows past it while it is open is still reported as changed.
 
-The web part does see where such a file is: with each one it reads or saves it gets the path, with the home folder as `~`, for display only. The tooltip of the tab shows it, and tabs with the same name show their folder. No command accepts a path, so it opens nothing. A list of recent files carries names only. A draft carries the name of its file, the token that binds it to the file again (see below) and the text the file had; no path.
+The web part does see where such a file is: with each one it reads or saves it gets the path, with the home folder as `~`, for display only. The tooltip of the tab shows it, and tabs with the same name show their folder. No command accepts it, so it opens nothing. A list of recent files carries names only. A draft carries the name of its file, the token that binds it to the file again (see below) and the text the file had; no path.
 
 The last ten files opened or saved under a new name are kept in the file `recent-files` in the configuration folder of the app, so that the menu and the empty page offer them after a restart too. The web part names one by an id from that list; only a file on it can be opened this way. One that is gone is taken off the list.
 
@@ -67,9 +67,21 @@ A folder is chosen in a dialog of the system ([ADR 0020](adr/0020-folder-explore
 
 The path of the last folder is kept in the file `last-folder` in the configuration folder of the app and offered again at the next start; one that is gone, or now reached through a link, is forgotten.
 
+### References
+
+A reference in a sequence diagram names another diagram by a relative path ([ADR 1017](adr/1017-open-a-referenced-diagram.md)). When the user presses "Open diagram", the command `open_linked` takes the number of the open file and that path, as the document has it. It is the only command that takes a path from the web part, and the text may come from someone else, so the Rust part ([`linked.rs`](../apps/desktop/files/src/linked.rs)) checks it:
+
+- The path starts at the folder of the open file. It stays inside the folder opened since the start of the app that holds the open file, the outermost if there are several, or else inside the folder of the open file and below it.
+- Refused by its text alone, before the disk is asked: an empty or absolute path, a scheme or drive, a NUL, a backslash, a `..` that leaves that folder, also when the path comes back, a name with a leading dot, and a file without the ending of a diagram.
+- Refused before it is read: a link, wherever it leads, a hidden file or folder, and anything but a regular file.
+- What leads outside gets one answer, whether or not there is a file. Only for a path inside does the app say that the file is missing.
+- The file is opened first, and the system is asked where the opened file is. It is read only when that is the place that was checked, so a link swapped in between opens nothing.
+
+The file gets a number, bound to the folder it had to stay in, as a file of a listing is; its folder and the files beside it get none. It is a recent file and has a tab like any other. It can be renamed and deleted only once a listing holds it.
+
 ## The files of the last session
 
-The app opens the files of the last session again, in the order of their tabs and with the same one in front. Each change of the tabs, their order or the one in front is stored in the file `open-files` beside `recent-files`, in one step; lines of a damaged file that cannot be understood are ignored. The web part names a file of it by a token that says nothing about its path: it gets one only for a file the user chose or one listed in a folder the user chose, and opens only what has one.
+The app opens the files of the last session again, in the order of their tabs and with the same one in front. Each change of the tabs, their order or the one in front is stored in the file `open-files` beside `recent-files`, in one step; lines of a damaged file that cannot be understood are ignored. The web part names a file of it by a token that says nothing about its path: it gets one only for a file the user chose, one listed in a folder the user chose or one opened by a reference, and opens only what has one.
 
 The drafts come back first, each bound to its file again, so that saving writes there. For that a draft holds the token of its file and the text the file had when the draft was last based on it. If the file holds another text by now, the app says that it has changed, and saving asks before it overwrites. A draft whose file is gone or cannot be read, whose token is not known, or that was written by an earlier version opens without its file: saving asks for the place. A file whose unsaved changes a draft holds has one tab, that of the draft. A file that is gone or cannot be read is left out with a message, and is no longer stored. A file the app is started with comes to the front, and no file gets two tabs.
 
@@ -140,6 +152,7 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-create-file` | make a new diagram in a folder picked or listed in one |
 | `allow-rename-file` | give a listed diagram another name |
 | `allow-delete-file` | move a listed diagram to the trash |
+| `allow-open-linked` | read the diagram that a [reference](#references) in an open file names by a relative path |
 | `allow-watch-menu` | hear which command of the menu was chosen |
 | `allow-set-menu` | say which commands the menu shows |
 | `allow-set-title` | set the title of its window |

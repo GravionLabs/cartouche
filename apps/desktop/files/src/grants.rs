@@ -19,7 +19,7 @@ struct Grant {
 }
 
 /// The paths the user chose in a dialog, opened with the app or dropped on it, and what was listed
-/// in a chosen folder, for as long as the app runs. Nothing else can be reached through an [`Id`].
+/// in a chosen folder or opened by a reference, for as long as the app runs. Nothing else can be reached through an [`Id`].
 #[derive(Debug, Default)]
 pub struct Grants {
     grants: Vec<Grant>,
@@ -78,6 +78,28 @@ impl Grants {
                 self.entries.insert(id, (path, root.to_path_buf()));
                 id
             })
+            .collect()
+    }
+
+    /// Only for the file a document named, which was opened inside the folder `reach`, by the path
+    /// `canonicalize` gives. One that is known keeps its number and what binds it; a new one is bound
+    /// to `reach`, and nothing beside it is granted.
+    pub fn grant_linked(&mut self, reach: &Path, path: PathBuf) -> Id {
+        let known = self.listed.get(&(path.clone(), false)).copied();
+        let known = known.or_else(|| {
+            self.chosen()
+                .find(|(_, chosen)| fs::canonicalize(chosen).is_ok_and(|real| real == path))
+                .map(|(id, _)| id)
+        });
+        known.unwrap_or_else(|| self.know(path, false, Some(reach.to_path_buf())))
+    }
+
+    /// The folders the user chose, without those that only a listing holds.
+    pub fn opened_folders(&self) -> Vec<PathBuf> {
+        self.grants
+            .iter()
+            .filter(|grant| grant.folder && grant.within.as_ref() == Some(&grant.path))
+            .map(|grant| grant.path.clone())
             .collect()
     }
 
@@ -273,6 +295,62 @@ mod tests {
         let chosen = grants.grant(file.clone());
 
         assert_eq!(grants.grant_listed(&root, vec![file]), [chosen]);
+    }
+
+    #[test]
+    fn grants_a_linked_file_alone() {
+        let (_folder, root, file) = tree("linked");
+        let mut grants = Grants::default();
+        let open = grants.grant(root.join("open"));
+
+        let id = grants.grant_linked(&root, file.clone());
+
+        assert_eq!(grants.path(id).unwrap(), file);
+        // No file to rename or delete, no folder, and no number after it.
+        assert_eq!(grants.entry(id).unwrap_err().code, Code::Denied);
+        assert_eq!(grants.folder(id).unwrap_err().code, Code::Denied);
+        assert_eq!(grants.path(id + 1).unwrap_err().code, Code::Denied);
+        assert!(grants.opened_folders().is_empty());
+        assert_ne!(id, open);
+        // One file has one number, whichever way it comes.
+        assert_eq!(grants.grant_linked(&root, file.clone()), id);
+        assert_eq!(grants.grant_listed(&root, vec![file.clone()]), [id]);
+        assert_eq!(grants.grant(file), id);
+    }
+
+    #[test]
+    fn gives_a_chosen_file_that_is_linked_its_number() {
+        let (_folder, root, file) = tree("linked-chosen");
+        let mut grants = Grants::default();
+        let chosen = grants.grant(file.clone());
+
+        assert_eq!(grants.grant_linked(&root, file), chosen);
+    }
+
+    #[test]
+    fn names_the_folders_the_user_opened_and_none_of_a_listing() {
+        let (_folder, root, _file) = tree("opened-folders");
+        let mut grants = Grants::default();
+        grants.grant_folder(root.clone());
+        let sub = root.join("sub");
+        grants.grant_subfolder(&root, sub.clone());
+        assert_eq!(grants.opened_folders(), std::slice::from_ref(&root));
+
+        grants.grant_folder(sub.clone());
+        assert_eq!(grants.opened_folders(), [root, sub]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_a_linked_file_that_was_replaced_by_a_link() {
+        let (folder, root, file) = tree("linked-swap");
+        let mut grants = Grants::default();
+        let id = grants.grant_linked(&root, file.clone());
+
+        fs::remove_file(&file).unwrap();
+        std::os::unix::fs::symlink(folder.0.join("outside"), &file).unwrap();
+
+        assert_eq!(grants.path(id).unwrap_err().code, Code::Denied);
     }
 
     #[test]
