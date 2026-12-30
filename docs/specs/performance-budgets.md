@@ -28,7 +28,8 @@ Each measurement is the median of 5 runs after 2 warm-up runs and prints one `pe
 `apps/web/e2e/large-diagram.spec.ts` opens a class diagram of 200 classes (the generator above) in the built web app in Chromium, and then drags a class. The browser tests are a step of `scripts/verify.sh` of their own, not part of `pnpm perf`. They warn and fail like the benchmarks, and the rules below hold for them.
 
 - **Open:** from choosing the file until every class is drawn; one measurement.
-- **Move:** from pressing the pointer on a class, over the drag, until the moved class is drawn; the median of 3.
+- **Move:** from pressing the pointer on a class, over the drag, until the moved class is drawn; the median of 9.
+- **Steps of a move:** the press, the first move of the pointer and the release, each from the action until two frames are drawn, in 9 moves of their own, so that the waiting does not add to the whole move. Each prints the median in a `perf:` line and has no budget.
 
 This test records no Playwright trace, unlike the other browser tests: a trace takes a snapshot of the page around every action of the pointer, which with 200 cards took about two thirds of the measured move.
 
@@ -277,3 +278,33 @@ Milliseconds, set on 2026-12-26 ([#563](https://github.com/GravionLabs/cartouche
 | :-- | --: |
 | open | 953 / **2860** |
 | move | 843 / **2530** |
+
+### Ways to make a move faster
+
+Measured for [#704](https://github.com/GravionLabs/cartouche/issues/704), to choose what to build; none of the ways is part of the app by this. The class diagram of 200 classes above, fitted into the window (zoom about 2 %, so the text of a card is well below 1 px on the screen).
+
+- **A:** a line whose drawn values did not change keeps its object, so its waypoints are not set again. The first move of a class changed 19 of 260 lines, the next one 4.
+- **A2:** A and the input `fCache` of `<f-flow>`.
+- **B:** cards without contents, at their size, while their text is below 4 px on the screen. This takes about 5,000 of the 11,000 elements of the canvas away.
+- **C:** A and B together.
+
+Milliseconds, set on 2026-12-30 on a developer machine (AMD Ryzen 7 5800H, 16 threads, load average 6 to 9) at commit `b7d2b5b1` with the throwaway code of [`d790b87a`](https://github.com/GravionLabs/cartouche/commit/EXPERIMENT). Each number is the median of 6 runs of the test, each the median of 9 moves; the builds took turns, so that load met them alike. The times come in steps of about a frame (17 ms), and a step includes the two frames waited for, so the steps do not add up to the whole move.
+
+| Step | before | A | A2 | B | C |
+| :-- | --: | --: | --: | --: | --: |
+| press | 149 | 147 | 155 | 101 | 99 |
+| first move of the pointer | 133 | 133 | 144 | 133 | 117 |
+| release | 220 | 217 | 220 | 213 | 200 |
+| whole move | 513 | 522 | 489 | 432 | 430 |
+| whole move, lowest to highest of the 6 runs | 481–529 | 482–650 | 466–549 | 382–511 | 382–564 |
+
+Worth building is a way that takes at least 10 % off the whole move:
+
+| Way | Whole move | Worth building |
+| :-- | --: | :-- |
+| A | 2 % more | No |
+| A2 | 5 % less | No |
+| B | 16 % less | Yes, mostly by a faster press |
+| C | 16 % less | Only its B: A adds nothing to it |
+
+Opening was not compared by these runs, but its median was higher with B (849 ms) and C (924 ms) than before (777 ms), with runs from 744 to 1182 ms: whoever builds B measures it.
