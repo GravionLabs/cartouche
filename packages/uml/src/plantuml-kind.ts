@@ -107,6 +107,8 @@ const MEMBER = /(?<=[\p{L}\p{N}_"])::(?:"[^"]*"|[\p{L}\p{N}_]+)/gu;
 /** The ends of an association class: `(A, B)`. */
 const PAIR = /^\(\s*[\p{L}\p{N}_."]+\s*,\s*[\p{L}\p{N}_."]+\s*\)/u;
 const CLASS_MARK = /^[-+#~](?=(?:abstract|annotation|class|enum|interface)(?![\p{L}\p{N}_]))/u;
+/** A quoted text, in which nothing is a link, or a link. */
+const QUOTED_OR_LINK = /"[^"]*"|\[\[[^[\]]*\]\]/g;
 /** The color that may end a message. */
 const COLOR = /#\w+$/y;
 
@@ -190,8 +192,9 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     let word = WORD.exec(line)?.[0] ?? '';
     ARROW_AHEAD.lastIndex = word.length;
     if (word && ARROW_AHEAD.test(line)) word = '';
-    // Neither a member nor a color is the `:` before the text of a note.
-    const plain = line.replace(MEMBER, '');
+    // Neither a member, a color nor an address is the `:` before the text of a note.
+    const unlinked = line.replace(QUOTED_OR_LINK, (found) => (found.startsWith('"') ? found : ''));
+    const plain = unlinked.replace(MEMBER, '');
     // Only a sequence diagram has these, also one without a message.
     if (SEQUENCE_ONLY.test(line)) isSequence ??= { kind: 'sequence', line: at(cursor) };
     if (word === 'note' || word === 'hnote' || word === 'rnote') {
@@ -221,7 +224,15 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     // What follows a colon is a text.
     const [written = ''] = plain.replace(/"[^"]*"/g, '""').split(':', 1);
     const statement = withoutLifelines(written);
-    if (DIRECTED.test(statement) || (plain !== line && /[-.]/.test(statement))) {
+    const member = unlinked.search(MEMBER);
+    // A `::` in the text of a message, as in `A -> B : X::run()`, is no member an arrow ends at.
+    const hasMember =
+      member >= 0 &&
+      !unlinked
+        .slice(0, member)
+        .replace(/"[^"]*"/g, '""')
+        .includes(':');
+    if (DIRECTED.test(statement) || (hasMember && /[-.]/.test(statement))) {
       isClass ??= { kind: 'class', line: at(cursor) };
       continue;
     }

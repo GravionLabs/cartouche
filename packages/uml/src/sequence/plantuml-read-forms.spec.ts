@@ -387,6 +387,19 @@ describe('readSequenceDiagramPlantUml, what is left out', () => {
   });
 
   it.each([
+    ['A -> B --++ [[http://a.b]] : hi', 'hi'],
+    ['A -> B --++ [[http://a.b]]', ''],
+    ['A -> B --++ #gold [[http://a.b]] : hi', 'hi'],
+    ['A -> B ++-- [[http://a.b]] : hi', 'hi'],
+    ['A->o--[[http://a.b]]: hi', 'hi'],
+  ])('leaves out the link after the marks in %s', (line, text) => {
+    const { model, notes } = read(line);
+
+    expect(model.messages).toMatchObject([{ kind: 'sync', ...(text && { text }) }]);
+    expect(notes).toContain('Links are left out.');
+  });
+
+  it.each([
     '== a -> b ==',
     '... o... ...',
     'return',
@@ -407,6 +420,8 @@ describe('readSequenceDiagramPlantUml, what is left out', () => {
     ['A -> B', ' --++'],
     ['A -- B', ' --++'],
     ['A -> B', ' ++--'],
+    ['A -> B --++ ', '[['],
+    ['A -> B --++ ', '"[['],
     ['A -', '['],
     ['A ->x', ' '],
     ['[', '['],
