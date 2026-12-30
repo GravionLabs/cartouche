@@ -4,7 +4,7 @@
 - Date: 2026-12-22
 - Issues: #207, #208, #209, #182, #433, #407, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)
-- Amended by: [ADR 0014](0014-changes-of-version-1-until-1-0.md) (Accepted): additions from the first release on
+- Amended by: [ADR 0014](0014-changes-of-version-1-until-1-0.md) (Accepted): additions from the first release on; [ADR 1017](1017-open-a-referenced-diagram.md) (Proposed): what the field `file` of a reference means, and its opening
 
 ## Context
 
