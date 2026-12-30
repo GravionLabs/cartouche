@@ -75,12 +75,13 @@ not go with `--check`. A file in the folder that no diagram gives is not reporte
 
 ```sh
 cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>]
-                 [--public-only] [--without-members] [--force]
+                 [--public-only] [--without-members] [--dependencies] [--force]
 ```
 
 Writes one class diagram in YAML of the types in C# files and folders, with namespaces as packages, to `--out` or to
-standard output; fields, properties and methods, but no
-relations. `--public-only` leaves out what is not public, `--without-members` the attributes and methods. What is not read is named on standard error. Exit codes: `0`
+standard output; fields, properties and methods, with
+inheritances, realizations and associations, and with `--dependencies` the dependencies of methods. `--public-only`
+leaves out what is not public, `--without-members` the attributes and methods, but no relation. What is not read is named on standard error. Exit codes: `0`
 written, `1` no type or more than the limit of 200 (`--max-types`), `2` wrong use. The
 [guide](https://github.com/GravionLabs/cartouche/blob/main/docs/guide/command-line.md#import-code) has the details.
 
