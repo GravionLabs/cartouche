@@ -86,8 +86,12 @@ of the diagram is lost, but comments, anchors and `$schema` are not kept. An exi
 flowcharts (`flowchart` or `graph`), from a `*.mmd` or `*.mermaid` file or a `*.md` or `*.markdown` file with exactly
 one Mermaid block. What Cartouche has no place for is left out and named on standard error.
 
+It reads a Docker Compose file too, one whose name ends in `compose.yaml` or `compose.yml` and that has no field `kind`
+at its top, into a deployment diagram: a node per service with its image in it, and a communication path per
+dependency. No other values of the file, such as those of `environment`, get into the diagram, a notice or an error.
+
 `lint`, `export` and `convert` read the diagram from standard input when the file is `-`, as in
-`cartouche export - --to svg < shop.uml.yaml`: YAML or JSON only, a Mermaid text needs a file name. A finding names it
+`cartouche export - --to svg < shop.uml.yaml`: YAML or JSON only, a Mermaid text or a Compose file needs a file name. A finding names it
 `<stdin>`. `export - --to md` needs `--out`, which names the picture of the page. A file that is named `-` is given as
 `./-`.
 

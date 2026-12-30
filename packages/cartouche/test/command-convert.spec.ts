@@ -1,4 +1,4 @@
-// `convert`, of the two forms and of Mermaid, without a process.
+// `convert`, of the two forms, of Mermaid and of Compose files, without a process.
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -419,5 +419,87 @@ describe('cartouche convert of a Mermaid mind map', () => {
     expect(status).toBe(0);
     expect(stderr).toContain('Shapes of nodes are left out');
     expect((await cartouche('lint', 'ideas.mindmap.yaml')).status).toBe(0);
+  });
+});
+
+describe('cartouche convert of a Compose file', () => {
+  const save = (name: string, content: string) => writeFileSync(join(project, name), content);
+  const COMPOSE = `services:
+  web:
+    image: nginx:\${TAG:-latest}
+    depends_on: [db]
+    environment:
+      PASSWORD: hunter2
+  db:
+    image: postgres:17
+`;
+
+  it.each(['compose.yaml', 'docker-compose.yml'])(
+    'converts %s into a deployment diagram without findings, and names what it leaves out',
+    async (name) => {
+      save(name, COMPOSE);
+
+      const { status, stdout, stderr } = await cartouche('convert', name, '--to', 'yaml');
+
+      expect(status).toBe(0);
+      expect(stderr).toBe(
+        'cartouche: Other settings of services, such as ports, networks and volumes, are left out.\n',
+      );
+      expect(stdout).toBe(`kind: deployment-diagram
+version: 1
+name: ${name.replace(/\..*/, '')}
+elements:
+  - id: web
+    name: web
+    stereotype: container
+    description: "Depends on: db."
+  - id: image:web
+    type: artifact
+    name: nginx:\${TAG:-latest}
+    parent: web
+  - id: db
+    name: db
+    stereotype: container
+  - id: image:db
+    type: artifact
+    name: postgres:17
+    parent: db
+relations:
+  - id: path:web:db
+    kind: communication-path
+    from: web
+    to: db
+`);
+    },
+  );
+
+  it('reads a diagram with such a name as a diagram', async () => {
+    save('compose.yaml', VALID);
+
+    expect(await cartouche('convert', 'compose.yaml', '--to', 'yaml')).toEqual({
+      status: 0,
+      stdout: VALID,
+      stderr: '',
+    });
+  });
+
+  it('reads a Compose file with another name as a diagram, which it is not', async () => {
+    save('services.yaml', COMPOSE);
+
+    const { status, stderr } = await cartouche('convert', 'services.yaml', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stderr).toContain('The field "kind" is missing.');
+  });
+
+  it('names line and column of an error, without the text there', async () => {
+    save('compose.yaml', 'services:\n  web:\n    command: "hunter2\n');
+
+    const { status, stdout, stderr } = await cartouche('convert', 'compose.yaml', '--to', 'yaml');
+
+    expect(status).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toMatch(/^compose\.yaml:\d+:\d+: error format: The file cannot be read as YAML/);
+    expect(stderr).not.toContain('hunter2');
   });
 });

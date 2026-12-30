@@ -120,11 +120,22 @@ cartouche convert diagram.mmd --to yaml --out docs/diagram.uml.yaml
 What it leaves out is named on standard error; tell the user, then lint the result. An entity-relationship diagram
 belongs in `<name>.er.yaml`, a mind map in `<name>.mindmap.yaml`, a flowchart in `<name>.flow.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
+It also reads a Docker Compose file into a deployment diagram, when the name ends in `compose.yaml` or `compose.yml` and
+the file has no field `kind` at its top:
+
+```sh
+cartouche convert compose.yaml --to yaml --out docs/services.uml.yaml
+```
+
+Each service is a node with its `image` as an artifact in it, each entry of `depends_on` a `communication-path`; the
+description of a service says what it depends on. Ports, networks, volumes and all other settings are left out, so no
+value of `environment` or `secrets` gets out. `include` and `extends` are not followed.
+
 ### Standard input
 
 `lint`, `export` and `convert` take `-` as the file and read the diagram from standard input, so a text you hold needs
 no temporary file: `git show main:docs/order.uml.yaml | cartouche lint -`. It is read as YAML or JSON only; a Mermaid
-text needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
+text or a Compose file needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
 page.
 
 ### diff

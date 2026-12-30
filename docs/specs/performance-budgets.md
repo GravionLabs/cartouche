@@ -188,6 +188,8 @@ Set with the layout and drawing ([#476](https://github.com/GravionLabs/cartouche
 
 The PlantUML exporter was added later ([#794](https://github.com/GravionLabs/cartouche/issues/794)), on a developer machine (one run).
 
+`packages/uml/src/deployment/compose-read.perf.ts` reads a Compose file of 200 and of 1600 services with `readDeploymentDiagramCompose` ([#1006](https://github.com/GravionLabs/cartouche/issues/1006)). The larger file has a budget of 450 ms (147 ms seen on a developer machine, 16 cores, load average 6 to 8, the highest of four runs), and it may take at most 24 times as long as the smaller one.
+
 ### C4 diagrams
 
 Set with the layout and drawing ([#488](https://github.com/GravionLabs/cartouche/issues/488)) on a developer machine (load average 12 to 23, the highest of repeated runs).

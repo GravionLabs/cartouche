@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kindRegistry } from './kinds';
 
 describe('the kinds of the viewer', () => {
-  it.each(['er-diagram', 'state-diagram', 'sequence-diagram'])(
+  it.each(['er-diagram', 'state-diagram', 'sequence-diagram', 'deployment-diagram'])(
     'has %s without the readers of other files',
     (name) => {
       const kind = kindRegistry.all().find(({ id }) => id === name);
