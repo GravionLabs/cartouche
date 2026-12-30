@@ -1,6 +1,7 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { activityDiagramNameOf } from './annotations';
 import { describeActivityDiagram } from './describe';
 import type { ActivityDiagram, ActivityNode } from './model';
 
@@ -64,6 +65,7 @@ export function renderActivityDiagramMermaid(diagram: ActivityDiagram): string {
     lines.push(`  ${from} -->${guard && `|"${guard}"|`} ${to}`);
   }
 
+  comments.push(...mermaidAnnotations(diagram.annotations, activityDiagramNameOf(diagram)));
   return `${[...lines, ...comments].join('\n')}\n`;
 }
 

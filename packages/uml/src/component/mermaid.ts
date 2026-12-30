@@ -1,11 +1,12 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
 import {
   type Direction,
   ancestorsOf,
   nestingOf,
   type Nesting,
 } from '@gravionlabs/cartouche-format';
+import { componentDiagramNameOf } from './annotations';
 import { describeComponentDiagram } from './describe';
 import type { ComponentDiagram, ComponentElement, ComponentRelation } from './model';
 
@@ -89,6 +90,7 @@ export function renderComponentDiagramMermaid(diagram: ComponentDiagram): string
     );
   }
 
+  comments.push(...mermaidAnnotations(diagram.annotations, componentDiagramNameOf(diagram)));
   return `${[...lines, ...comments].join('\n')}\n`;
 }
 

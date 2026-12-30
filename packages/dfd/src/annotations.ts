@@ -1,3 +1,4 @@
+import { namesOf, type NameOf } from '@gravionlabs/cartouche-drawing';
 import type { AnnotationSupport } from '@gravionlabs/cartouche-format';
 import type { DataFlowDiagram } from './model';
 
@@ -11,3 +12,7 @@ export const dataFlowDiagramAnnotations: AnnotationSupport<DataFlowDiagram> = {
   },
   targets: ({ elements, flows }) => [...elements, ...flows].map(({ id }) => id),
 };
+
+/** What the comments of the text exports call the elements that notes and frames name. */
+export const dataFlowDiagramNameOf = ({ elements, flows }: DataFlowDiagram): NameOf =>
+  namesOf(elements, flows);

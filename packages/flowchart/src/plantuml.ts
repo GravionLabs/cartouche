@@ -1,5 +1,6 @@
-import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import { comment, frame, text, plantUmlAnnotations } from '@gravionlabs/cartouche-drawing/plantuml';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { flowchartNameOf } from './annotations';
 import type { Flowchart, FlowchartLine, FlowchartNode, FlowchartShape } from './model';
 import { groupNesting } from './nesting';
 
@@ -85,6 +86,7 @@ export function renderFlowchartPlantUml(flowchart: Flowchart): string {
     }
     lines.push(`${from} ${linkOf(line)} ${to}${said ? ` : ${text(said)}` : ''}`);
   }
+  lines.push(...plantUmlAnnotations(flowchart.annotations, flowchartNameOf(flowchart)));
   return frame(flowchart.name, lines);
 }
 

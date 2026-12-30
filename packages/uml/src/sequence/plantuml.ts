@@ -1,4 +1,5 @@
-import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import { comment, frame, text, plantUmlAnnotations } from '@gravionlabs/cartouche-drawing/plantuml';
+import { sequenceDiagramNameOf } from './annotations';
 import { BOX_TINT, channels, groupRuns } from './boxes';
 import {
   covered,
@@ -206,7 +207,15 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
     ];
   });
   const autonumber = diagram.numbered ? ['autonumber'] : [];
-  return frame(diagram.name, [...description, ...autonumber, ...lost, ...head, ...body]);
+  const comments = plantUmlAnnotations(diagram.annotations, sequenceDiagramNameOf(diagram));
+  return frame(diagram.name, [
+    ...description,
+    ...autonumber,
+    ...lost,
+    ...head,
+    ...body,
+    ...comments,
+  ]);
 }
 
 /** PlantUML fills the box with the color as it is, so it is mixed with white. */

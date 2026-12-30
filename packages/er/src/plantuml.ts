@@ -1,5 +1,6 @@
-import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import { comment, frame, text, plantUmlAnnotations } from '@gravionlabs/cartouche-drawing/plantuml';
 import type { Direction } from '@gravionlabs/cartouche-format';
+import { erDiagramNameOf } from './annotations';
 import type { Attribute, Cardinality, Entity, ErDiagram, Relationship } from './model';
 import { attributeParts } from './size';
 
@@ -72,6 +73,7 @@ export function renderErDiagramPlantUml(diagram: ErDiagram): string {
     }
     lines.push(relationshipLine(relationship, from, to));
   }
+  lines.push(...plantUmlAnnotations(diagram.annotations, erDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }
 

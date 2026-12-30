@@ -97,7 +97,7 @@ of the diagram is lost, but comments, anchors and `$schema` are not kept. An exi
 (`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`), mind maps (`mindmap`) and
 flowcharts (`flowchart` or `graph`), from a `*.mmd` or `*.mermaid` file or a `*.md` or `*.markdown` file with exactly
 one Mermaid block. It reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, and no other kind of PlantUML.
-It reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL or SQLite as an entity-relationship
+It reads the `CREATE TABLE` statements of an SQL file (`*.sql`) of PostgreSQL, SQLite, MySQL or MariaDB as an entity-relationship
 diagram, with keys and foreign keys as relationships. It reads the tables and references of a DBML file (`*.dbml`), the
 language of dbdiagram.io, as such a diagram too.
 What Cartouche has no place for is left out and named on standard error.
