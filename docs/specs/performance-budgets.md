@@ -288,7 +288,7 @@ Measured for [#704](https://github.com/GravionLabs/cartouche/issues/704), to cho
 - **B:** cards without contents, at their size, while their text is below 4 px on the screen. This takes about 5,000 of the 11,000 elements of the canvas away.
 - **C:** A and B together.
 
-Milliseconds, set on 2026-12-30 on a developer machine (AMD Ryzen 7 5800H, 16 threads, load average 6 to 9) at commit `b7d2b5b1` with the throwaway code of [`d790b87a`](https://github.com/GravionLabs/cartouche/commit/EXPERIMENT). Each number is the median of 6 runs of the test, each the median of 9 moves; the builds took turns, so that load met them alike. The times come in steps of about a frame (17 ms), and a step includes the two frames waited for, so the steps do not add up to the whole move.
+Milliseconds, set on 2026-12-30 on a developer machine (AMD Ryzen 7 5800H, 16 threads, load average 6 to 9) at commit `b7d2b5b1` with the throwaway code of [`d790b87a`](https://github.com/GravionLabs/cartouche/commit/d790b87a3ca80d7dc079915e41f8d88254931274). Each number is the median of 6 runs of the test, each the median of 9 moves; the builds took turns, so that load met them alike. The times come in steps of about a frame (17 ms), and a step includes the two frames waited for, so the steps do not add up to the whole move.
 
 | Step | before | A | A2 | B | C |
 | :-- | --: | --: | --: | --: | --: |
