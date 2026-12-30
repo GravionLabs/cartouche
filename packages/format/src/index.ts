@@ -1,4 +1,19 @@
 export {
+  ANNOTATION_FIELDS,
+  ANNOTATION_FINDING_SEVERITY,
+  annotationEntries,
+  annotationFindings,
+  annotationIds,
+  readAnnotations,
+  type Annotated,
+  type Annotation,
+  type AnnotationFinding,
+  type AnnotationFindingCode,
+  type AnnotationSupport,
+  type FrameAnnotation,
+  type NoteAnnotation,
+} from './annotations';
+export {
   alignedPlaces,
   distributedPlaces,
   overlaps,

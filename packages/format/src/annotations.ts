@@ -1,0 +1,205 @@
+// Notes and frames, the list `annotations` that is the same in every kind of diagram (ADR 0975). A
+// kind calls these functions in its reader, writer and checks.
+
+import {
+  color,
+  compact,
+  element,
+  fail,
+  list,
+  mapping,
+  member,
+  optional,
+  point,
+  required,
+} from './checks';
+import type { NodeColor } from './color';
+import type { DocumentPath } from './errors';
+import type { Finding, Severity } from './finding';
+import { type Point, roundPoint } from './point';
+import { omitUnset } from './write';
+
+export interface NoteAnnotation {
+  readonly id: string;
+  readonly type: 'note';
+  readonly text: string;
+  /** The id of the element its line leads to. */
+  readonly to?: string;
+  readonly color?: NodeColor;
+  readonly position?: Point;
+}
+
+export interface FrameAnnotation {
+  readonly id: string;
+  readonly type: 'frame';
+  readonly name?: string;
+  readonly color?: NodeColor;
+  /** The ids of its elements, at least one. */
+  readonly around: readonly string[];
+}
+
+export type Annotation = NoteAnnotation | FrameAnnotation;
+
+/** A model with notes and frames. */
+export interface Annotated {
+  /** Absent rather than empty. */
+  readonly annotations?: readonly Annotation[];
+}
+
+/** How a program without knowledge of a kind reaches the notes and frames of its model `T`. */
+export interface AnnotationSupport<T> {
+  /** The notes and frames in the order of the file; empty when there are none. */
+  list(model: T): readonly Annotation[];
+  /** The model with this list instead of its own; the given one is not changed. */
+  replace(model: T, annotations: readonly Annotation[]): T;
+  /** The ids that `to` and `around` may name, those of the elements and not of annotations. */
+  targets(model: T): readonly string[];
+}
+
+/**
+ * The fields of each type, in the order they are written. The reader refuses any other, and a test of
+ * each kind keeps its JSON Schema in step with these lists.
+ */
+export const ANNOTATION_FIELDS = {
+  note: ['id', 'type', 'text', 'to', 'color', 'position'],
+  frame: ['id', 'type', 'name', 'color', 'around'],
+} as const satisfies Record<Annotation['type'], readonly string[]>;
+
+const TYPES = ['note', 'frame'] as const satisfies readonly Annotation['type'][];
+
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const ANNOTATION_FINDING_SEVERITY = {
+  'unknown-note-target': 'error',
+  'unknown-frame-element': 'error',
+  'repeated-frame-element': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type AnnotationFindingCode = keyof typeof ANNOTATION_FINDING_SEVERITY;
+
+export interface AnnotationFinding extends Finding<AnnotationFindingCode> {
+  /** The id of the note or frame. */
+  readonly elementId: string;
+  /** The value in the document the finding is about. */
+  readonly path: DocumentPath;
+}
+
+/**
+ * The value of the field `annotations`, or `undefined` for none. `id` is the reader of ids of the
+ * whole document. Whether `to` and `around` name an element is not checked here.
+ *
+ * @throws DiagramFormatError with the path of the value in the document
+ */
+export function readAnnotations(
+  value: unknown,
+  id: (record: Record<string, unknown>, at: DocumentPath) => string,
+): readonly Annotation[] | undefined {
+  const annotations = list(value, ['annotations'], (item, at): Annotation => {
+    // The type first, as it says which fields are known.
+    const type = member(mapping(item, at)['type'], TYPES, [...at, 'type']);
+    const record = element(item, ANNOTATION_FIELDS[type], at);
+    if (type === 'note') {
+      return compact<NoteAnnotation>({
+        id: id(record, at),
+        type,
+        text: required(record['text'], [...at, 'text']),
+        to: optional(record['to'], [...at, 'to']),
+        color: color(record['color'], [...at, 'color']),
+        position: point(record['position'], [...at, 'position']),
+      });
+    }
+    const around = list(record['around'], [...at, 'around'], required);
+    if (around.length === 0) fail([...at, 'around'], 'must name at least one element');
+    return compact<FrameAnnotation>({
+      id: id(record, at),
+      type,
+      name: optional(record['name'], [...at, 'name']),
+      color: color(record['color'], [...at, 'color']),
+      around,
+    });
+  });
+  return annotations.length > 0 ? annotations : undefined;
+}
+
+/** The value of the field `annotations` for a writer, its keys in the order of the file. */
+export function annotationEntries({ annotations }: Annotated): readonly object[] | undefined {
+  return annotations?.map((annotation) => {
+    if (annotation.type === 'note') {
+      const { id, type, text, to, color: own, position } = annotation;
+      return omitUnset({
+        id,
+        type,
+        text,
+        to,
+        color: own,
+        position: position && pointEntry(position),
+      });
+    }
+    const { id, type, name, color: own, around } = annotation;
+    return omitUnset({ id, type, name, color: own, around });
+  });
+}
+
+function pointEntry(position: Point): Point {
+  const { x, y } = roundPoint(position);
+  return { x, y };
+}
+
+/** The mistakes of the notes and frames of a model whose elements have the ids `targets`. */
+export function annotationFindings(
+  { annotations = [] }: Annotated,
+  targets: readonly string[],
+): readonly AnnotationFinding[] {
+  const known = new Set(targets);
+  const findings: AnnotationFinding[] = [];
+  const report = (
+    code: AnnotationFindingCode,
+    elementId: string,
+    message: string,
+    path: DocumentPath,
+  ) =>
+    findings.push({
+      severity: ANNOTATION_FINDING_SEVERITY[code],
+      code,
+      message,
+      elementId,
+      path: ['annotations', ...path],
+    });
+
+  annotations.forEach((annotation, i) => {
+    const { id } = annotation;
+    if (annotation.type === 'note') {
+      const { to } = annotation;
+      if (to === undefined || known.has(to)) return;
+      report('unknown-note-target', id, `The note "${id}" leads to the unknown element "${to}"`, [
+        i,
+        'to',
+      ]);
+      return;
+    }
+    const seen = new Set<string>();
+    annotation.around.forEach((name, j) => {
+      const path = [i, 'around', j];
+      if (seen.has(name)) {
+        const message = `The frame "${id}" names the element "${name}" more than once`;
+        report('repeated-frame-element', id, message, path);
+      } else if (!known.has(name)) {
+        const message = `The frame "${id}" is around the unknown element "${name}"`;
+        report('unknown-frame-element', id, message, path);
+      }
+      seen.add(name);
+    });
+  });
+  return findings;
+}
+
+/**
+ * Every id that the notes and frames have or name. A new element must not get one of them: it would
+ * clash with an annotation, or become the target of one by accident.
+ */
+export function annotationIds({ annotations = [] }: Annotated): readonly string[] {
+  return annotations.flatMap((annotation) =>
+    annotation.type === 'note'
+      ? [annotation.id, ...(annotation.to === undefined ? [] : [annotation.to])]
+      : [annotation.id, ...annotation.around],
+  );
+}
