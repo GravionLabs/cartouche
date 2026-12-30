@@ -24,9 +24,15 @@ export interface PlantUmlKind {
 export const TITLE_ARROW =
   /[ \t]*(?:"[^"]*"[ \t]*)?(?:<\||<|o(?=--|\.\.)|\*)?(?:--|\.\.|[-.]\|?>|<(?!U\+))/y;
 
-const SEQUENCE_ONLY = /^(?:autonumber(?![^ \t])|(?:note|ref)[ \t]+over[ \t])/;
+const SEQUENCE_ONLY =
+  /^(?:(?:autonumber|return)(?![^ \t])|autoactivate[ \t]+o(?:n|ff)$|(?:[hr]?note|ref)[ \t]+over[ \t])/;
+/** A message from outside, or one with half an arrowhead. */
+const SEQUENCE_ARROW =
+  /^(?:[[?][ox]?[-<\\/]|(?:"[^"]*"|[\p{L}\p{N}_.]+)[ \t]*[ox]?(?:-+[\\/]{1,2}|[\\/]{1,2}-+)[ox]?[ \t])/u;
+/** A divider or a delay, whose text may look like anything. */
+const SEPARATOR = /^(?:==(?!=).*==|\.\.\..*)$/;
 /** The start of a block of a sequence diagram with its label, and the line that ends one. */
-const SEQUENCE_BLOCK = /^(?:alt|opt|loop|par|break|critical|else|box)[ \t]/;
+const SEQUENCE_BLOCK = /^(?:alt|opt|loop|par|break|critical|group|else|box)[ \t]/;
 const BLOCK_END = /^end(?:[ \t]+box)?$/;
 
 /** What a line of a `skinparam` statement adds to the depth of the braces of its block. */
@@ -101,9 +107,32 @@ const MEMBER = /(?<=[\p{L}\p{N}_"])::(?:"[^"]*"|[\p{L}\p{N}_]+)/gu;
 /** The ends of an association class: `(A, B)`. */
 const PAIR = /^\(\s*[\p{L}\p{N}_."]+\s*,\s*[\p{L}\p{N}_."]+\s*\)/u;
 const CLASS_MARK = /^[-+#~](?=(?:abstract|annotation|class|enum|interface)(?![\p{L}\p{N}_]))/u;
+/** A quoted text, in which nothing is a link, or a link. */
+const QUOTED_OR_LINK = /"[^"]*"|\[\[[^[\]]*\]\]/g;
+/** The color that may end a message. */
+const COLOR = /#\w+$/y;
+
 /** The first line of a legend, header, footer or caption of several lines. */
 const BLOCK =
   /^(?:(?:left|right|center)[ \t]+)?(header|footer|caption)$|^(legend)(?:[ \t]+(?:top|bottom|left|right|center))*$/;
+
+/**
+ * A statement without what a message does to lifelines, after its arrow; `--++`, or the `--` of
+ * `A->o--`, would look like a relation of classes. Only the end of the statement is looked at, so
+ * that this takes linear time.
+ */
+function withoutLifelines(statement: string): string {
+  let rest = statement.trimEnd();
+  COLOR.lastIndex = rest.lastIndexOf('#');
+  if (COLOR.lastIndex >= 0 && COLOR.test(rest)) {
+    rest = rest.slice(0, rest.lastIndexOf('#')).trimEnd();
+  }
+  const mark = ['--++', '++--', '--'].find((end) => rest.endsWith(end));
+  if (!mark) return statement;
+  const before = rest.slice(0, -mark.length);
+  // The marks may stand directly after the end of the message, as in `A->B--++`.
+  return /[ \t\p{L}\p{M}\p{N}_"\]?]$/u.test(before) && /[<>\\/]/.test(before) ? before : statement;
+}
 
 export function plantUmlKind(text: string): PlantUmlKind {
   let diagram: PlantUmlDiagram;
@@ -151,6 +180,11 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     }
     // In a text with blocks, what follows the word of one is its label, whatever it looks like.
     if (hasBlocks && SEQUENCE_BLOCK.test(line)) continue;
+    if (SEPARATOR.test(line)) continue;
+    if (SEQUENCE_ARROW.test(line)) {
+      isSequence ??= { kind: 'sequence', line: at(cursor) };
+      continue;
+    }
     line = line.replace(CLASS_MARK, '');
     TITLE_ARROW.lastIndex = 'title'.length;
     if (/^title[ \t]/.test(line) && !TITLE_ARROW.test(line)) continue;
@@ -158,13 +192,18 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     let word = WORD.exec(line)?.[0] ?? '';
     ARROW_AHEAD.lastIndex = word.length;
     if (word && ARROW_AHEAD.test(line)) word = '';
-    // Neither a member nor a color is the `:` before the text of a note.
-    const plain = line.replace(MEMBER, '');
+    // Neither a member, a color nor an address is the `:` before the text of a note.
+    const unlinked = line.replace(QUOTED_OR_LINK, (found) => (found.startsWith('"') ? found : ''));
+    const plain = unlinked.replace(MEMBER, '');
     // Only a sequence diagram has these, also one without a message.
     if (SEQUENCE_ONLY.test(line)) isSequence ??= { kind: 'sequence', line: at(cursor) };
-    if (word === 'note') {
+    if (word === 'note' || word === 'hnote' || word === 'rnote') {
       const text = plain.replace(/#[^\s:]*(?::[^\s;]+;?)*(?=\s|$)/g, '');
-      if (!text.includes(':') && !text.includes('"')) until = /^end ?note$/;
+      if (!text.includes(':') && !text.includes('"')) until = /^end ?[hr]?note$/;
+      continue;
+    }
+    if (word === 'ref' && SEQUENCE_ONLY.test(line) && !line.includes(':')) {
+      until = /^end ?ref$/;
       continue;
     }
     if (word === 'skinparam') {
@@ -183,8 +222,17 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     }
     if (word === 'package' || word === 'namespace') continue;
     // What follows a colon is a text.
-    const [statement = ''] = plain.replace(/"[^"]*"/g, '""').split(':', 1);
-    if (DIRECTED.test(statement) || (plain !== line && /[-.]/.test(statement))) {
+    const [written = ''] = plain.replace(/"[^"]*"/g, '""').split(':', 1);
+    const statement = withoutLifelines(written);
+    const member = unlinked.search(MEMBER);
+    // A `::` in the text of a message, as in `A -> B : X::run()`, is no member an arrow ends at.
+    const hasMember =
+      member >= 0 &&
+      !unlinked
+        .slice(0, member)
+        .replace(/"[^"]*"/g, '""')
+        .includes(':');
+    if (DIRECTED.test(statement) || (hasMember && /[-.]/.test(statement))) {
       isClass ??= { kind: 'class', line: at(cursor) };
       continue;
     }

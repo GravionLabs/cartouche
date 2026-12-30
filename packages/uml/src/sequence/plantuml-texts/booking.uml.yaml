@@ -1,0 +1,55 @@
+# Collections and queues are read as participants.
+# Colors of participants are left out.
+# Stereotypes of participants are left out.
+# Groups are read as the fragment their first word names, else as "opt".
+# Arrows with two ends keep only one of them.
+# Half arrowheads are drawn as whole ones.
+# Shapes of hnote and rnote are drawn as notes.
+# Page breaks (newpage) are left out.
+# The mainframe is left out.
+# Anchors and the durations between them are left out.
+# "hide footbox" is left out.
+# Links are left out.
+kind: sequence-diagram
+version: 1
+name: Untitled
+participants:
+  - id: Guest
+    name: Guest
+    kind: participant
+  - id: Hotels
+    name: Hotels
+    kind: participant
+  - id: Desk
+    name: Booking desk
+    kind: boundary
+messages:
+  - id: m1
+    from: Guest
+    to: Desk
+    text: ask for a room
+    kind: sync
+  - id: r1
+    ref: |-
+      Search for
+      free rooms
+    over:
+      - Desk
+      - Hotels
+  - id: m2
+    from: Desk
+    to: Guest
+    text: offers
+    kind: reply
+  - fragment: opt
+    label: Confirmation [by mail]
+    messages:
+      - id: m3
+        from: Guest
+        to: Desk
+        text: confirm the terms
+        kind: sync
+notes:
+  - on: Desk
+    after: r1
+    text: waits
