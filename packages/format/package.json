@@ -8,6 +8,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./annotation-edits": "./src/annotation-edits.ts",
+    "./arrange": "./src/arrange.ts",
     "./errors": "./src/errors.ts",
     "./schema-line": "./src/schema-line.ts",
     "./finding": "./src/finding.ts",

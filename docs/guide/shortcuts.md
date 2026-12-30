@@ -8,13 +8,14 @@ The keys used most:
 - `Ctrl+Z` undoes, `Ctrl+Shift+Z` or `Ctrl+Y` redoes.
 - `N` adds the next element (mind maps take `Enter` and `Tab`; sequence diagrams have no such key).
 - `C` draws a relation or line from the selected element (not in mind maps and sequence diagrams).
+- `T` adds a note to the selected element, `Shift+F` a frame around the selected ones.
 - `F2` renames the selection, `Delete` removes it.
 - `Ctrl+F` finds an element, `0` fits the diagram to the screen, `+` and `-` zoom.
 - `Ctrl+K` opens the command palette, `?` the list of all keys.
 
 How a kind of diagram is drawn with the keyboard stands on its page: [class](class-diagrams.md#drawing-with-the-keyboard), [entity-relationship](er-diagrams.md#drawing-with-the-keyboard), [state](state-diagrams.md#drawing-with-the-keyboard), [activity](activity-diagrams.md#drawing-with-the-keyboard), [component](component-diagrams.md#drawing-with-the-keyboard), [deployment](deployment-diagrams.md#drawing-with-the-keyboard), [C4](c4-diagrams.md#drawing-with-the-keyboard), [use case](use-case-diagrams.md#drawing-with-the-keyboard) and [data flow](data-flow-diagrams.md#drawing-with-the-keyboard) diagrams, [mind maps](mind-maps.md#drawing-with-the-keyboard) and [flowcharts](flowcharts.md#drawing-with-the-keyboard).
 
-The column Diagram says where a shortcut works: in every kind of diagram, or only in class, entity-relationship, sequence, state, activity, component, deployment, use case, C4 or data flow diagrams, in mind maps or in flowcharts. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, in those that can have [notes and frames](class-diagrams.md#notes-and-frames), or only in class, entity-relationship, sequence, state, activity, component, deployment, use case, C4 or data flow diagrams, in mind maps or in flowcharts. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -33,7 +34,7 @@ In every kind of diagram but a mind map `Space` picks up the selected element, t
 
 ## View mode
 
-`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, and the bars that appear for a selection. Nothing else changes: you can still select, move, use the inspector and the keyboard; only the inspector of a data flow diagram shows its values without changing them. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls. A [read-only document in VS Code](vscode.md#edit-beside-the-text) is always in view mode and cannot be changed at all.
+`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, and the bars that appear for a selection. [Notes and frames](class-diagrams.md#notes-and-frames) are neither added nor deleted, nor is a selection that has one. Nothing else changes: you can still select, move, use the inspector and the keyboard; only the inspector of a data flow diagram shows its values without changing them. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls. A [read-only document in VS Code](vscode.md#edit-beside-the-text) is always in view mode and cannot be changed at all.
 
 ## Walking through a sequence diagram
 
@@ -49,7 +50,7 @@ The button **Walkthrough** in the top bar (in VS Code above the diagram) goes th
 
 ## Context menu
 
-A right click on an element or on the empty canvas opens a menu; so do `Shift+F10` and the menu key, for the selection, or for the canvas without one. An element is selected by the right click, unless it is selected already. Its menu has **Rename**, the commands of the kind for a selection, **Cut**, **Copy**, **Duplicate**, **Delete**, **Zoom to selection** and **Copy picture**. That of the canvas has the commands that add, **Paste**, **Select all**, **Fit** and **Copy picture**. An element added there lies where the menu was opened, with its middle under the pointer: on the grid while snapping is on, and moved on where it would cover another one; no other element moves. It goes into the lane, package or group there, if that may hold it, and its name can be typed right away; one `Ctrl+Z` takes it all back. The menu of a group, such as a package, has the commands that add, too, and what they add goes inside. Opened with the keyboard, the menu of the canvas adds in the middle of the view. The buttons of the toolbar leave the place to the layout, as the menu does in sequence diagrams. **Paste** is there only where the browser lets the clipboard be read without asking, such as after you have allowed it; elsewhere use `Mod+V`. Entries that cannot act are greyed out, and view mode and a locked document offer no change. The arrow keys move through the menu, `Escape` closes it. Text fields and the source panel keep the menu of the system.
+A right click on an element or on the empty canvas opens a menu; so do `Shift+F10` and the menu key, for the selection, or for the canvas without one. An element is selected by the right click, unless it is selected already. Its menu has **Rename**, the commands for a selection, such as **Add note** and **Add frame**, **Cut**, **Copy**, **Duplicate**, **Delete**, **Zoom to selection** and **Copy picture**. That of the canvas has the commands that add, **Paste**, **Select all**, **Fit** and **Copy picture**. An element added there lies where the menu was opened, with its middle under the pointer: on the grid while snapping is on, and moved on where it would cover another one; no other element moves. It goes into the lane, package or group there, if that may hold it, and its name can be typed right away; one `Ctrl+Z` takes it all back. A free note lies there too, but may cover an element; it is moved on only from another note. The menu of a group, such as a package, has the commands that add, too, and what they add goes inside. Opened with the keyboard, the menu of the canvas adds in the middle of the view. The buttons of the toolbar leave the place to the layout, but for a free note, which goes into the middle of the view, as the menu does in sequence diagrams. **Paste** is there only where the browser lets the clipboard be read without asking, such as after you have allowed it; elsewhere use `Mod+V`. Entries that cannot act are greyed out, and view mode and a locked document offer no change. The arrow keys move through the menu, `Escape` closes it. Text fields and the source panel keep the menu of the system.
 
 ## Finding an element
 
@@ -86,6 +87,8 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `↑`, `↓`, `←`, `→` | Select the nearest element | Outside fields | All |
 | `Ctrl+A` | Select everything | Outside fields | All |
 | `Esc` | Clear the selection | Outside fields | All |
+| `T` | Add a note, linked to the selected element | Outside fields | With notes and frames |
+| `Shift+F` | Add a frame around the selected elements | Outside fields | With notes and frames |
 | `N` | Add a class beside the selected one | Outside fields | Class |
 | `A` | Add an attribute to the selected class | Outside fields | Class |
 | `M` | Add a method to the selected class | Outside fields | Class |

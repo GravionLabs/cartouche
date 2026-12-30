@@ -1,9 +1,17 @@
 export {
+  addFrame,
+  addNote,
+  annotationIds,
+  placeNote,
+  removeAnnotations,
+  withoutDangling,
+  type AnnotationAdded,
+} from './annotation-edits';
+export {
   ANNOTATION_FIELDS,
   ANNOTATION_FINDING_SEVERITY,
   annotationEntries,
   annotationFindings,
-  annotationIds,
   annotationSupport,
   partAnnotations,
   readAnnotations,

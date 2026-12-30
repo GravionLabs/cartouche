@@ -221,18 +221,6 @@ export function annotationFindings(
 }
 
 /**
- * Every id that the notes and frames have or name. A new element must not get one of them: it would
- * clash with an annotation, or become the target of one by accident.
- */
-export function annotationIds({ annotations = [] }: Annotated): readonly string[] {
-  return annotations.flatMap((annotation) =>
-    annotation.type === 'note'
-      ? [annotation.id, ...(annotation.to === undefined ? [] : [annotation.to])]
-      : [annotation.id, ...annotation.around],
-  );
-}
-
-/**
  * The support of a kind whose model keeps its notes and frames in `annotations`; `targets` gives the
  * ids of its elements.
  */

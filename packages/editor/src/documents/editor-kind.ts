@@ -137,7 +137,9 @@ export type CommandGroup = 'edit' | 'layout' | 'problems' | 'bar';
 export interface CommandContribution {
   /**
    * Unique in the toolbar; `undo`, `redo`, `view-mode`, `zoom-in`, `zoom-out`, `find`, `fit`,
-   * `full-screen` and `shortcuts` are taken. The command `delete` gets the keys of deleting the selection.
+   * `full-screen` and `shortcuts` are taken, and `add-note` and `add-frame` by those the registry adds
+   * for a kind with notes and frames. The command `delete` gets the keys of deleting the selection, and
+   * the registry has it delete selected notes and frames too.
    */
   readonly id: string;
   /** The name of the button, also shown in its tooltip. */
@@ -158,9 +160,10 @@ export interface CommandContribution {
   readonly pressed?: Signal<boolean>;
   /**
    * For a command of the group `edit` that acts on the selection: the context menu offers it on an
-   * element. The others of the group, but `delete`, are offered on the empty canvas.
+   * element. The others of the group, but `delete`, are offered on the empty canvas; with `too` it is
+   * offered on both, and gets the place of the menu.
    */
-  readonly onSelection?: boolean;
+  readonly onSelection?: boolean | 'too';
   /** Only the context menu gives a place; a command that adds nothing to a place leaves it aside. */
   run(place?: AddPlace): void;
 }

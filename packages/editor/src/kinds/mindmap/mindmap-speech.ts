@@ -41,7 +41,7 @@ export class MindMapSpeech {
     const first = ids.find((id) => id !== before.root.id && findTopic(before, id))!;
     const name = this.nameOf(first);
     this.store.apply(() => after);
-    if (this.store.model() !== after) return;
+    if (this.store.model() === before) return;
     this.selection.set([next]);
     const removed =
       count === 1
