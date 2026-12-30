@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { command, diagram, startVsCode, type VsCode } from './vscode';
+import { command, diagram, scrollTo, startVsCode, type VsCode } from './vscode';
 
 const FILE = 'observer.uml.yaml';
 /** The dialogs of VS Code inside its window, where they can be driven. */
@@ -199,11 +199,13 @@ test('acts on the file that is clicked in the Explorer, not on the active editor
   await expect(nameIn(window)).toBeVisible();
   const menu = window.locator('.context-view .monaco-menu');
   const entry = (name: string) => menu.getByRole('menuitem', { name });
-  const rightClick = (file: string) =>
-    window
+  const rightClick = async (file: string) => {
+    const item = window
       .locator('.explorer-viewlet')
-      .getByRole('treeitem', { name: file })
-      .click({ button: 'right' });
+      .getByRole('treeitem', { name: file, exact: true });
+    await scrollTo(window, item);
+    await item.click({ button: 'right' });
+  };
   const choose = async (file: string, name: string) => {
     await rightClick(file);
     // VS Code ignores the mouse on an entry for a moment after the menu opened; the menu then stays.
