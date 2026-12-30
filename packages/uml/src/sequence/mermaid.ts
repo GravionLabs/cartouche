@@ -1,5 +1,6 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
+import { sequenceDiagramNameOf } from './annotations';
 import { BOX_TINT, channels, groupRuns } from './boxes';
 import { describeSequenceDiagram } from './describe';
 import {
@@ -175,7 +176,11 @@ export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
   const alternative = alternativeText(diagram, describeSequenceDiagram(diagram));
   const lines = ['sequenceDiagram', ...accessibility(diagram.name, alternative)];
   if (diagram.numbered) lines.push('  autonumber');
-  lines.push(...head, ...body);
+  lines.push(
+    ...head,
+    ...body,
+    ...mermaidAnnotations(diagram.annotations, sequenceDiagramNameOf(diagram)),
+  );
   return `${lines.join('\n')}\n`;
 }
 

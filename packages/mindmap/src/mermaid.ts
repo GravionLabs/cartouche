@@ -1,11 +1,12 @@
-import { text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
+import { mindMapNameOf } from './annotations';
 import type { MindMap, MindMapNode } from './model';
 
 /**
  * The mind map as a Mermaid `mindmap`: the root and all branches in their order, named `n0`, `n1`, …
  * in the text. docs/specs/mindmap-format.md says what this text leaves out.
  */
-export function renderMindMapMermaid({ root }: MindMap): string {
+export function renderMindMapMermaid(mindMap: MindMap): string {
   const lines = ['mindmap'];
   let count = 0;
   // The indentation alone says where a node belongs.
@@ -13,7 +14,8 @@ export function renderMindMapMermaid({ root }: MindMap): string {
     lines.push(`${indent}n${count++}["${label(what)}"]`);
     for (const child of children) write(child, `${indent}  `);
   };
-  write(root, '  ');
+  write(mindMap.root, '  ');
+  lines.push(...mermaidAnnotations(mindMap.annotations, mindMapNameOf(mindMap)));
   return `${lines.join('\n')}\n`;
 }
 
