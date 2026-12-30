@@ -10,7 +10,7 @@ files inside the workspace and draws a changed file once it is saved.
 
 | Part | Where |
 | :-- | :-- |
-| Extension host | `src/*.ts`, bundled by `build.mjs` into `dist/extension.js`. Only the entry, `src/extension.ts`, uses Node: it hands `src/activate.ts` the reader of linked files, and `tsconfig.browser.json` checks the types of everything else without those of Node |
+| Extension host | `src/*.ts`, bundled and minified by `build.mjs` into `dist/extension.js` and, for VS Code for the Web, `dist/extension.browser.js`. Only the desktop entry, `src/extension.ts`, uses Node: it hands `src/activate.ts` the reader of linked files and the parser. The browser entry, `src/extension.browser.ts`, finds no linked file and reads the parser through `vscode.workspace.fs`; `tsconfig.browser.json` checks its types without those of Node, and its build fails at a module of Node |
 | Webview | `src/webview/`: the editor of `packages/editor` with `VsCodeHost`, built by `ng build` into `dist/webview` |
 | Markdown preview | [`packages/markdown`](../../packages/markdown/src/markdown-it.ts), a plugin of markdown-it, which `src/markdown-uml.ts` sets up for VS Code through its entry `preview`, which needs no Node; `media/markdown.css` picks the light or dark picture |
 | Messages between them | [`packages/editor-protocol`](../../packages/editor-protocol/src/index.ts) |
@@ -48,7 +48,7 @@ number and its reason stand in [`scripts/package.mjs`](scripts/package.mjs).
 `test/installed.e2e.ts`, one of the tests in VS Code, packs the built extension, installs the file into a clean VS Code
 and opens a sample with it: in the pinned VS Code and in the oldest one that `engines.vscode` names, which it reads from
 `package.json`. In the pinned one it also edits a diagram in a folder that is not trusted, which only an installed
-extension shows: VS Code never switches off one under development. It also checks that packing over the budget fails. The [release workflow](../../docs/releasing.md)
+extension shows: VS Code never switches off one under development. It also checks that the file has both bundles, that its manifest names the extension kind `web`, and that packing over the budget fails. The [release workflow](../../docs/releasing.md)
 attaches the file to the release; no marketplace has it yet.
 
 ## Commands
@@ -70,7 +70,13 @@ diagrams in the Markdown preview. They fail on anything a webview's content secu
 `CARTOUCHE_VSCODE_PATH` to the binary of another one. The oldest VS Code, which only the test of the packed file uses,
 is downloaded there too, also when the variable is set.
 
-The gate runs them in its part `vscode`, on Linux under `xvfb-run` (package `xvfb`), so that no window opens.
+`test/web.e2e.ts` starts VS Code for the Web of the same version (`@vscode/test-web`, downloaded into
+`.vscode-test/web/`) with the built extension and a virtual workspace, and drives it in the Chromium of Playwright,
+which has to be installed once: `pnpm --filter cartouche-vscode exec playwright install chromium`. It opens, saves,
+makes and exports diagrams and shows a page in the Markdown preview. It opens no window, so it also runs on a Mac:
+`pnpm --filter cartouche-vscode exec playwright test -c test web.e2e.ts`, after a build.
+
+The gate runs all of these in its part `vscode`, on Linux under `xvfb-run` (package `xvfb`), so that no window opens.
 
 **On a Mac** (and on Windows) the gate skips them and says so, because they would open windows. To run them there,
 allow the windows and leave the mouse and keyboard alone while they run:
