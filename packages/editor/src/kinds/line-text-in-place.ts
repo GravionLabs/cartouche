@@ -1,15 +1,12 @@
 // Editing the text of a line where it stands, for whatever kind has lines on its canvas: a double
 // click on the text, or Enter or F2 while only that line is selected. The field and the step of undo
-// are those of renaming, see `rename-in-place.ts`.
+// are those of renaming, see `rename-in-place.ts`. A canvas may also open the field for a
+// line that was just drawn.
 
 import { computed, DOCUMENT, inject } from '@angular/core';
 import type { Canvas } from '../canvas/canvas';
-import type {
-  CanvasConnection,
-  CanvasLineText,
-  CanvasLineTextClick,
-  CanvasPoint,
-} from '../canvas/canvas-model';
+import type { CanvasConnection, CanvasLineText, CanvasLineTextClick } from '../canvas/canvas-model';
+import { pointAlong } from '../canvas/canvas-lines';
 import { ViewMode } from '../canvas/view-mode';
 import type { DocumentStore } from '../documents/document-store';
 import type { Selection } from '../documents/view-state';
@@ -38,6 +35,8 @@ export interface LineTextCanvas<M> {
   readonly shortcut: Shortcut;
   /** The text of the line; empty when it has none yet, undefined when the id is no such line. */
   textOf(model: M, id: string): string | undefined;
+  /** What the field of a line without a text starts with; else it is empty. */
+  startOf?(model: M, id: string): string;
   /** The line as the canvas draws it. */
   lineOf(id: string): CanvasConnection | undefined;
   /** Why a text cannot be read; nothing when it can. Without it every text is taken. */
@@ -89,8 +88,20 @@ export class LineTextInPlace<M> {
   /** What the field holds. */
   readonly value = computed(() => {
     const id = this.field.renaming();
-    return (id === undefined ? undefined : this.textIn(id)) ?? '';
+    if (id === undefined) return '';
+    return this.textIn(id) || (this.of.startOf?.(this.of.store.model(), id) ?? '');
   });
+
+  /**
+   * Shows the field of a line that was just drawn, so that its text is part of the step of undo that
+   * added it; false where no field opens: in view mode and in a locked document.
+   */
+  typeAdded(id: string): boolean {
+    if (this.viewMode.on() || this.of.store.locked() || this.textIn(id) === undefined) return false;
+    this.of.canvas().revealWhenDrawn(areaOf(this.of.lineOf(id)!, this.of.key));
+    this.field.nameAdded(id);
+    return true;
+  }
 
   /** For keys on the document. */
   onKey(event: KeyboardEvent): void {
@@ -125,20 +136,6 @@ export class LineTextInPlace<M> {
 
 /** Where the text of a line is, or comes to be: in the middle of the line. */
 function areaOf({ texts, path }: CanvasConnection, key: string) {
-  const at = texts?.find((text) => text.key === key)?.position ?? middleOf(path ?? []);
+  const at = texts?.find((text) => text.key === key)?.position ?? pointAlong(path ?? [], 0.5);
   return { x: at.x - AREA.width / 2, y: at.y - AREA.height / 2, ...AREA };
-}
-
-/** The point halfway along a line. */
-function middleOf(path: readonly CanvasPoint[]): CanvasPoint {
-  const lengths = path.slice(1).map((to, i) => Math.hypot(to.x - path[i]!.x, to.y - path[i]!.y));
-  let left = lengths.reduce((sum, length) => sum + length, 0) / 2;
-  for (const [i, length] of lengths.entries()) {
-    if (length > 0 && left <= length) {
-      const [from, to, at] = [path[i]!, path[i + 1]!, left / length];
-      return { x: from.x + (to.x - from.x) * at, y: from.y + (to.y - from.y) * at };
-    }
-    left -= length;
-  }
-  return path[0] ?? { x: 0, y: 0 };
 }

@@ -23,6 +23,7 @@ import {
 import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import { addedBeside, arrangeableIn, movedInDiagram, type NestedKind } from '../nested-changes';
+import type { NextRules } from '../next-changes';
 import { elementName, TYPE_TEXTS } from './c4-texts';
 
 const rectsOf = (diagram: C4Diagram) => layoutC4Diagram(diagram).elements;
@@ -36,7 +37,10 @@ export const C4_NESTING: NestedKind<C4Diagram, C4Element> = {
   mayHold: (parent) => holdsElements(parent.type),
   setParent: setC4Parent,
   move: (diagram, id, by) => moveC4Element(diagram, id, by),
-  firstPlace: (parent) => ({ x: C4_PADDING, y: c4Size(parent, true).height + C4_PADDING }),
+  firstPlace: (parent) => ({
+    x: C4_PADDING,
+    y: c4Size(parent, true).height + C4_PADDING,
+  }),
   nameOf: elementName,
 };
 
@@ -85,9 +89,36 @@ export function addNewElement(
   const names = new Set(diagram.elements.map((e) => e.name));
   let name = TYPE_TEXTS[type];
   for (let n = 2; names.has(name); n++) name = `${TYPE_TEXTS[type]}${n}`;
-  const next = addC4Element(diagram, { type, name, ...(parent ? { parent } : {}) });
+  const next = addC4Element(diagram, {
+    type,
+    name,
+    ...(parent ? { parent } : {}),
+  });
   return next === diagram ? { diagram } : { diagram: next, id: next.elements.at(-1)?.id };
 }
+
+/**
+ * What may follow an element where a line was let go: a boundary is only there to hold others. A
+ * relation has no kinds.
+ */
+export const C4_NEXT: NextRules<
+  C4Diagram,
+  C4Element,
+  Exclude<C4ElementType, 'boundary'>,
+  'relation'
+> = {
+  nesting: C4_NESTING,
+  types: ['person', 'system', 'container'],
+  typeOf: ({ type }) => type,
+  add: (diagram, type) => addNewElement(diagram, type),
+  ends: (diagram, link) => {
+    const from = diagram.elements.find((e) => e.id === link.sourceId);
+    const to = diagram.elements.find((e) => e.id === link.targetId);
+    if (!from || !to || relate(diagram, link).id === undefined) return undefined;
+    return { from, to, kinds: ['relation'], asks: false };
+  },
+  relate: (diagram, { from, to }) => relate(diagram, { sourceId: from, targetId: to }),
+};
 
 /** A new element of the same type beside another one; see {@link addedBeside}. */
 export function addElementBeside(

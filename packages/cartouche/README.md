@@ -15,23 +15,30 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 Installs the command of the latest release; `cartouche --version` prints which one it is.
 
 ```sh
-cartouche lint [--format text|json|github] <files or globs>
+cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
 ```
 
-Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `2` wrong use.
+Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `2` wrong use. `--max-warnings <n>` also exits `1` when the files have more than `n` warnings in all (a whole number from `0`; infos do not count) and says how many on standard error.
 
 `--format github` prints one workflow command per finding, which GitHub Actions shows as an annotation at its line:
 `::error file=…,line=…,col=…,title=<code>::<message>`, with `warning` and `notice` (for an info) likewise. Run it in the
 root of the repository, so that the paths of the files fit.
 
 ```sh
-cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
+cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--scale <n>] [--background none] [--force]
 ```
 
 Writes one diagram to `--out`, without it to standard output. An existing file is replaced only with `--force`. Exit
 codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 
 - `svg` and `png` draw the picture; `--theme` chooses its colors, `light` when not set.
+- `--theme auto`, for `svg` only, writes one picture with the colors of both themes, which is dark where
+  `prefers-color-scheme` is, as in an `<img>` of a browser. A program that ignores it shows the light picture. It follows
+  the system of the reader, not a theme button of the page. With `png` it is wrong use.
+- `--scale` sets the size of a `png` in pixels per unit of the SVG: a number from 0.5 to 8, `2` when not given. It needs `--to png`.
+- `--background none` leaves the background of `svg` and `png` out, so that the picture is transparent. The colors of the
+  drawing stay those of the theme: put a `light` one on a light page, a `dark` one on a dark page. Labels on lines keep
+  the small area behind them. It takes no other value and no other target.
 - `png` needs no browser and has twice the size of the SVG. It is drawn with the font Inter that comes with the
   package (OFL-1.1), never with fonts of the system, so it is the same everywhere. A character that Inter lacks, such
   as a Chinese one, is missing in the picture. The longest side is at most 16384 px; a larger diagram is reduced,
@@ -43,21 +50,21 @@ codes: `0` written, `1` unreadable diagram or failed drawing, `2` wrong use.
 - `json` is the JSON copy of the diagram, the same as `convert --to json`.
 
 ```sh
-cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
-                 [--theme light|dark] [--force]
+cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>] [--scale <n>]
+                 [--theme light|dark|auto] [--background none] [--force]
 ```
 
 Writes each diagram directly into the folder, which is made when it is missing; the folders of the inputs are not kept.
 A file is named after its diagram and ends as the target does (`.svg`, `.png`, `.mmd`, `.puml`, `.md`, `.uml.json`, `.er.json`,
-`.c4.json`, `.mindmap.json`, `.flow.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light` or `dark` as `--theme` says);
+`.c4.json`, `.mindmap.json`, `.flow.json`). `--name` sets the name before the ending, from `{name}` and `{theme}` (`light`, `dark` or `auto` as `--theme` says);
 `{name}-{theme}` keeps both themes in one folder. A Markdown page names its picture by the same rule. Two diagrams that
 would get one file name, or an existing file without `--force`, are wrong use (`2`) and nothing is written. A diagram
 that cannot be read or drawn is reported like by `lint`, the others are written, and the exit code is `1`.
 
 ```sh
-cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
+cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark|auto] [--background none]
 cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
-                 [--theme light|dark]
+                 [--theme light|dark|auto] [--background none]
 ```
 
 With `--check` nothing is written: each export is compared, as text, with the file that the same call without it would
@@ -86,7 +93,7 @@ one Mermaid block. What Cartouche has no place for is left out and named on stan
 
 ```sh
 cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
-cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
+cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force] [--exit-zero]
 ```
 
 Says what changed between two diagrams of one kind, one line per element. `-` reads one of them from standard input:
@@ -143,7 +150,7 @@ package of a class diagram, are listed only with `--positions`.
 | `kind` | `element` | `fields[].field` |
 | :-- | :-- | :-- |
 | `class-diagram` | `diagram` | `name`, `description`, `direction`, `spacing` |
-| | `package` | `name`, `layer`, `description`, `position`, `size` |
+| | `package` | `name`, `parent`, `layer`, `description`, `position`, `size` |
 | | `class` | `name`, `package`, `stereotype`, `abstract`, `values`, `notes`, `color`, `position` |
 | | `attribute` | `visibility`, `static`, `name`, `type` |
 | | `method` | `visibility`, `static`, `abstract`, `name`, `params`, `returns` |
@@ -238,6 +245,98 @@ The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/clas
 `*.uml.yaml` file. Each schema is also at `https://gravionlabs.github.io/cartouche/schemas/<file name>`, its `$id`; a
 file binds itself to it with a first line such as
 `# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/uml.schema.json`.
+
+## Markdown
+
+Two plugins draw the diagrams of a page when a documentation site is built. They take the same options and give the same
+pictures and messages:
+
+| Entry | Export | For |
+| :-- | :-- | :-- |
+| `@gravionlabs/cartouche/markdown-it` | `cartoucheMarkdownIt` | [markdown-it](https://github.com/markdown-it/markdown-it), which VitePress and others read Markdown with |
+| `@gravionlabs/cartouche/remark` | `remarkCartouche` | [remark](https://github.com/remarkjs/remark), for a site that takes `remarkPlugins`, also for MDX |
+
+They draw, for every kind:
+
+- a fence of the language `uml`, `er`, `c4`, `mindmap` or `flow` that holds the YAML of a diagram;
+- an image link to a file `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml` or `*.flow.yaml`, such as
+  `![Orders](models/orders.uml.yaml)`.
+
+```js
+import { cartoucheMarkdownIt } from '@gravionlabs/cartouche/markdown-it';
+import MarkdownIt from 'markdown-it';
+
+const md = new MarkdownIt().use(cartoucheMarkdownIt, { root: 'docs', onError: 'throw' });
+const html = md.render(text, { path: '/work/docs/guide/page.md' });
+```
+
+```js
+import { remarkCartouche } from '@gravionlabs/cartouche/remark';
+import rehypeStringify from 'rehype-stringify';
+import remarkParse from 'remark-parse';
+import remarkRehype from 'remark-rehype';
+import { unified } from 'unified';
+
+const processor = unified()
+  .use(remarkParse)
+  .use(remarkCartouche, { root: 'docs', onError: 'throw' })
+  .use(remarkRehype)
+  .use(rehypeStringify);
+const html = String(await processor.process({ path: '/work/docs/guide/page.md', value: text }));
+```
+
+| Option | Default | Is |
+| :-- | :-- | :-- |
+| `root` | the working directory | the folder of the site. Only files below it are read, also with `..`, an absolute path or a symbolic link |
+| `onError` | `'message'` | what a diagram that cannot be read does: `'message'` puts the reason, with the line in the diagram, in its place and draws the rest of the page; `'throw'` throws an error, which ends the build and names the page, the link or the number of the diagram fence on the page, the line in the diagram and the reason |
+
+A link that starts with `/` is seen from `root`, any other from the folder of the page. The file of the page is `path`: with
+markdown-it in the second argument of `render`, which VitePress sets, with remark in the file (vfile) that is processed,
+which Astro sets. A relative `path` is seen from `root`; without one, every link is.
+
+An image by reference (`![Orders][orders]`) is drawn, too. The plugin of remark adds no raw HTML: its pictures need neither
+`rehype-raw` nor `allowDangerousHtml`.
+
+Each diagram is two pictures, a light and a dark one. The stylesheet `@gravionlabs/cartouche/markdown.css` shows the
+light one, and the dark one below an element with `data-theme="dark"` (Starlight, Docusaurus) or the class `dark`
+(VitePress). Without the stylesheet both are seen.
+
+In VitePress, the plugin goes into `.vitepress/config.mts` and the stylesheet into `.vitepress/theme/index.ts`:
+
+```ts
+import { cartoucheMarkdownIt } from '@gravionlabs/cartouche/markdown-it';
+import { defineConfig } from 'vitepress';
+
+export default defineConfig({
+  markdown: { config: (md) => void md.use(cartoucheMarkdownIt, { onError: 'throw' }) },
+});
+```
+
+```ts
+import DefaultTheme from 'vitepress/theme';
+import '@gravionlabs/cartouche/markdown.css';
+
+export default DefaultTheme;
+```
+
+In Astro with Starlight, both go into `astro.config.mjs`:
+
+```js
+import { unified } from '@astrojs/markdown-remark';
+import starlight from '@astrojs/starlight';
+import { remarkCartouche } from '@gravionlabs/cartouche/remark';
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  // Astro 7 reads Markdown with remark only when it is told to; before, `remarkPlugins` stands in `markdown` itself.
+  markdown: {
+    processor: unified({ remarkPlugins: [[remarkCartouche, { onError: 'throw' }]] }),
+  },
+  integrations: [
+    starlight({ title: 'Docs', customCss: ['@gravionlabs/cartouche/markdown.css'] }),
+  ],
+});
+```
 
 ## Viewer
 

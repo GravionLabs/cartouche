@@ -1,20 +1,29 @@
-import { type DocumentPath, type Finding, parentCyclesOf } from '@gravionlabs/cartouche-format';
+import {
+  type DocumentPath,
+  type Finding,
+  parentCyclesOf,
+  type Severity,
+} from '@gravionlabs/cartouche-format';
 import type { ComponentDiagram } from './model';
 import { fitsRelationEnd, mayLieIn } from './rules';
 
-export type ComponentFindingCode =
-  | 'unknown-element'
-  | 'unknown-parent'
-  | 'parent-cycle'
-  | 'interface-parent'
-  | 'package-in-component'
-  | 'not-component-to-interface'
-  | 'depends-on-interface'
-  | 'self-dependency'
-  | 'unused-interface'
-  | 'duplicate-element-name'
-  | 'duplicate-relation'
-  | 'provided-and-required';
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const COMPONENT_FINDING_SEVERITY = {
+  'unknown-element': 'error',
+  'unknown-parent': 'error',
+  'parent-cycle': 'error',
+  'interface-parent': 'error',
+  'package-in-component': 'error',
+  'not-component-to-interface': 'error',
+  'depends-on-interface': 'error',
+  'self-dependency': 'error',
+  'unused-interface': 'warning',
+  'duplicate-element-name': 'warning',
+  'duplicate-relation': 'warning',
+  'provided-and-required': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type ComponentFindingCode = keyof typeof COMPONENT_FINDING_SEVERITY;
 
 export interface ComponentFinding extends Finding<ComponentFindingCode> {
   /** The value in the document the finding is about. */
@@ -30,13 +39,12 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
   const elements = new Map(diagram.elements.map((e) => [e.id, e]));
   const findings: ComponentFinding[] = [];
   const report = (
-    severity: 'error' | 'warning',
     code: ComponentFindingCode,
     message: string,
     path: DocumentPath,
     elementId: string,
   ) => {
-    findings.push({ severity, code, message, path, elementId });
+    findings.push({ severity: COMPONENT_FINDING_SEVERITY[code], code, message, path, elementId });
   };
 
   /** The kinds and ends of the relations seen so far. */
@@ -50,7 +58,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
       const element = elements.get(r[end]);
       if (!element) {
         report(
-          'error',
           'unknown-element',
           `The relation "${r.id}" refers to the unknown element "${r[end]}" in "${end}"`,
           ['relations', i, end],
@@ -58,7 +65,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
         );
       } else if (!fitsRelationEnd(r.kind, end, element.type)) {
         report(
-          'error',
           r.kind === 'depends-on' ? 'depends-on-interface' : 'not-component-to-interface',
           r.kind === 'depends-on'
             ? `The relation "${r.id}" depends on or from the interface "${element.name}"`
@@ -70,7 +76,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
     }
     if (r.kind === 'depends-on' && r.from === r.to) {
       report(
-        'error',
         'self-dependency',
         `The relation "${r.id}" lets an element depend on itself`,
         ['relations', i],
@@ -80,7 +85,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
     const key = JSON.stringify([r.kind, r.from, r.to]);
     if (between.has(key)) {
       report(
-        'warning',
         'duplicate-relation',
         `The relation "${r.id}" has the same kind and elements as another one`,
         ['relations', i],
@@ -95,7 +99,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
     if (interfaces.has(JSON.stringify([other, r.from, r.to])) && !both.has(pair)) {
       both.add(pair);
       report(
-        'warning',
         'provided-and-required',
         `The relation "${r.id}": "${elements.get(r.from)?.name ?? r.from}" both provides and requires "${elements.get(r.to)?.name ?? r.to}"`,
         ['relations', i],
@@ -113,7 +116,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
       const parent = elements.get(e.parent);
       if (!parent) {
         report(
-          'error',
           'unknown-parent',
           `The ${e.type} "${e.name}" lies in the unknown element "${e.parent}"`,
           ['elements', i, 'parent'],
@@ -121,7 +123,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
         );
       } else if (!mayLieIn(e.type, parent.type)) {
         report(
-          'error',
           parent.type === 'interface' ? 'interface-parent' : 'package-in-component',
           `The ${e.type} "${e.name}" lies in the ${parent.type} "${parent.name}"`,
           ['elements', i, 'parent'],
@@ -132,7 +133,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
     const cycle = cycles.get(e.id);
     if (cycle) {
       report(
-        'error',
         'parent-cycle',
         `Elements lie in each other in a circle: ${cycle.join(' → ')}`,
         ['elements', i, 'parent'],
@@ -141,7 +141,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
     }
     if (e.type === 'interface' && !related.has(e.id)) {
       report(
-        'warning',
         'unused-interface',
         `No relation leads to or from the interface "${e.name}"`,
         ['elements', i],
@@ -151,7 +150,6 @@ export function validateComponentDiagram(diagram: ComponentDiagram): readonly Co
     const key = JSON.stringify([e.parent ?? null, e.type, e.name]);
     if (names.has(key)) {
       report(
-        'warning',
         'duplicate-element-name',
         `More than one ${e.type} with the same parent is named "${e.name}"`,
         ['elements', i, 'name'],

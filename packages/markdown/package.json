@@ -1,0 +1,27 @@
+{
+  "name": "@gravionlabs/cartouche-markdown",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "description": "Draws the diagrams of a Markdown page, in fences and behind image links, for the kinds that the caller hands over. Runs in Node; no framework.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./diagram.css": "./src/diagram.css"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.0",
+    "jsdom": "^31.3.0",
+    "markdown-it": "^15.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@gravionlabs/cartouche-format": "workspace:*"
+  }
+}

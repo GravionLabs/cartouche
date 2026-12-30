@@ -1,5 +1,7 @@
 import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import { BOX_TINT, channels, groupRuns } from './boxes';
 import {
+  covered,
   type InteractionRef,
   isFragment,
   isRef,
@@ -7,6 +9,7 @@ import {
   type MessageKind,
   messageIds,
   type Note,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceItem,
 } from './model';
@@ -30,19 +33,28 @@ const ARROWS: Record<MessageKind, string> = {
  * itself that has `activate` leaves an open activation of it as it is, as PlantUML refuses to end one
  * and start the next on the same message; its `activate` is written as a comment.
  *
+ * A group is written as a `box` around its participants, with a light tint of its color. One whose
+ * participants stand apart is written as several boxes.
+ *
  * PlantUML cannot show the following, which is written as a comment:
  *
  * - the description of the diagram
  * - the file of a reference to another interaction
+ * - a group without known participants, the unknown participants of any other group, and a participant
+ *   in a second group
  * - a reference over no known participant, and the unknown participants of any other reference
- * - a message from or to an unknown participant, and a note on one, which would otherwise invent one
+ * - a message from or to an unknown participant, which would otherwise invent one; so would a note on
+ *   one, while a note over several is written over the known ones and names the others
  * - `create` for a participant that already took part, or that creates itself, and a second
  *   `destroy` of a participant; each is written as an ordinary message
  * - `activate` of a `reply` of a participant to itself while an activation of it is open, and of a
  *   message that destroys its receiver or reaches one that is destroyed already
  *
- * A note that follows an unknown message is written at the end. A reference over several participants
- * reaches from the first to the last of them. Left out without a comment are the ids. Line breaks
+ * `numbered` is written as `autonumber`. A message that is written as a comment has no number there,
+ * so those after it are numbered one lower than in the diagram.
+ *
+ * A note that follows an unknown message is written at the end. A reference or note over several
+ * participants reaches from the first to the last of them. Left out without a comment are the ids. Line breaks
  * within a name or text become spaces.
  */
 export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string {
@@ -65,14 +77,24 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
     active.set(id, open - ended);
   };
 
+  /** `p0`, or `p0, p2` for the first and last of several; all of them take part. */
+  const span = (at: readonly { id: string; alias: string }[]): string => {
+    for (const p of at) seen.add(p.id);
+    const ends = at.length === 1 ? at : [at[0]!, at.at(-1)!];
+    return ends.map((p) => p.alias).join(', ');
+  };
+
   const note = ({ on, text: value }: Note, indent: string) => {
-    const participant = participants.get(on);
-    if (!participant) {
-      body.push(`${indent}${comment(`note on unknown participant ${on}: ${value}`)}`);
+    const at = covered(participants.values(), on);
+    const unknown = on.filter((p) => !participants.has(p)).join(', ');
+    if (at.length === 0) {
+      body.push(`${indent}${comment(`note on unknown participant ${unknown}: ${value}`)}`);
       return;
     }
-    seen.add(on);
-    body.push(`${indent}note over ${participant.alias} : ${text(value)}`);
+    if (unknown) {
+      body.push(`${indent}${comment(`unknown participants of the note below: ${unknown}`)}`);
+    }
+    body.push(`${indent}note over ${span(at)} : ${text(value)}`);
   };
 
   const notes = diagram.notes ?? [];
@@ -121,17 +143,15 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
   };
 
   const reference = ({ id, ref, over, file }: InteractionRef, indent: string) => {
-    const covered = [...participants.values()].filter((p) => over.includes(p.id));
+    const at = covered(participants.values(), over);
     if (file) body.push(`${indent}${comment(`file of the reference below: ${file}`)}`);
-    if (covered.length > 0) {
+    if (at.length > 0) {
       const unknown = over.filter((p) => !participants.has(p));
       if (unknown.length > 0) {
         const ids = unknown.join(', ');
         body.push(`${indent}${comment(`unknown participants of the reference below: ${ids}`)}`);
       }
-      for (const p of covered) seen.add(p.id);
-      const ends = covered.length === 1 ? [covered[0]!] : [covered[0]!, covered.at(-1)!];
-      body.push(`${indent}ref over ${ends.map((p) => p.alias).join(', ')} : ${text(ref)}`);
+      body.push(`${indent}ref over ${span(at)} : ${text(ref)}`);
     } else {
       body.push(`${indent}${comment(`reference over no known participant: ${ref}`)}`);
     }
@@ -165,8 +185,35 @@ export function renderSequenceDiagramPlantUml(diagram: SequenceDiagram): string 
   for (const id of active.keys()) deactivate(id, '', Infinity);
 
   const description = diagram.description ? [comment(`description: ${diagram.description}`)] : [];
-  const head = [...participants.values()].map(
-    ({ name, kind, alias }) => `${kind} "${text(name)}" as ${alias}`,
+  const head = groupRuns(participants.values(), diagram.groups).flatMap(
+    ({ group, participants: inside }) => {
+      const lines = inside.map(({ name, kind, alias }) => `${kind} "${text(name)}" as ${alias}`);
+      return group ? [box(group), ...lines.map((line) => `  ${line}`), 'end box'] : lines;
+    },
   );
-  return frame(diagram.name, [...description, ...head, ...body]);
+  const written = new Set<string>();
+  const lost = (diagram.groups ?? []).flatMap(({ name, participants: members }) => {
+    const known = members.filter((id) => participants.has(id));
+    if (known.length === 0) return [comment(`group without known participants: ${name}`)];
+    const unknown = members.filter((id) => !participants.has(id));
+    const second = [...new Set(known)].filter((id) => written.has(id));
+    for (const id of known) written.add(id);
+    return [
+      ...(unknown.length > 0
+        ? [comment(`unknown participants of the group ${name}: ${unknown.join(', ')}`)]
+        : []),
+      ...second.map((id) => comment(`${participants.get(id)!.alias} is also in the group ${name}`)),
+    ];
+  });
+  const autonumber = diagram.numbered ? ['autonumber'] : [];
+  return frame(diagram.name, [...description, ...autonumber, ...lost, ...head, ...body]);
+}
+
+/** PlantUML fills the box with the color as it is, so it is mixed with white. */
+function box({ name, color }: ParticipantGroup): string {
+  const tint = (channel: number) =>
+    Math.round(255 - (255 - channel) * BOX_TINT)
+      .toString(16)
+      .padStart(2, '0');
+  return `box "${text(name)}"${color ? ` #${channels(color).map(tint).join('')}` : ''}`;
 }

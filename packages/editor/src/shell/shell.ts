@@ -27,6 +27,7 @@ import { KeyRuns } from '../shortcuts/key-runs';
 import { ShortcutsDialog } from '../shortcuts/shortcuts-dialog';
 import { kindShortcuts, mayRun, SHORTCUTS, shortcutOf } from '../shortcuts/shortcuts';
 import { DiagramDetails } from './diagram-details';
+import { DiagramPrinter } from './diagram-printer';
 import { DocumentFiles } from './document-files';
 import { DocumentTabs } from './document-tabs';
 import { DraftBanner } from './draft-banner';
@@ -50,7 +51,7 @@ import { EditorToolbar } from './toolbar';
  * description and the toolbar over its canvas with the menus of the layout, the grid and the
  * problems and, when it is opened and not docked elsewhere, the source panel. Only that editor is mounted,
  * with the injector of its document. It fills its parent and knows no kind of diagram. It listens
- * for the shortcuts of the file actions, of the command palette and `?`, which shows all of them, and opens what the host
+ * for the shortcuts of the file actions, of printing, of the command palette and `?`, which shows all of them, and opens what the host
  * asks it to, e.g. dropped files. The unsaved documents of an earlier session are open again at the
  * start, and after them the file tabs, for a host that keeps them. Above the editor it offers to
  * rescue a draft that could not be opened and, for a file that others have changed, to reload it.
@@ -138,13 +139,15 @@ export class Shell {
   private readonly dialog = viewChild.required(ShortcutsDialog);
   private readonly tabs = viewChild(DocumentTabs);
   private readonly runs = inject(KeyRuns);
+  private readonly printer = inject(DiagramPrinter);
   private readonly commands = inject(MenuCommands);
   protected readonly recent = inject(RecentFiles);
 
   /** The shared shortcuts this host and program have. */
   private readonly shared = SHORTCUTS.filter(
     ({ id, group }) =>
-      (group !== 'File' || this.files.available) && (id !== 'settings' || !!this.settings),
+      (id === 'print' ? this.printer.available : group !== 'File' || this.files.available) &&
+      (id !== 'settings' || !!this.settings),
   );
 
   /**
@@ -180,6 +183,7 @@ export class Shell {
       open: () => void this.files.open(),
       save: () => this.save(false),
       saveAs: () => this.save(true),
+      print: () => this.print(),
       closeTab: (id) => void this.tabs()?.close(id),
       settings: this.settings ? () => this.registry.openSettings() : undefined,
       help: () => this.showShortcuts(),
@@ -194,8 +198,8 @@ export class Shell {
   }
 
   /**
-   * Open, Save and Save as, also while the user types: the browser's own dialogs for these keys
-   * never show. So the keys of the command palette, which the program shows. And `?` and those of
+   * Open, Save, Save as and, with a diagram, Print, also while the user types: the browser's own
+   * dialogs for these keys never show. So the keys of the command palette, which the program shows. And `?` and those of
    * the settings, outside fields.
    */
   protected onKey(event: KeyboardEvent): void {
@@ -203,6 +207,8 @@ export class Shell {
     if (!shortcut) return;
     const { id, group } = shortcut;
     if (group !== 'File' && group !== 'Help' && id !== 'settings') return;
+    // Without a diagram the key stays the browser's.
+    if (id === 'print' && !this.registry.active()) return;
     event.preventDefault();
     // Not while a question is asked.
     if (!mayRun(event, shortcut, this.document) || !this.runs.claim(shortcut.id, 'key')) return;
@@ -214,15 +220,28 @@ export class Shell {
       this.registry.openSettings();
     } else if (shortcut.id === 'open') {
       void this.files.open();
+    } else if (shortcut.id === 'print') {
+      this.print();
     } else {
       this.save(shortcut.id === 'save-as');
     }
   }
 
-  private save(as: boolean): void {
-    // What was just typed in the source panel is saved too.
+  private print(): void {
+    const active = this.registry.active();
+    if (!active) return;
+    this.flushSource();
+    void this.printer.print(active);
+  }
+
+  /** What was just typed in the source panel is part of the diagram, to save or to print it. */
+  private flushSource(): void {
     (this.lazy()?.instance() as { flush(): void } | undefined)?.flush();
     this.source.flushDocked();
+  }
+
+  private save(as: boolean): void {
+    this.flushSource();
     if (as) void this.files.saveAs();
     else void this.files.save();
   }

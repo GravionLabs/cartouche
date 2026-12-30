@@ -48,6 +48,8 @@ export class RenameInPlace<M> {
   /** The model right after an element was added by key: its name then belongs to the same step. */
   private added: M | undefined;
   private addedId: string | undefined;
+  /** What follows when Enter has kept the name of the element that was added. */
+  private followUp: (() => void) | undefined;
 
   constructor(private readonly of: RenameCanvas<M>) {
     // An element that is deleted takes its field with it: undo brings back the element alone.
@@ -60,13 +62,30 @@ export class RenameInPlace<M> {
   }
 
   /**
-   * For N: adds an element beside the one that is selected, if it is the only one, and names it.
-   * `add` adds it, as `DocumentStore.apply` takes a change; it gives no id when nothing can be added
-   * there. The selected element may be one without a name.
+   * For N: adds an element beside the one that is selected, if it is the only one, and names it; see
+   * {@link addFrom}.
    */
-  addBeside(add: (model: M, beside: string) => { diagram: M; id?: string }): void {
+  addBeside(
+    add: (model: M, beside: string) => { diagram: M; id?: string },
+    told?: (name: string, other: string, beside: string) => string,
+  ): void {
     const [beside, ...more] = this.of.selection.ids();
     if (beside === undefined || more.length > 0) return;
+    this.addFrom(beside, add, told);
+  }
+
+  /**
+   * Adds an element from the one `beside`, selects it, and names it where it has a name. `add` adds
+   * it, as `DocumentStore.apply` takes a change; it gives no id when nothing can be added there. The
+   * element `beside` may be one without a name. `told` says what was added, without a final
+   * period.
+   */
+  addFrom(
+    beside: string,
+    add: (model: M, beside: string) => { diagram: M; id?: string },
+    told: (name: string, other: string, beside: string) => string = (name, other) =>
+      `${name} added beside ${other}`,
+  ): void {
     let id: string | undefined;
     this.of.store.apply((model) => {
       const result = add(model, beside);
@@ -76,17 +95,30 @@ export class RenameInPlace<M> {
     if (id === undefined) return;
     this.of.selection.set([id]);
     this.of.canvas().revealWhenDrawn(this.of.areaOf(id));
+    const text = told(this.of.nameOf(id), this.of.nameOf(beside), beside);
+    if (!this.of.has(id)) {
+      this.of.announce(text);
+      return;
+    }
     this.nameAdded(id);
-    const [name, other] = [this.of.nameOf(id), this.of.nameOf(beside)];
-    this.of.announce(`${name} added beside ${other}. Type its name, then press Enter.`);
+    this.of.announce(`${text}. Type its name, then press Enter.`);
   }
 
-  /** Shows the field of an element that was just added, so that naming it is part of adding it. */
-  nameAdded(id: string): void {
+  /**
+   * Shows the field of an element that was just added, so that naming it is part of adding it.
+   * `followUp` runs when Enter keeps what was typed, not when the field is left or given up.
+   */
+  nameAdded(id: string, followUp?: () => void): void {
+    this.followUp = followUp;
     this.added = this.of.store.model();
     this.addedId = id;
     // Only then the field: the flow sorts a new card among the others, which takes its focus.
     this.of.canvas().afterSorted(() => this.show(id));
+  }
+
+  /** As {@link nameAdded}, for an element that may be one without a name. */
+  nameIfNamed(id: string): void {
+    if (this.of.has(id)) this.nameAdded(id);
   }
 
   /** What is named next was not just added. */
@@ -126,6 +158,7 @@ export class RenameInPlace<M> {
   }
 
   private edit(id: string): void {
+    this.followUp = undefined;
     this.of.canvas().reveal(this.of.areaOf(id), false);
     this.show(id);
   }
@@ -156,9 +189,12 @@ export class RenameInPlace<M> {
       field.closest<HTMLElement>('.f-group') ??
       field.closest<HTMLElement>('f-flow') ??
       this.of.back?.();
+    // Before the commit, which forgets it.
+    const next = event.key === 'Enter' && this.editing() === id ? this.followUp : undefined;
     if (event.key === 'Escape') this.escape(id);
     else if (!this.commit(id, field.value)) return;
     back?.focus({ preventScroll: true });
+    next?.();
   }
 
   /** As {@link commit}, but the field stays. */
@@ -196,6 +232,7 @@ export class RenameInPlace<M> {
     this.refused.set(error);
     if (error !== undefined) return false;
     this.editing.set(undefined);
+    this.followUp = undefined;
     const change = (model: M) => this.of.rename(model, id, name);
     // Only while nothing else has happened since the element was added.
     if (this.added === this.of.store.model()) this.of.store.amend(change);

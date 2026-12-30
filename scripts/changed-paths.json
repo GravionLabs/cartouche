@@ -22,13 +22,25 @@
   ],
   "rules": [
     {
+      "paths": ["docs/guide/lint-rules.md"],
+      "tests": [
+        "packages/uml",
+        "packages/er",
+        "packages/c4",
+        "packages/mindmap",
+        "packages/flowchart",
+        "packages/cartouche"
+      ],
+      "why": "their tests check the rows of the page of the lint rules against the codes and severities of their validators"
+    },
+    {
       "paths": ["samples/"],
       "changes": ["packages/editor"],
       "why": "the editor bundles the samples"
     },
     {
       "paths": ["samples/"],
-      "tests": ["packages/uml", "packages/cartouche", "apps/vscode", "apps/site"],
+      "tests": ["packages/uml", "packages/cartouche", "apps/vscode", "apps/site", "apps/web"],
       "why": "their tests read the samples, and the site lists and draws them"
     },
     {
@@ -85,7 +97,7 @@
         "testdata/state-diagram/",
         "testdata/use-case-diagram/"
       ],
-      "tests": ["packages/uml", "packages/cartouche", "apps/vscode", "apps/desktop"],
+      "tests": ["packages/uml", "packages/cartouche", "apps/web", "apps/vscode", "apps/desktop"],
       "why": "fixtures of their tests"
     },
     {
@@ -95,17 +107,24 @@
     },
     {
       "paths": ["testdata/deployment-diagram/"],
-      "tests": ["packages/uml", "packages/cartouche", "apps/site", "apps/vscode", "apps/desktop"],
+      "tests": [
+        "packages/uml",
+        "packages/cartouche",
+        "apps/site",
+        "apps/web",
+        "apps/vscode",
+        "apps/desktop"
+      ],
       "why": "fixtures of their tests"
     },
     {
       "paths": ["testdata/c4-diagram/"],
-      "tests": ["packages/c4", "packages/cartouche", "apps/site", "apps/vscode"],
+      "tests": ["packages/c4", "packages/cartouche", "apps/site", "apps/web", "apps/vscode"],
       "why": "fixtures of their tests"
     },
     {
       "paths": ["testdata/mindmap/"],
-      "tests": ["packages/cartouche", "packages/mindmap", "apps/site", "apps/vscode"],
+      "tests": ["packages/cartouche", "packages/mindmap", "apps/site", "apps/web", "apps/vscode"],
       "why": "fixtures of their tests"
     },
     {
@@ -115,7 +134,7 @@
     },
     {
       "paths": ["testdata/flowchart/"],
-      "tests": ["packages/flowchart", "packages/cartouche", "apps/site", "apps/vscode"],
+      "tests": ["packages/flowchart", "packages/cartouche", "apps/site", "apps/web", "apps/vscode"],
       "why": "fixtures of their tests"
     },
     {

@@ -41,10 +41,10 @@ const everything: SequenceDiagram = {
     { id: '13', from: 'actor', to: 'control', kind: 'sync', activate: true },
   ],
   notes: [
-    { on: 'actor', text: 'Before all.' },
-    { on: 'entity', after: '1', text: 'After\nthe call.' },
-    { on: 'gone', after: '1', text: 'On nobody.' },
-    { on: 'control', after: 'gone', text: 'At the end.' },
+    { on: ['actor'], text: 'Before all.' },
+    { on: ['entity'], after: '1', text: 'After\nthe call.' },
+    { on: ['gone'], after: '1', text: 'On nobody.' },
+    { on: ['control'], after: 'gone', text: 'At the end.' },
   ],
 };
 
@@ -278,8 +278,8 @@ const build = (t: Record<string, string>): SequenceDiagram => ({
     { id: '3', from: 'a', to: t['label']!, kind: 'sync', text: t['text'] },
   ],
   notes: [
-    { on: 'a', after: '1', text: t['text']! },
-    { on: t['label']!, text: t['text']! },
+    { on: ['a'], after: '1', text: t['text']! },
+    { on: [t['label']!], text: t['text']! },
   ],
 });
 

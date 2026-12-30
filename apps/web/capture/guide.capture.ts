@@ -238,6 +238,16 @@ test('sequence-fragment', async ({ page, appUrl }) => {
   await shots(page, 'sequence-fragment');
 });
 
+test('sequence-groups', async ({ page, appUrl }) => {
+  await openApp(page, appUrl);
+  const path = join(import.meta.dirname, '../../../samples/oauth-code-flow.uml.yaml');
+  await openDiagram(page, 'oauth-code-flow.uml.yaml', readFileSync(path, 'utf8'));
+  await page.locator('.group-name', { hasText: 'Provider' }).click();
+  await expect(page.locator('cx-sequence-inspector input[name="name"]')).toBeVisible();
+  await unhover(page);
+  await shots(page, 'sequence-groups');
+});
+
 test('source-panel', async ({ page, appUrl }) => {
   await openClassDiagram(page, appUrl);
   await page.getByRole('button', { name: 'Source', exact: true }).click();

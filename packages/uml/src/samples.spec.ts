@@ -1,4 +1,5 @@
 // Every file of `samples/`, which the new dialog and the site list: read, checked and drawn.
+import { ancestorsOf, nestingOf } from '@gravionlabs/cartouche-format';
 import { describe, expect, it } from 'vitest';
 import { activityDiagramKind } from './activity/kind';
 import type { ActivityDiagram } from './activity/model';
@@ -83,7 +84,7 @@ const over = (some: readonly (readonly [string, Box])[]) =>
 const classSamples = samples.filter(({ text }) => kindOf(text) === classDiagramKind);
 
 describe('the layout of the class diagram samples', () => {
-  it.each(classSamples)('$name has no element over another', ({ text }) => {
+  it.each(classSamples)('$name has no element over another it does not lie in', ({ text }) => {
     const model = classDiagramKind.parse(text).model as ClassDiagram;
     const layout = layoutClassDiagram(model);
     const boxes = (ids: readonly { id: string }[]) =>
@@ -92,10 +93,19 @@ describe('the layout of the class diagram samples', () => {
     const { relations, texts } = drawClassRelations(model, layout);
 
     expect(over(cards)).toEqual([]);
-    expect(over(boxes(model.packages))).toEqual([]);
+    const nesting = nestingOf(model.packages);
+    /** A package and those around it. */
+    const around = (id: string) => [id, ...ancestorsOf(nesting, id)];
+    const beside = model.packages.flatMap((a, i) =>
+      model.packages
+        .slice(i + 1)
+        .filter((b) => !around(a.id).includes(b.id) && !around(b.id).includes(a.id))
+        .flatMap((b) => over(boxes([a, b]))),
+    );
+    expect(beside).toEqual([]);
     const strangers = model.packages.flatMap(({ id }) =>
       model.classes
-        .filter((c) => c.package !== id)
+        .filter((c) => c.package === undefined || !around(c.package).includes(id))
         .filter((c) => overlaps(layout.elements.get(id)!, layout.elements.get(c.id)!))
         .map((c) => `${c.id} in ${id}`),
     );
@@ -142,9 +152,11 @@ describe('the sequence diagram samples', () => {
   const read = (text: string) => sequenceDiagramKind.parse(text).model as SequenceDiagram;
 
   it.each(sequences)('$name has no element over another', ({ text }) => {
-    const { elements } = layoutSequenceDiagram(read(text));
-    // A fragment is a frame around what it holds; everything else stands on its own.
-    const boxes = [...elements].filter(([id]) => !id.startsWith('@messages'));
+    const diagram = read(text);
+    const { elements } = layoutSequenceDiagram(diagram);
+    // A fragment and a group are frames around what they hold; everything else stands on its own.
+    const frames = new Set(diagram.groups?.map(({ id }) => id));
+    const boxes = [...elements].filter(([id]) => !id.startsWith('@messages') && !frames.has(id));
 
     expect(over(boxes)).toEqual([]);
   });

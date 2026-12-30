@@ -1,18 +1,17 @@
 # State diagrams
 
-The state diagram editor draws the states of one object and the transitions between them, with states inside others. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of state diagrams](../specs/state-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. There are no orthogonal regions, history states, choices, forks or joins.
+The state diagram editor draws the states of one object and the transitions between them, with states inside others. Each change is written into one `*.uml.yaml` file, which you can also edit by hand: see [the format of state diagrams](../specs/state-diagram-format.md). The web app, the desktop app and the [VS Code extension](vscode.md) edit these diagrams. A file can also hold a choice (`type: choice`), drawn as a diamond: give each way out of it a guard, with `else` for the rest. A fork (`type: fork`) splits one way into several that are all taken, and a join (`type: join`) brings them together; both are drawn as a bar across the direction of the diagram. Give a fork one way in and two or more out, a join the other way round. A history (`type: history`) lies in a state and is drawn as a circle with an H: a transition into it enters the state again at the state that was left last (shallow history). Give it at most one way out, to where to go the first time. There are no orthogonal regions or deep history.
 
 ## Start a diagram
 
-Choose **New…**, then **Empty** state diagram or one of the samples: the life of an order, a door with a lock or a media player. **Open…** opens a file, and so does dropping it on the page.
+Choose **New…**, then **Empty** state diagram or one of the samples: the life of an order, a door with a lock, a media player, the dispatch of an order or a phone call. **Open…** opens a file, and so does dropping it on the page.
 
 ## From Mermaid
 
 **Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `stateDiagram-v2` or `stateDiagram`. It becomes a new, unsaved state diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
-States with their names (`state "…" as`, `s : …`) and descriptions, their activities (`entry / …`, `do / …`, `exit / …`), states inside others, starts and ends (`[*]`), transitions with `trigger [guard] / action`, the direction of the diagram, its title and `accDescr` are read, as is the `note right of` that the export writes after a state with others inside. A notice says what was left out:
+States with their names (`state "…" as`, `s : …`) and descriptions, their activities (`entry / …`, `do / …`, `exit / …`), states inside others, choices, forks and joins (`<<choice>>`, `<<fork>>`, `<<join>>`), starts and ends (`[*]`), transitions with `trigger [guard] / action`, the direction of the diagram, its title and `accDescr` are read, as is the `note right of` that the export writes after a state with others inside. A notice says what was left out:
 
-- choices, forks and joins, with their transitions
 - concurrent regions: the `--` is left out, and the states of all regions lie together in their state
 - all other notes
 - styles: `classDef`, `class`, `style`, `linkStyle` and `:::`
@@ -24,17 +23,38 @@ Comments are not kept, and no notice names them. The details are in [the format]
 
 ## Draw
 
-- **Add a state** with **Add state** in the toolbar below the canvas, or `N` for one beside the selected state. **Add start** and **Add end** add where the diagram begins and where it is over.
+An empty diagram offers **Add start** in its middle, and **Add state** beside it; `N` there adds the start.
+
+- **Add a state** with **Add state** in the toolbar below the canvas, or `N` for the next one after the selected state, with the transition to it; `Shift+N` asks which state comes next. From an end `N` and `Shift+N` add the state without a transition. **Add start** and **Add end** add where the diagram begins and where it is over, and **Add choice**, **Add fork** and **Add join** add these. **Add history** adds a history into the selected state; where it cannot be used, its tooltip says why.
+- **Add the next state with +**: with one state selected a **+** stands beside it in the direction of the flow. A click, or `Tab` to it and `Enter`, opens the menu of `Shift+N`, and the chosen state is added as with that key. An end has none. It is gone while something is dragged, in view mode and in a locked document, and no export or print shows it.
+- **Insert a state into a transition** with the **+** on the selected transition, or **Insert** in its context menu: a state, choice or fork. The transition then leads to the new state and keeps its text, and a new transition leads from it on. The state gets the parent both ends lie in, else none. It lies in the middle of the line, moved on where it would cover another one; while no state has a position of its own, the automatic layout places it.
 - **Rename** a state with a double click on its name, with `F2`, or in the inspector.
-- **Draw a transition** by dragging from the dot of a state to another one, or with `C` and the arrow keys. It may lead back to the state it comes from. Nothing leads into a start or out of an end.
+- **Draw a transition** by dragging from the dot of a state to another one, or with `C` and the arrow keys. It may lead back to the state it comes from. Nothing leads into a start or out of an end. The text of a way out of a choice starts with its guard: the field holds `[]`, with the cursor between. A new transition out of a state or a choice opens the field for its [`trigger [guard] / action`](#triggers-guards-and-actions) at once, one out of a start or a fork does not: `Enter` or a click elsewhere keeps the text, `Escape` or an empty field leaves the transition without one, and one undo takes back transition and text. View mode and a locked document open no field.
+- **Add the next state** by letting go of a transition on the empty canvas: a menu offers **State**, **Choice**, **Fork** and **End**. The state is added there with the transition to it, outside all other states, on the grid while **Snap to grid** is on and beside a state it would cover; no other state moves. Type the name of a state right away. From a state or a choice the field for the text of the new transition follows: after `Enter` in the name, or at once for a choice, a fork or an end, which have no name. `Escape` in the name, or a click elsewhere, ends both. One undo takes back state, transition, name and text. `Escape` or a click elsewhere closes the menu and adds nothing, and on a state with others inside no menu opens. A history is added into a state with **Add history**.
 - **Move** a state by dragging it. Drag an end of a selected transition to another state to move that end. `Alt` with an arrow key moves the selected states, with the states inside them, by one step of the grid.
 - **Delete** the selection with `Delete`; the states inside a state and their transitions go with it. `Ctrl+Z` brings them back.
 
-In the inspector a state has a name, a description, a color and its activities: **Entry** is done on entering the state, **Do** while it lasts and **Exit** on leaving it. The card shows them as `entry / …`, `do / …` and `exit / …`.
+In the inspector a state has a name, a description, a color and its activities. A start, end, choice, fork, join or history also has a **Type**, which changes it into another of these where its transitions and its place allow that. A history stays in a state, one for each state. **Entry** is done on entering the state, **Do** while it lasts and **Exit** on leaving it. The card shows them as `entry / …`, `do / …` and `exit / …`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-inspector-dark.png">
   <img src="../images/guide/state-inspector-light.png" alt="The life of an order with the state Paid selected and its activities in the inspector">
+</picture>
+
+## Choices, forks, joins and histories
+
+The dispatch of an order has a choice, a fork and a join. The choice takes its way by the guards, here whether the items are in stock, and `else` is the way for the rest. The fork starts packing and invoicing side by side, and the join waits for both before the order is dispatched.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-order-dispatch-dark.svg">
+  <img src="../images/guide/state-order-dispatch-light.svg" alt="Order dispatch: a choice on stock, a fork into packing and invoicing, and a join before dispatch">
+</picture>
+
+A history brings a state back to where it was left. In the phone call, **On hold** resumes into the call at **Talking** or **Muted**, whichever was left last; the way out of the history says where the call goes the first time, to **Talking**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/state-phone-call-dark.svg">
+  <img src="../images/guide/state-phone-call-light.svg" alt="Phone call: the state In call holds a history, which resumes Talking or Muted after On hold">
 </picture>
 
 ## Triggers, guards and actions
@@ -90,6 +110,8 @@ The export writes each of these as a comment (`%%`) in the text instead of drawi
 - a transition from an end or into a start, or one that names no state;
 - the name, description and activities of a start or end;
 - a start or end without a transition that is shown.
+
+Mermaid has no history: the export writes a state named `H` instead, and says so in a comment.
 
 It leaves out positions, spacing and colors without a comment, and line breaks within a text become spaces. Mermaid draws all starts inside one state as one, and all ends as one. The description and activities of a state with others inside become a note next to it.
 

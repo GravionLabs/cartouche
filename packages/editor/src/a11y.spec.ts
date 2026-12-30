@@ -25,7 +25,6 @@ import { deploymentDiagramEditor } from './kinds/deployment/deployment-diagram-e
 import { erDiagramEditor } from './kinds/er/er-diagram-editor';
 import { mindMapEditor } from './kinds/mindmap/mindmap-editor';
 import { sequenceEditor } from './kinds/sequence';
-import { SAMPLE as SEQUENCE_BASE } from './kinds/sequence/testing';
 import { stateDiagramEditor } from './kinds/state/state-diagram-editor';
 import { useCaseDiagramEditor } from './kinds/use-case/use-case-diagram-editor';
 import { AppErrors } from './shell/app-errors';
@@ -36,6 +35,18 @@ import { FileActions } from './shell/file-actions';
 import { NARROW_QUERY } from './shell/new-dialog';
 import { TestingProgram } from './shell/testing-program';
 import { CODE_EDITOR_FACTORY } from './source/code-editor';
+import {
+  SAMPLE,
+  ER_SAMPLE,
+  MIND_MAP_SAMPLE,
+  STATE_SAMPLE,
+  ACTIVITY_SAMPLE,
+  COMPONENT_SAMPLE,
+  DEPLOYMENT_SAMPLE,
+  USE_CASE_SAMPLE,
+  C4_SAMPLE,
+  SEQUENCE_SAMPLE,
+} from './testing/a11y-samples';
 import { axeFindings, smallTargets } from './testing/axe';
 import themeCss from './theme/theme.css' with { loader: 'text' };
 import { Theme, type ThemeName } from './theme/theme';
@@ -56,231 +67,6 @@ const WHOLE =
   (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[
     'CARTOUCHE_WHOLE_SET'
   ] === '1';
-
-const SAMPLE = `kind: class-diagram
-version: 1
-name: Orders
-packages:
-  - id: domain
-    name: Domain
-classes:
-  - id: order
-    name: Order
-    package: domain
-    attributes:
-      - { visibility: "-", name: total, type: Money }
-    methods:
-      - { visibility: "+", name: add, params: "line: Line", returns: void }
-  - id: line
-    name: Line
-relations:
-  - id: has
-    kind: composition
-    from: order
-    to: line
-`;
-
-const ER_SAMPLE = `kind: er-diagram
-version: 1
-name: Shop
-entities:
-  - id: customer
-    name: Customer
-    attributes:
-      - { name: id, type: uuid, key: true }
-  - id: order
-    name: Order
-relationships:
-  - id: places
-    from: customer
-    to: order
-    label: places
-    cardinality: { from: one, to: zero-or-many }
-`;
-
-const MIND_MAP_SAMPLE = `kind: mindmap
-version: 1
-name: Release
-root:
-  id: release
-  text: Release
-  children:
-    - id: docs
-      text: Docs
-    - id: tests
-      text: Tests
-`;
-
-const STATE_SAMPLE = `kind: state-diagram
-version: 1
-name: Order
-states:
-  - id: start
-    type: initial
-  - id: open
-    name: Open
-  - id: draft
-    name: Draft
-    parent: open
-    entry: reset
-  - id: done
-    type: final
-transitions:
-  - id: begin
-    from: start
-    to: open
-  - id: close
-    from: open
-    to: done
-    trigger: close
-`;
-
-const ACTIVITY_SAMPLE = `kind: activity-diagram
-version: 1
-name: Order
-nodes:
-  - id: start
-    type: initial
-  - id: check
-    name: Check
-  - id: paid
-    type: decision
-    name: Paid?
-  - id: split
-    type: fork
-  - id: done
-    type: final
-flows:
-  - id: begin
-    from: start
-    to: check
-  - id: yes
-    from: paid
-    to: done
-    guard: paid
-`;
-
-const COMPONENT_SAMPLE = `kind: component-diagram
-version: 1
-name: Shop
-elements:
-  - id: shop
-    type: package
-    name: Shop
-  - id: orders
-    name: Orders
-    stereotype: service
-    parent: shop
-  - id: cart
-    name: Cart
-    parent: orders
-  - id: web
-    name: Web
-  - id: api
-    type: interface
-    name: Orders API
-relations:
-  - id: provides
-    kind: provides
-    from: orders
-    to: api
-  - id: requires
-    kind: requires
-    from: web
-    to: api
-`;
-
-const DEPLOYMENT_SAMPLE = `kind: deployment-diagram
-version: 1
-name: Shop
-elements:
-  - id: cluster
-    name: Cluster
-    stereotype: execution environment
-  - id: orders
-    type: artifact
-    name: orders.jar
-    parent: cluster
-  - id: config
-    type: artifact
-    name: orders.yaml
-  - id: database
-    name: Database
-relations:
-  - id: stores
-    kind: communication-path
-    from: cluster
-    to: database
-    label: TCP
-  - id: reads
-    kind: depends-on
-    from: orders
-    to: config
-`;
-
-const USE_CASE_SAMPLE = `kind: use-case-diagram
-version: 1
-name: Shop
-elements:
-  - id: customer
-    type: actor
-    name: Customer
-  - id: shop
-    type: system
-    name: Shop
-  - id: order
-    name: Order goods
-    parent: shop
-  - id: pay
-    name: Pay
-    parent: shop
-relations:
-  - id: orders
-    kind: association
-    from: customer
-    to: order
-  - id: includes
-    kind: include
-    from: order
-    to: pay
-`;
-
-const C4_SAMPLE = `kind: c4-diagram
-version: 1
-name: Shop
-elements:
-  - id: customer
-    type: person
-    name: Customer
-    external: true
-  - id: platform
-    type: boundary
-    name: Platform
-  - id: web
-    type: container
-    name: Web
-    technology: Angular
-    parent: platform
-  - id: db
-    type: container
-    name: Orders
-    shape: database
-    parent: platform
-relations:
-  - id: uses
-    from: customer
-    to: web
-    text: orders
-`;
-
-// The sample of the sequence tests, with what it lacks: a reference and a note.
-const SEQUENCE_SAMPLE = `${SEQUENCE_BASE}  - id: again
-    ref: Sign in
-    over: [a, b]
-notes:
-  - on: c
-    text: a store
-`;
 
 async function openEditor(drafts: readonly Draft[] = []) {
   const host = new MemoryHost();
@@ -828,6 +614,19 @@ const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'the pseudostates of a state diagram, with the inspector of one',
+    shown: 'cx-state-inspector [name=type]',
+    show: async (e) => {
+      await e.openState(
+        'kind: state-diagram\nversion: 1\nname: Ways\nstates:\n' +
+          '  - { id: pick, type: choice }\n  - { id: split, type: fork }\n' +
+          '  - { id: meet, type: join }\n  - { id: on, name: On }\n' +
+          '  - { id: again, type: history, parent: on }\n',
+      );
+      await e.select('again');
+    },
+  },
+  {
     name: 'the inspector of several states, to put them into another',
     shown: 'cx-state-inspector [name=parent]',
     show: async (e) => {
@@ -1267,7 +1066,7 @@ const VIEWS: readonly View[] = [
   },
   {
     name: 'a selected message of a sequence diagram, with the actions on it',
-    shown: 'cx-sequence-canvas [aria-label="Fragments and notes"]',
+    shown: 'cx-sequence-canvas [aria-label="Groups, fragments and notes"]',
     show: sequenceSelected('first'),
   },
   {

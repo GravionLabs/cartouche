@@ -160,6 +160,11 @@ export class VsCodeHost implements Host {
     throw new HostUnsupportedError('folder-edit');
   }
 
+  /** A webview of VS Code cannot open a print dialog. */
+  async print(): Promise<void> {
+    throw new HostUnsupportedError('print');
+  }
+
   setCommands(): void {
     throw new HostUnsupportedError('native-menu');
   }

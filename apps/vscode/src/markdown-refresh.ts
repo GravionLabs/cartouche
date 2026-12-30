@@ -1,4 +1,12 @@
+import { fenceLanguages } from '@gravionlabs/cartouche-markdown';
 import * as vscode from 'vscode';
+import { kindRegistry } from './kinds';
+
+/**
+ * The diagram files a fence language names, `*.<language>.yaml`: a saved one shows in the Markdown
+ * preview. A kind that is added to the registry is watched with it.
+ */
+export const DIAGRAM_FILE_GLOB = `**/*.{${fenceLanguages(kindRegistry).join(',')}}.yaml`;
 
 /** Renders the Markdown previews again when a diagram file was saved, made or removed. */
 export function refreshPreviewOnChange(): vscode.Disposable {
@@ -10,7 +18,7 @@ export function refreshPreviewOnChange(): vscode.Disposable {
       void vscode.commands.executeCommand('markdown.preview.refresh');
     }, 200);
   };
-  const watcher = vscode.workspace.createFileSystemWatcher('**/*.{uml,er}.yaml');
+  const watcher = vscode.workspace.createFileSystemWatcher(DIAGRAM_FILE_GLOB);
   return vscode.Disposable.from(
     watcher,
     watcher.onDidChange(refresh),

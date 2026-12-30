@@ -24,6 +24,7 @@
     "source=cartouche-modules-er-${devcontainerId},target=/workspaces/cartouche/packages/er/node_modules,type=volume",
     "source=cartouche-modules-flowchart-${devcontainerId},target=/workspaces/cartouche/packages/flowchart/node_modules,type=volume",
     "source=cartouche-modules-format-${devcontainerId},target=/workspaces/cartouche/packages/format/node_modules,type=volume",
+    "source=cartouche-modules-markdown-${devcontainerId},target=/workspaces/cartouche/packages/markdown/node_modules,type=volume",
     "source=cartouche-modules-mindmap-${devcontainerId},target=/workspaces/cartouche/packages/mindmap/node_modules,type=volume",
     "source=cartouche-modules-uml-${devcontainerId},target=/workspaces/cartouche/packages/uml/node_modules,type=volume",
     "source=cartouche-modules-viewer-${devcontainerId},target=/workspaces/cartouche/packages/viewer/node_modules,type=volume",

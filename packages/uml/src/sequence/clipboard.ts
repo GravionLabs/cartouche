@@ -16,6 +16,7 @@ import {
   SEQUENCE_DIAGRAM_VERSION,
   type Fragment,
   type Note,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceItem,
   isFragment,
@@ -47,7 +48,8 @@ export function selectedSequenceItems(
 /**
  * The selected messages, fragments and participants as a diagram of their own, or `undefined` when
  * there are none. Messages and fragments follow each other in the order of the file, with the notes
- * on their messages and the participants these need. Selected notes alone are nothing to copy.
+ * on their messages and the participants these need. A group comes along with those of its
+ * participants that are copied. Selected notes alone are nothing to copy.
  */
 export function copySequenceElements(
   diagram: SequenceDiagram,
@@ -60,14 +62,19 @@ export function copySequenceElements(
   const notes = (diagram.notes ?? []).filter(
     ({ after }) => after !== undefined && copied.has(after),
   );
-  const needed = new Set([...messages.flatMap(participantsOf), ...notes.map(({ on }) => on)]);
+  const needed = new Set([...messages.flatMap(participantsOf), ...notes.flatMap(({ on }) => on)]);
   const participants = diagram.participants.filter(({ id }) => selected.has(id) || needed.has(id));
   if (items.length === 0 && participants.length === 0) return undefined;
+  const groups = groupsOf(diagram, (id) =>
+    participants.some((p) => p.id === id) ? id : undefined,
+  );
   return {
     kind: SEQUENCE_DIAGRAM_KIND,
     version: SEQUENCE_DIAGRAM_VERSION,
     name: diagram.name,
+    ...(diagram.numbered ? { numbered: true } : {}),
     participants,
+    ...(groups.length > 0 ? { groups } : {}),
     messages: items,
     ...(notes.length > 0 ? { notes } : {}),
   };
@@ -75,7 +82,8 @@ export function copySequenceElements(
 
 /**
  * Removes what {@link copySequenceElements} takes of the selection: fragments with all they hold,
- * messages with their notes, and the selected participants with their messages and notes.
+ * messages with their notes, and the selected participants with their messages and the notes that
+ * stand at them alone.
  */
 export function cutSequenceElements(
   diagram: SequenceDiagram,
@@ -103,8 +111,9 @@ export function cutSequenceElements(
  *
  * A copy without messages and fragments adds copies of its participants at the right. Otherwise a
  * participant is taken for one of the diagram with its id, else with its name; a missing one is
- * added at the right. The messages and fragments go behind the last of the `selected` ones, behind
- * the message a selected note follows, or else to the end.
+ * added at the right. The added participants of a group are in a new group of that name. The
+ * messages and fragments go behind the last of the `selected` ones, behind the message a selected
+ * note follows, or else to the end.
  */
 export function pasteSequenceElements(
   diagram: SequenceDiagram,
@@ -113,7 +122,11 @@ export function pasteSequenceElements(
 ): { diagram: SequenceDiagram; ids: readonly string[] } {
   const taken = takenIds(diagram);
   // References of the copy to nothing stay as they are, so no new element may get their ids.
-  const own = new Set([...copy.participants, ...allEntries(copy.messages)].map(({ id }) => id));
+  const own = new Set(
+    [...copy.participants, ...(copy.groups ?? []), ...allEntries(copy.messages)].map(
+      ({ id }) => id,
+    ),
+  );
   for (const id of takenIds(copy)) if (!own.has(id)) taken.add(id);
   const take = (prefix: string): string => {
     const id = freeId(taken, prefix);
@@ -144,6 +157,12 @@ export function pasteSequenceElements(
       ends.set(participant.id, id);
       return { ...participant, id };
     });
+  // Added participants follow each other in the order of the copy, so those of a group do too.
+  const addedIds = new Set(added.map(({ id }) => id));
+  const groups = groupsOf(copy, (id) => {
+    const end = ends.get(id);
+    return end !== undefined && addedIds.has(end) ? end : undefined;
+  }).map((group) => ({ ...group, id: take('group') }));
 
   const messageIds = new Map<string, string>();
   const renewed = (items: readonly SequenceItem[]): SequenceItem[] =>
@@ -174,13 +193,16 @@ export function pasteSequenceElements(
   const items = renewed(copy.messages);
   const notes: Note[] = (copy.notes ?? []).flatMap(({ on, after, text }) => {
     const anchor = after === undefined ? undefined : messageIds.get(after);
-    return anchor === undefined ? [] : [{ on: ends.get(on) ?? on, after: anchor, text }];
+    return anchor === undefined
+      ? []
+      : [{ on: on.map((end) => ends.get(end) ?? end), after: anchor, text }];
   });
   if (added.length === 0 && items.length === 0) return { diagram, ids: [] };
 
   let next: SequenceDiagram = {
     ...diagram,
     participants: added.length > 0 ? [...diagram.participants, ...added] : diagram.participants,
+    ...(groups.length > 0 ? { groups: [...(diagram.groups ?? []), ...groups] } : {}),
     messages: items.length > 0 ? insertedAt(diagram, selected, items) : diagram.messages,
   };
   if (notes.length > 0) next = { ...next, notes: [...(diagram.notes ?? []), ...notes] };
@@ -195,6 +217,16 @@ export function pasteSequenceElements(
   });
   return { diagram: next, ids };
 }
+
+/** The groups with the ids `renamed` gives their participants; without those that have none left. */
+const groupsOf = (
+  { groups = [] }: SequenceDiagram,
+  renamed: (id: string) => string | undefined,
+): ParticipantGroup[] =>
+  groups.flatMap((group) => {
+    const participants = group.participants.flatMap((id) => renamed(id) ?? []);
+    return participants.length > 0 ? [{ ...group, participants }] : [];
+  });
 
 /** The lists of messages of the diagram with `items` at the place the selection says. */
 function insertedAt(

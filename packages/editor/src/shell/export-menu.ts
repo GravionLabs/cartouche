@@ -13,13 +13,17 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import type { SvgOptions } from '@gravionlabs/cartouche-format';
 import { HxButton, HxTooltip } from '@gravionlabs/helix-ui';
 import type { OpenDocument } from '../documents/document-registry';
 import { Selection } from '../documents/view-state';
 import type { OutputFile } from '../host/host';
 import { HOST } from '../host/host-token';
 import { baseNameOfDocument, PictureCopier, reducedNotice } from './copy-picture';
+import { DiagramPrinter } from './diagram-printer';
 import { DocumentFiles } from './document-files';
+import { ExportOptions } from './export-options';
+import { ExportPreference } from './export-preference';
 import { Icon } from './icon';
 import { SVG_TO_PNG } from './png';
 
@@ -29,11 +33,11 @@ interface Entry {
   readonly label: string;
   readonly name: string;
   /** The text, when it can be copied. */
-  readonly text?: string;
+  readonly text?: () => string;
   /** For a PNG, the drawing it is made of, to copy it as a picture. */
-  readonly svg?: string;
-  /** The file as it is saved, and for a PNG how much it had to be reduced. */
-  make(): Promise<{ readonly file: OutputFile; readonly reducedTo?: number }>;
+  readonly svg?: (options: SvgOptions) => string;
+  /** The file as it is saved, and what to say about it once it is. */
+  make(): Promise<{ readonly file: OutputFile; readonly notice?: string }>;
 }
 
 /** What the open menu offers. */
@@ -49,11 +53,12 @@ interface Offer {
 /**
  * The "Export" menu: the drawing as SVG and PNG, of the whole diagram or of the selection, and each
  * file of the exporters of the kind, saved or, when it is text or a PNG and the host takes pictures,
+ * copied, and "Print…" where the host can print. SVG and PNG are drawn as the choices of `ExportPreference` say, when they are saved or
  * copied. It knows the kind only through its contract.
  */
 @Component({
   selector: 'cx-export-menu',
-  imports: [HxButton, HxTooltip, Icon],
+  imports: [ExportOptions, HxButton, HxTooltip, Icon],
   host: {
     '(keydown.escape)': 'closeByKey($event)',
     '(document:pointerdown)': 'closeOutside($event)',
@@ -77,6 +82,7 @@ interface Offer {
     </button>
     @if (entries(); as list) {
       <section class="panel" role="dialog" aria-label="Export">
+        <cx-export-options (chosen)="copied.set(null)" />
         @if (hasSelection()) {
           <label class="selection">
             <input
@@ -127,6 +133,18 @@ interface Offer {
             </li>
           }
         </ul>
+        @if (canPrint) {
+          <button
+            hx-button
+            type="button"
+            variant="text"
+            severity="secondary"
+            data-action="print"
+            (click)="print()"
+          >
+            Print…
+          </button>
+        }
         <span class="announce" role="status">
           @if (copied(); as name) {
             {{ name }} was copied to the clipboard.
@@ -145,12 +163,15 @@ export class ExportMenu {
   private readonly files = inject(DocumentFiles);
   private readonly toPng = inject(SVG_TO_PNG);
   private readonly pictureCopier = inject(PictureCopier);
+  private readonly preference = inject(ExportPreference);
+  private readonly printer = inject(DiagramPrinter);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toggle = viewChild.required<unknown, ElementRef<HTMLButtonElement>>('toggle', {
     read: ElementRef,
   });
 
   protected readonly canSave = this.host.abilities.has('files');
+  protected readonly canPrint = this.printer.available;
   /** `null` while the menu is closed. */
   private readonly offer = signal<Offer | null>(null);
   protected readonly onlySelection = signal(false);
@@ -229,17 +250,33 @@ export class ExportMenu {
     try {
       const model = of();
       if (model === undefined) return [];
-      const svg = kind.svg(model, { theme: 'light' });
+      const draw = (options: SvgOptions) => kind.svg(model, options);
+      // Once now: a diagram that cannot be drawn is not offered.
+      draw(this.preference.svgOptions());
+      const svgName = `${baseName}.svg`;
       const name = `${baseName}.png`;
+      const text = () => draw(this.preference.svgOptions());
       return [
-        entry('SVG', { name: `${baseName}.svg`, mediaType: SVG_TYPE, content: svg }),
+        {
+          label: 'SVG',
+          name: svgName,
+          text,
+          make: async () => ({ file: { name: svgName, mediaType: SVG_TYPE, content: text() } }),
+        },
         {
           label: 'PNG',
           name,
-          svg,
+          svg: draw,
           make: async () => {
-            const { content, reducedTo } = await this.toPng(svg);
-            return { file: { name, mediaType: 'image/png', content }, reducedTo };
+            const wanted = this.preference.scale();
+            const { content, reducedTo } = await this.toPng(
+              draw(this.preference.pictureOptions()),
+              this.preference.pngOptions(),
+            );
+            return {
+              file: { name, mediaType: 'image/png', content },
+              notice: reducedTo === undefined ? undefined : reducedNotice(name, reducedTo, wanted),
+            };
           },
         },
       ];
@@ -253,14 +290,17 @@ export class ExportMenu {
     const { store } = this.document();
     this.done();
     try {
-      const { file, reducedTo } = await chosen.make();
+      const { file, notice } = await chosen.make();
       const saved = await this.host.exportFiles([file]);
-      if (saved && reducedTo !== undefined) {
-        store.setNotice(reducedNotice(chosen.name, reducedTo));
-      }
+      if (saved && notice !== undefined) store.setNotice(notice);
     } catch (error) {
       this.failed(`"${chosen.name}" could not be saved`, error);
     }
+  }
+
+  protected print(): void {
+    this.done();
+    void this.printer.print(this.document());
   }
 
   protected canCopy({ text, svg }: Entry): boolean {
@@ -274,10 +314,10 @@ export class ExportMenu {
     const generation = this.generation;
     let done = false;
     if (svg !== undefined) {
-      done = await this.pictureCopier.copy(this.document(), name, () => svg);
+      done = await this.pictureCopier.copy(this.document(), name, svg);
     } else {
       try {
-        await this.host.copy({ text });
+        await this.host.copy({ text: text!() });
         done = true;
       } catch (error) {
         this.failed(`"${name}" could not be copied`, error);
@@ -312,10 +352,11 @@ export class ExportMenu {
 const SVG_TYPE = 'image/svg+xml';
 
 function entry(label: string, file: OutputFile): Entry {
+  const { content } = file;
   return {
     label,
     name: file.name,
-    text: typeof file.content === 'string' ? file.content : undefined,
+    text: typeof content === 'string' ? () => content : undefined,
     make: async () => ({ file }),
   };
 }

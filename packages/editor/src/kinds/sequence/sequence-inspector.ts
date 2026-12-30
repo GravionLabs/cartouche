@@ -3,6 +3,7 @@ import {
   addBranch,
   changeBranch,
   changeFragment,
+  changeGroup,
   changeInteractionRef,
   changeMessage,
   changeNote,
@@ -16,13 +17,17 @@ import {
   type Note,
   type Participant,
   PARTICIPANT_KINDS,
+  type ParticipantGroup,
   removeBranch,
+  setSequenceNumbered,
   type SequenceChanges,
   type SequenceDiagram,
   type SequenceEntry,
 } from '@gravionlabs/cartouche-uml';
+import type { NodeColor } from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
+import { ColorSwatches } from '../../inspector/color-swatches';
 import { InspectorFrame } from '../../inspector/inspector-frame';
 import { InspectorSection } from '../../inspector/inspector-section';
 import { Icon } from '../../shell/icon';
@@ -30,9 +35,12 @@ import { entriesIn, fragmentsOf, notesOf, removeElements } from './edits';
 import { WalkthroughPanel } from './walkthrough-panel';
 import { WalkthroughStore } from './walkthrough-store';
 
-// Material Icons (Apache 2.0): "person", "trending_flat", "crop_square",
+// Material Icons (Apache 2.0): "workspaces", "account_tree", "person", "trending_flat", "crop_square",
 // "sticky_note_2", "select_all" and "open_in_new".
 const ICONS = {
+  group:
+    'M6 13c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6-10C9.8 3 8 4.8 8 7s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6 10c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4z',
+  diagram: 'M14 9v2h-3V9H8.5V7H11V1H4v6h2.5v2H4v6h2.5v2H4v6h7v-6H8.5v-2H11v-2h3v2h7V9z',
   participant:
     'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
   message: 'M22 12l-4-4v3H3v2h15v3z',
@@ -54,8 +62,9 @@ const MESSAGE_KIND_NAMES: Readonly<Record<(typeof MESSAGE_KINDS)[number], string
 };
 
 type Shown =
-  | { readonly type: 'none' }
+  | { readonly type: 'diagram'; readonly name: string; readonly numbered: boolean }
   | { readonly type: 'participant'; readonly id: string; readonly element: Participant }
+  | { readonly type: 'group'; readonly id: string; readonly element: ParticipantGroup }
   | { readonly type: 'message'; readonly id: string; readonly element: Message }
   | { readonly type: 'fragment'; readonly id: string; readonly element: Fragment }
   | { readonly type: 'reference'; readonly id: string; readonly element: InteractionRef }
@@ -63,11 +72,11 @@ type Shown =
   | { readonly type: 'several'; readonly count: number };
 
 /**
- * The fields of the selected participant, message, reference, fragment or note; nothing when nothing is. During a walkthrough its panel takes their place.
+ * The fields of the selected participant, message, reference, fragment or note, else those of the diagram. During a walkthrough its panel takes their place.
  */
 @Component({
   selector: 'cx-sequence-inspector',
-  imports: [Icon, InspectorFrame, InspectorSection, WalkthroughPanel],
+  imports: [ColorSwatches, Icon, InspectorFrame, InspectorSection, WalkthroughPanel],
   templateUrl: './sequence-inspector.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -94,6 +103,8 @@ export class SequenceInspector {
     const found = this.selection.ids().flatMap((id): Shown[] => {
       const participant = diagram.participants.find((p) => p.id === id);
       if (participant) return [{ type: 'participant', id, element: participant }];
+      const group = diagram.groups?.find((g) => g.id === id);
+      if (group) return [{ type: 'group', id, element: group }];
       const entry = this.entries().find((m) => m.id === id);
       if (entry) {
         return isRef(entry)
@@ -106,7 +117,7 @@ export class SequenceInspector {
       return note ? [{ type: 'note', id, element: note.note }] : [];
     });
     if (found.length > 1) return { type: 'several', count: found.length };
-    return found[0] ?? { type: 'none' };
+    return found[0] ?? { type: 'diagram', name: diagram.name, numbered: diagram.numbered ?? false };
   });
 
   /** What is shown, as a list: another element gets fields of its own. */
@@ -123,10 +134,12 @@ export class SequenceInspector {
     return (isRef(entry) ? entry.ref : entry.text) || entry.id;
   }
 
-  /** The participants a reference can be over, with those it names that are unknown. */
-  protected coverable(ref: InteractionRef): readonly { id: string; name: string }[] {
+  /**
+   * The participants a reference or note can be over, with those it names (`ids`) that are unknown.
+   */
+  protected coverable(ids: readonly string[]): readonly { id: string; name: string }[] {
     const { participants } = this.diagram();
-    const unknown = ref.over.filter((id) => !participants.some((p) => p.id === id));
+    const unknown = [...new Set(ids)].filter((id) => !participants.some((p) => p.id === id));
     return [...participants, ...unknown.map((id) => ({ id, name: `${id} (unknown)` }))];
   }
 
@@ -145,11 +158,32 @@ export class SequenceInspector {
 
   /** The last participant stays: a reference is over at least one. */
   protected setCovered(ref: InteractionRef, end: string, field: HTMLInputElement): void {
-    const over = this.coverable(ref)
+    const over = this.chosen(ref.over, end, field);
+    if (over) this.store.apply((model) => changeInteractionRef(model, ref.id, { over }));
+  }
+
+  /** The last participant stays: a note is at one at least. */
+  protected setNoteParticipant(id: string, note: Note, end: string, field: HTMLInputElement): void {
+    const on = this.chosen(note.on, end, field);
+    if (on) this.setNote(id, { on });
+  }
+
+  /** The list after `end` was checked or unchecked; nothing, with the box kept, for an empty one. */
+  private chosen(
+    ids: readonly string[],
+    end: string,
+    field: HTMLInputElement,
+  ): readonly string[] | undefined {
+    const next = this.coverable(ids)
       .map(({ id }) => id)
-      .filter((id) => (id === end ? field.checked : ref.over.includes(id)));
-    if (over.length === 0) field.checked = true;
-    else this.store.apply((model) => changeInteractionRef(model, ref.id, { over }));
+      .filter((id) => (id === end ? field.checked : ids.includes(id)));
+    if (next.length > 0) return next;
+    field.checked = true;
+    return undefined;
+  }
+
+  protected setNumbered(numbered: boolean): void {
+    this.store.apply((model) => setSequenceNumbered(model, numbered));
   }
 
   protected remove(): void {
@@ -168,6 +202,15 @@ export class SequenceInspector {
   protected setParticipantName(id: string, field: HTMLInputElement): void {
     this.store.apply((model) => changeParticipant(model, id, { name: field.value.trim() }));
     field.value = this.nameOf(id);
+  }
+
+  protected setGroupName(id: string, field: HTMLInputElement): void {
+    this.store.apply((model) => changeGroup(model, id, { name: field.value.trim() }));
+    field.value = this.diagram().groups?.find((g) => g.id === id)?.name ?? '';
+  }
+
+  protected setGroupColor(id: string, color: NodeColor | undefined): void {
+    this.store.apply((model) => changeGroup(model, id, { color }));
   }
 
   protected setParticipantKind(id: string, value: string): void {

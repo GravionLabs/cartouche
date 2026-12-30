@@ -99,6 +99,7 @@ export function drawMindMap(
       name: map.name,
       alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
       idPrefix: options.idPrefix ?? '',
+      background: options.background,
     },
     view,
     theme,

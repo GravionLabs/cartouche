@@ -5,6 +5,7 @@ import {
   drawStateTransitions,
   layoutStateDiagram,
   parseStateDiagram,
+  serializeStateDiagram,
   type StateDiagram,
   stateDiagramKind,
 } from '@gravionlabs/cartouche-uml';
@@ -175,8 +176,8 @@ describe('state diagram editor', () => {
       endMarker: 'arrow',
       label: 'Transition from Draft to Ready, check [valid]',
     });
-    expect(connections.flatMap((c) => c.texts!.map((t) => t.text))).toEqual(
-      svg.texts.map((t) => t.text),
+    expect(connections.flatMap((c) => c.texts!.map((t) => [t.text, t.size]))).toEqual(
+      svg.texts.map((t) => [t.text, t.box]),
     );
     // Ends on the group, so that it can be drawn from and to it.
     expect(element.querySelector('.f-group .cx-dot')).not.toBeNull();
@@ -243,7 +244,7 @@ ${second}`),
   it('adds a state, a start and an end, and deletes them', async () => {
     const document = await open(stateDiagramKind.create('Empty'));
 
-    await click('.empty-diagram button');
+    await click('.empty-diagram button:last-of-type');
     await click('[data-action=add-start]');
     await click('[data-action=add-end]');
 
@@ -255,6 +256,136 @@ ${second}`),
     expect(element.querySelector('.empty-diagram')).toBeNull();
     await click('[data-action=delete]');
     expect(model(document).states).toHaveLength(2);
+  });
+
+  it('adds a choice, a fork, a join and a history into the selected state', async () => {
+    const document = await open();
+    const before = model(document).states.length;
+
+    for (const type of ['choice', 'fork', 'join']) {
+      await click(`[data-action=add-${type}]`);
+      expect(model(document).states.at(-1)).toMatchObject({ type });
+    }
+    await select(document, 'ready');
+    await click('[data-action=add-history]');
+
+    expect(model(document).states.at(-1)).toMatchObject({ type: 'history', parent: 'ready' });
+    expect(model(document).states).toHaveLength(before + 4);
+    document.store.undo();
+    expect(model(document).states).toHaveLength(before + 3);
+  });
+
+  it('says why no history can be added', async () => {
+    const document = await open();
+    const button = () => element.querySelector<HTMLElement>('[data-action=add-history]')!;
+    const before = model(document);
+
+    for (const [ids, reason] of [
+      [[], 'select a state first'],
+      [['open', 'ready'], 'select one state only'],
+      [['start'], 'only a state can hold a history'],
+    ] as const) {
+      await select(document, ...ids);
+      expect(button().getAttribute('aria-disabled')).toBe('true');
+      expect(button().getAttribute('aria-description')).toBe(reason);
+      await click('[data-action=add-history]');
+    }
+    expect(model(document)).toBe(before);
+
+    await select(document, 'open');
+    expect(button().hasAttribute('aria-disabled')).toBe(false);
+    await click('[data-action=add-history]');
+    await select(document, 'open');
+    expect(button().getAttribute('aria-description')).toBe('the state has a history already');
+  });
+
+  it('starts the text of a way out of a choice with its guard', async () => {
+    const document = await open(
+      parseStateDiagram(`kind: state-diagram
+version: 1
+name: Choice
+states:
+  - id: pick
+    type: choice
+  - id: done
+    name: Done
+transitions:
+  - id: yes
+    from: pick
+    to: done
+`),
+    );
+    await select(document, 'yes');
+    await press(globalThis.document.body, 'Enter');
+    const field = () =>
+      element.querySelector<HTMLTextAreaElement>(
+        'textarea[aria-label="Trigger [guard] / action"]',
+      )!;
+
+    await until(() => expect(field().value).toBe('[]'));
+    expect([field().selectionStart, field().selectionEnd]).toEqual([1, 1]);
+    const before = model(document);
+    await press(field(), 'Enter');
+    expect(model(document)).toBe(before);
+  });
+
+  it('keeps a history in its state when it is dragged out, and says nothing', async () => {
+    const document = await open();
+    await select(document, 'ready');
+    await click('[data-action=add-history]');
+    const id = model(document).states.at(-1)!.id;
+
+    canvas().moved.emit([{ id, position: { x: 900, y: 900 }, at: { x: 900, y: 900 } }]);
+    await settle();
+
+    expect(state(document, id)!.parent).toBe('ready');
+    expect(element.querySelector('cx-state-canvas [role=status]')!.textContent).toBe('');
+  });
+
+  it('shows a choice as a diamond, and saving keeps it', async () => {
+    const document = await open(
+      parseStateDiagram(
+        'kind: state-diagram\nversion: 1\nname: A\nstates:\n  - id: c\n    type: choice\n',
+      ),
+    );
+
+    expect(element.querySelector('.state-choice path')!.getAttribute('d')).toBe(
+      'M16 0L32 16L16 32L0 16Z',
+    );
+    expect(element.querySelector('.state-dot')).toBeNull();
+    expect(serializeStateDiagram(model(document))).toContain('type: choice');
+  });
+
+  it('shows a fork and a join as bars, and saving keeps them', async () => {
+    const document = await open(
+      parseStateDiagram(
+        'kind: state-diagram\nversion: 1\nname: A\nstates:\n  - id: f\n    type: fork\n  - id: j\n    type: join\n',
+      ),
+    );
+
+    const bars = [...element.querySelectorAll<HTMLElement>('.state-bar')];
+    expect(bars.map(({ style }) => [style.width, style.height])).toEqual([
+      ['80px', '6px'],
+      ['80px', '6px'],
+    ]);
+    expect(element.querySelector('.state-dot')).toBeNull();
+    const saved = serializeStateDiagram(model(document));
+    expect(saved).toContain('type: fork');
+    expect(saved).toContain('type: join');
+  });
+
+  it('shows a history as a circle with an H, and saving keeps it', async () => {
+    const document = await open(
+      parseStateDiagram(
+        'kind: state-diagram\nversion: 1\nname: A\nstates:\n  - id: a\n    name: A\n  - id: h\n    type: history\n    parent: a\n',
+      ),
+    );
+
+    const circle = element.querySelector<HTMLElement>('.state-history')!;
+    expect(circle.textContent!.trim()).toBe('H');
+    expect([circle.style.width, circle.style.height]).toEqual(['24px', '24px']);
+    expect(element.querySelector('.state-dot')).toBeNull();
+    expect(serializeStateDiagram(model(document))).toContain('type: history');
   });
 
   it('moves the states inside with a state, as one undo step', async () => {

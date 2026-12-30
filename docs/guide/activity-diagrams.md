@@ -18,10 +18,15 @@ Choose **New…**, then **Empty** activity diagram or one of the samples: an ord
 
 ## Draw
 
-- **Add an action** with **Add action** in the toolbar below the canvas, or `N` for one beside the selected node.
+An empty diagram offers **Add start** in its middle, and **Add action** beside it; `N` there adds the start.
+
+- **Add an action** with **Add action** in the toolbar below the canvas, or `N` for the next one after the selected node, with the flow to it; `Shift+N` asks which node comes next. From an end `N` and `Shift+N` add the node without a flow.
+- **Add the next node with +**: with one node selected a **+** stands beside it in the direction of the flow. A click, or `Tab` to it and `Enter`, opens the menu of `Shift+N`, and the chosen node is added as with that key. An end has none. It is gone while something is dragged, in view mode and in a locked document, and no export or print shows it.
+- **Insert a node into a flow** with the **+** on the selected flow, or **Insert** in its context menu: an action, decision or fork. The flow then leads to the new node and keeps its guard, and a new flow leads from it on. The node gets the lane both ends are in, else none. It lies in the middle of the line, moved on where it would cover another one; while no node has a position of its own, the automatic layout places it.
 - **Add a start** and an **end** with **Add start** and **Add end**: where the flow begins and where it is over.
 - **Rename** an action or a decision with a double click, with `F2`, or in the inspector.
-- **Draw a flow** by dragging from the dot of a node to another one, or with `C` and the arrow keys. It may lead back to an earlier node. Nothing leads into a start or out of an end.
+- **Draw a flow** by dragging from the dot of a node to another one, or with `C` and the arrow keys. It may lead back to an earlier node. Nothing leads into a start or out of an end. A new flow out of a decision opens the field for its [guard](#decisions-and-guards) at once: `Enter` or a click elsewhere keeps the guard, `Escape` or an empty field leaves the flow without one, and one undo takes back flow and guard. View mode and a locked document open no field.
+- **Add the next node** by letting go of a flow on the empty canvas: a menu offers **Action**, **Decision**, **Fork** and **End**. The node is added there with the flow to it, on the grid while **Snap to grid** is on and beside a node it would cover; no other node moves. Type the name of an action or a decision right away. From a decision the field for the guard of the new flow follows: after `Enter` in the name, or at once for a fork or an end, which have no name. `Escape` in the name, or a click elsewhere, ends both. One undo takes back node, flow, name and guard. `Escape` or a click elsewhere closes the menu and adds nothing.
 - **Move** a node by dragging it. Drag an end of a selected flow to another node to move that end. `Alt` with an arrow key moves the selected nodes by one step of the grid.
 - **Delete** the selection with `Delete`; its flows go with it. `Ctrl+Z` brings them back.
 
@@ -63,7 +68,8 @@ A **lane** (swimlane) says who does what: a role, a team or a system. Each node 
 - With several nodes selected the inspector also colors them all at once; where their colors differ, it says **Mixed**, and one undo takes the change back.
 - Drag a node into another lane and it belongs to that lane; the lane that takes it is marked while you drag. Dropped beside the lanes, also in the strip for nodes without one, or beyond their ends, it has no lane. Several selected nodes go together. One undo takes back place and lane; Escape while dragging changes nothing.
 - A node moved with the keyboard gets the lane its middle is moved to, and a screen reader is told.
-- An action added beside a node (`N`) is in the same lane.
+- A node added after another one (`N`, `Shift+N`) is in the same lane.
+- A node added by letting go of a flow is in the lane under the pointer. It can be moved sideways within the lane, so that the other lanes stay where they are; only a lane too narrow for the node gets wider and pushes the lanes after it.
 
 In a diagram with lanes, give every node one: **Problems** warns about a node without a lane and reports a lane that does not exist. In the text the diagram lists its `lanes`, in their order, and a node names its lane in `lane`: see [the format](../specs/activity-diagram-format.md#lane).
 

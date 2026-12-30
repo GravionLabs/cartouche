@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allowedPackageParents,
   addAttribute,
   addClass,
   addMethod,
@@ -305,5 +306,28 @@ describe('aligning and distributing classes', () => {
       expect(p.x + p.width).toBeGreaterThanOrEqual(moved.x + moved.width);
       expect(p.y + p.height).toBeGreaterThanOrEqual(moved.y + moved.height);
     }
+  });
+});
+
+describe('the packages a package can lie in', () => {
+  const diagram = {
+    kind: 'class-diagram',
+    version: 1,
+    name: 'Shop',
+    packages: [
+      { id: 'a', name: 'A' },
+      { id: 'b', name: 'B', parent: 'a' },
+      { id: 'c', name: 'C', parent: 'b' },
+      { id: 'd', name: 'D' },
+    ],
+    classes: [],
+    relations: [],
+  } as const;
+  const ids = (id: string) => allowedPackageParents(diagram, id).map((p) => p.id);
+
+  it('are all but itself and those inside it', () => {
+    expect(ids('a')).toEqual(['d']);
+    expect(ids('b')).toEqual(['a', 'd']);
+    expect(ids('d')).toEqual(['a', 'b', 'c']);
   });
 });

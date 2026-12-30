@@ -55,6 +55,7 @@ The tools for the desktop app are not in the container: the gate says that it sk
 | `packages/c4/` | C4 context and container diagrams; no framework |
 | `packages/mindmap/` | mind maps; no framework |
 | `packages/flowchart/` | flowcharts; no framework |
+| `packages/markdown/` | the diagrams of a Markdown page, as plugins of markdown-it and remark; knows no concrete kind; no framework |
 | `packages/editor/` | the editor (Angular) |
 | `packages/editor-protocol/` | messages between the VS Code extension and its webview |
 | `packages/viewer/` | the read-only element `<cartouche-diagram>`, with an Angular wrapper |
@@ -129,4 +130,8 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0020: the folder explorer](docs/adr/0020-folder-explorer.md)
 - [0021: lanes of activity diagrams](docs/adr/0021-lanes-of-activity-diagrams.md)
 - [0569: the schema line at the top of a file is kept](docs/adr/0569-keep-the-schema-line.md)
+- [0809: a note over several participants](docs/adr/0809-notes-over-several-participants.md)
+- [0810: groups of participants in sequence diagrams](docs/adr/0810-groups-of-participants.md)
+- [0812: packages in packages in class diagrams](docs/adr/0812-packages-in-packages.md)
 - [0827: flowcharts](docs/adr/0827-flowcharts.md)
+- [0893: Markdown plugins](docs/adr/0893-markdown-plugins.md)

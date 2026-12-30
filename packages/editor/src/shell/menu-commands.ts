@@ -18,6 +18,7 @@ import { isTextEntry, OPEN_MODAL, shortcutById } from '../shortcuts/shortcuts';
 import { Selection } from '../documents/view-state';
 import { HISTORY_EVENT } from '../source/code-editor';
 import { PictureCopier } from './copy-picture';
+import { DiagramPrinter } from './diagram-printer';
 import { DocumentFiles } from './document-files';
 import { NewDocuments } from './file-actions';
 import { FOLDER_OPENER } from './folder-opener';
@@ -28,6 +29,7 @@ export interface MenuActions {
   open(): void;
   save(): void;
   saveAs(): void;
+  print(): void;
   closeTab(id: string): void;
   help(): void;
   /** Set where the program has settings. */
@@ -131,6 +133,7 @@ export class MenuCommands {
     const documents = inject(NewDocuments);
     const files = inject(DocumentFiles);
     const pictures = inject(PictureCopier);
+    const printer = inject(DiagramPrinter);
     const recent = inject(RecentFiles);
     const runs = inject(KeyRuns);
     const page = this.page;
@@ -198,6 +201,7 @@ export class MenuCommands {
               command('save-as', 'File', 'Save As…', () => actions.saveAs()),
             ]
           : []),
+        ...(printer.available ? [command('print', 'File', 'Print…', () => actions.print())] : []),
         closeTab(actions, active.id),
         ...(pictures.available
           ? [

@@ -2,6 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import {
+  addState,
   layoutStateDiagram,
   parseStateDiagram,
   type StateDiagram,
@@ -129,7 +130,7 @@ describe('state diagram editor with the keyboard', () => {
     await press(key, {}, field());
   };
 
-  it('adds a state beside the selected one with N, named in the same undo step', async () => {
+  it('adds the next state and its transition with N, named in the same undo step', async () => {
     const before = model();
     await select('done');
 
@@ -139,9 +140,9 @@ describe('state diagram editor with the keyboard', () => {
     const added = model().states.at(-1)!;
     expect(added.name).toBe('State');
     expect(added.parent).toBeUndefined();
-    expect(rect(added.id).y).toBe(rect('done').y);
-    expect(rect(added.id).x).toBeGreaterThanOrEqual(rect('done').x + rect('done').width);
-    expect(said()).toBe('State added beside Done. Type its name, then press Enter.');
+    expect(rect(added.id).y).toBeGreaterThanOrEqual(rect('done').y + rect('done').height);
+    expect(model().transitions.at(-1)).toMatchObject({ from: 'done', to: added.id });
+    expect(said()).toBe('State added after Done. Type its name, then press Enter.');
 
     await type('Closed');
 
@@ -192,7 +193,12 @@ describe('state diagram editor with the keyboard', () => {
     const added = model().transitions.at(-1)!;
     expect(added.from).toBe('done');
     expect(selection().ids()).toEqual([added.id]);
-    expect(said()).toMatch(/^Transition from Done to .+ added$/);
+    expect(said()).toMatch(
+      /^Transition from Done to .+ added\. Type its text, then press Enter\.$/,
+    );
+    await vi.waitFor(() =>
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Trigger [guard] / action'),
+    );
   });
 
   it('draws a transition with C from what was just selected, before the canvas shows it', async () => {
@@ -234,6 +240,53 @@ describe('state diagram editor with the keyboard', () => {
     expect(said()).toBe('Pasted 3 states');
     document_.store.undo();
     expect(ids()).toEqual(['open', 'draft', 'ready', 'done']);
+  });
+
+  it('draws a transition into a choice with C, the arrows and Enter', async () => {
+    document_.store.apply((m) =>
+      addState(m as StateDiagram, { type: 'choice', position: { x: 200, y: 500 } }),
+    );
+    await settle();
+    await select('done');
+    // jsdom lays nothing out, and the arrows go by where the states are.
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const id = this.closest('[data-cx-id]')?.getAttribute('data-cx-id');
+      const at = id ? layoutStateDiagram(model()).elements.get(id) : undefined;
+      return new DOMRect(at?.x, at?.y, at?.width, at?.height);
+    });
+
+    await press('c');
+    expect(canvasSaid()).not.toContain('Choice');
+    await press('ArrowDown');
+    await press('ArrowDown');
+    await press('ArrowDown');
+    expect(canvasSaid()).toContain('Choice');
+    await press('Enter');
+    spy.mockRestore();
+
+    const added = model().transitions.at(-1)!;
+    expect(added).toMatchObject({ from: 'done', to: 'choice' });
+    expect(selection().ids()).toEqual([added.id]);
+    expect(said()).toBe('Transition from Done to Choice added. Type its text, then press Enter.');
+  });
+
+  it('says why a history is not duplicated, and cuts and pastes it', async () => {
+    document_.store.apply((m) => addState(m as StateDiagram, { type: 'history', parent: 'done' }));
+    await select('history');
+    const before = model();
+
+    await press('d', { ctrlKey: true, code: 'KeyD' });
+
+    expect(model()).toBe(before);
+    expect(said()).toBe('No history added: its state is gone or has a history already');
+
+    await select('history');
+    const data = await clipboard('cut');
+    expect(ids()).not.toContain('history');
+    await clipboard('paste', data);
+    expect(model().states.filter((s) => s.type === 'history')).toMatchObject([{ parent: 'done' }]);
   });
 
   it('cuts and duplicates states', async () => {

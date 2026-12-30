@@ -10,11 +10,13 @@ Choose **New…**, then **Empty** sequence diagram or one of the samples.
 
 **Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `sequenceDiagram`. It becomes a new, unsaved sequence diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
-Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one participant and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
+Participants and actors with their aliases and kinds, all message arrows, `create` and `destroy`, activations (`activate` and `+`, `-`), notes over one or more participants, a `box` around participants with its name and color, and `alt`, `opt`, `loop`, `par`, `break` and `critical` with their branches are read. A participant that is only used in a message is added where it is used first. Blocks can be nested as deep as [the file](../specs/sequence-diagram-format.md) allows. A notice says what was left out or read differently:
 
-- boxes, `rect`, links, details and `autonumber`
+- `rect`, links and details
+- a `box` without participants, and a color of a box that is not a name, `rgb` or `rgba`; a `box` without a name is called `Group`
+- a start, step or stop of `autonumber`: a diagram that uses it numbers all its messages from 1
 - settings: `%%{init: …}%%` directives and everything in the frontmatter but the title
-- notes over several participants; a note left or right of a participant is read as a note on it
+- a note left or right of a participant is read as a note on it
 - collections and queues are read as participants
 - arrows without a head, with a cross, with two ends or with half a head are drawn with one whole head; central connections are left out
 - activations and their ends that the format cannot say: in Cartouche a message activates its receiver, and the activation ends after the next reply of that participant, at its destruction or at the end
@@ -25,6 +27,57 @@ Participants and actors with their aliases and kinds, all message arrows, `creat
 The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right shows what is selected: [beside the diagram or over it](class-diagrams.md), as the window allows.
 
 **Add participant** in the toolbar below the canvas adds one. Rename it with a double click on its name or with `F2`, choose its kind (actor, participant, boundary, control, entity or database) in the inspector, and drag it to another place from left to right.
+
+## Groups
+
+Participants that stand beside each other can be grouped under a name, such as the parts of one system. The group is drawn as a named box behind them, also in exports. Groups are made in the editor, written in the file, or come with a `box` of a Mermaid file.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/sequence-groups-dark.png">
+  <img src="../images/guide/sequence-groups-light.png" alt="A sequence diagram with a group of two participants, selected, and its name and color in the inspector">
+</picture>
+
+- Select participants that stand beside each other and press `Ctrl+G`, **Group participants** in the bar at the top of the canvas or **Group** in the toolbar or the context menu. The field for the name of the new group opens. When they cannot be grouped, the bar says why.
+- Select a group by its name, or with `Tab`. Rename it with a double click on the name or with `F2`, and choose its name and color in the inspector.
+- **Take group apart**, `Ctrl+Shift+G` or `Delete` removes the group; its participants stay.
+
+Each of these is one step of undo and is announced to screen readers. In the file a group looks like this:
+
+```yaml
+kind: sequence-diagram
+version: 1
+name: Order
+participants:
+  - id: customer
+    kind: actor
+    name: Customer
+  - id: shop
+    kind: participant
+    name: Shop
+  - id: orders
+    kind: participant
+    name: Orders
+groups:
+  - id: system
+    name: Our system
+    color: teal
+    participants:
+      - shop
+      - orders
+messages:
+  - id: place
+    from: customer
+    to: shop
+    text: place an order
+    kind: sync
+  - id: save
+    from: shop
+    to: orders
+    text: save the order
+    kind: sync
+```
+
+When you drag a participant, its new place says in which group it is: between two participants of a group it joins that group, and away from its own group, also beyond the border of the box, it leaves it. While you drag, the group it would be in has a dashed outline. Drag the participants of a group together to move the group. A group goes away with its last participant, and a copied participant brings its group along.
 
 ## Messages
 
@@ -42,6 +95,10 @@ In the inspector a message has a kind (synchronous, asynchronous, reply, create 
 
 A double click on the text of a message, on the condition of a fragment or on the name of a participant edits it in place, as `F2` does for the selection, with the text selected. `Enter` keeps what you type and `Escape` keeps the old text; a participant keeps its name when the field is left empty. During a walkthrough and in a locked document a double click does nothing.
 
+## Numbers
+
+With nothing selected, the inspector shows the diagram: **Number the messages** gives each message a number at the start of its text, from 1 in their order, also inside fragments. A reference has none. The numbers follow the order when you change it, and are also in exports and the walkthrough. In the file it is `numbered: true`.
+
 ## References
 
 A long sequence can be split: a reference (`ref`) stands for another interaction. Select the participants it is over (`Ctrl` or `Cmd` with a click for more than one) and press **Add reference** in the toolbar; it is added at the end. Drag it up or down to its place, also into a fragment, and copy and delete it as a message.
@@ -52,7 +109,7 @@ In the inspector it has a text, the participants it is over (at least one) and a
 
 Select messages that follow each other, then pick **alt**, **opt**, **loop**, **par**, **break** or **critical** after **Put into**. Select a fragment to change its operator or condition, to add further branches, or to **Dissolve fragment**, which keeps its messages. The first branch of a **critical** fragment is what has to happen; its further branches are its options.
 
-To add a note, select one participant or message, type the text and press **Add note**.
+To add a note, select one participant or message, type the text and press **Add note**. To put it over several participants, select the note and check them under **Over** in the inspector (at least one stays). It is then drawn across all lifelines from the first to the last of them. Deleting a participant takes a note with it only when that was its last one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/sequence-fragment-dark.png">
@@ -69,9 +126,11 @@ In another diagram a participant of a copied message is the one with the same id
 
 **Problems**, **Source**, **Save** and **Export** work as for [class diagrams](class-diagrams.md#check). A sequence diagram has no layout menu.
 
+[**Print…**](getting-started.md#print) puts the whole diagram on one page, also one much longer than a page: it is then scaled down, and its texts with it. To print a long sequence readably, split it with [references](#references).
+
 **PlantUML** text is a `.puml` file. What it cannot show, such as the description of the diagram or the file of a reference, is written as a comment (`'`). See [the format](../specs/sequence-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-**Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages and the participants that take part; a selected participant is drawn too.
+**Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages, the participants that take part and the groups around these; a selected participant is drawn too.
 
 ## Write it by hand
 

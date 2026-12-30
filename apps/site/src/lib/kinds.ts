@@ -3,6 +3,7 @@
 import { c4DiagramKind } from '@gravionlabs/cartouche-c4';
 import { erDiagramKind } from '@gravionlabs/cartouche-er';
 import { flowchartKind } from '@gravionlabs/cartouche-flowchart';
+import { createKindRegistry, type KindRegistry } from '@gravionlabs/cartouche-format';
 import { mindMapKind } from '@gravionlabs/cartouche-mindmap';
 import {
   activityDiagramKind,
@@ -27,6 +28,21 @@ export {
   stateDiagramKind,
   useCaseDiagramKind,
 };
+
+/** The kinds that the site draws. */
+export const kindRegistry: KindRegistry = createKindRegistry([
+  classDiagramKind,
+  sequenceDiagramKind,
+  stateDiagramKind,
+  activityDiagramKind,
+  componentDiagramKind,
+  useCaseDiagramKind,
+  deploymentDiagramKind,
+  erDiagramKind,
+  c4DiagramKind,
+  mindMapKind,
+  flowchartKind,
+]);
 
 /** The example of `docs/examples` that is drawn for each kind, and how its pictures are called. */
 export const EXAMPLES = [

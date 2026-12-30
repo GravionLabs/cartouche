@@ -2,7 +2,7 @@
 // where it stays at its old position unless something new stands there; then both are laid out
 // together, and what a card with removed members would cover makes room for it.
 
-import type { Rect, SvgOptions } from '@gravionlabs/cartouche-format';
+import { ancestorsOf, nestingOf, type Rect, type SvgOptions } from '@gravionlabs/cartouche-format';
 import {
   BADGE,
   changeSummary,
@@ -18,7 +18,7 @@ import {
   memberFields,
   methodSignature,
 } from './diff';
-import { layoutClassDiagram, PACKAGE_HEAD } from './layout';
+import { growsWithContent, layoutClassDiagram, PACKAGE_HEAD } from './layout';
 import type { Attribute, Class, ClassDiagram, Method, Package, Relation } from './model';
 import { classSize } from './size';
 import { spread } from './spread';
@@ -51,8 +51,12 @@ function together(
   const classes = byId(from.classes, to.classes);
   const relations = byId(from.relations, to.relations);
 
-  // An id of something removed may name something else in the new diagram.
-  const taken = new Set([...to.packages, ...to.classes, ...to.relations].map(({ id }) => id));
+  // An id of something removed may name something else in the new diagram, also where a package
+  // names an unknown one as its parent: what is put back must not give that a meaning.
+  const taken = new Set([
+    ...[...to.packages, ...to.classes, ...to.relations].map(({ id }) => id),
+    ...to.packages.flatMap((p) => p.parent ?? []),
+  ]);
   const renamed = new Map<object, string>();
   const newIds = new Map<string, string>();
   for (const value of [...packages.removed, ...classes.removed, ...relations.removed]) {
@@ -106,6 +110,7 @@ function together(
     );
   };
 
+  const oldPackages = new Set(from.packages.map(({ id }) => id));
   const oldClass = new Map(classes.kept.map(([old, now]) => [now, old]));
   const withMembers = (now: Class): Class => {
     const old = oldClass.get(now);
@@ -125,7 +130,12 @@ function together(
       to.packages,
       packages,
       (p) => ({ ...p }),
-      (p) => ({ ...p, id: renamed.get(p)! }),
+      (p) => {
+        const { parent, ...fields } = p;
+        // A parent that the old diagram did not have was none there.
+        const held = parent !== undefined && oldPackages.has(parent);
+        return { ...fields, id: renamed.get(p)!, ...(held && { parent: at(parent) }) };
+      },
     ),
     classes: list<Class>('class', from.classes, to.classes, classes, withMembers, (c) => ({
       ...c,
@@ -178,8 +188,9 @@ function members<T extends Attribute | Method>(
 
 /**
  * A removed class or package cannot stand where it was when something of the new diagram stands there
- * now: it gives up its position, and the layout finds it a place. A removed package takes its removed
- * classes with it.
+ * now: it gives up its position, and the layout finds it a place. A removed package takes what was
+ * removed in it with it. So does what would stretch a package around it over something of the new
+ * diagram that this was clear of.
  */
 function withoutCovered(
   diagram: ClassDiagram,
@@ -188,7 +199,18 @@ function withoutCovered(
 ): ClassDiagram {
   const layout = layoutClassDiagram(to);
   const cards = to.classes.map((c) => layout.elements.get(c.id)!);
-  const packages = to.packages.map((p) => layout.elements.get(p.id)!);
+  const nesting = nestingOf(diagram.packages);
+  /** The packages a class or package lies in. */
+  const above = new Map<string, readonly string[]>([
+    ...diagram.packages.map((p) => [p.id, ancestorsOf(nesting, p.id)] as const),
+    ...diagram.classes.map(
+      (c) =>
+        [
+          c.id,
+          c.package === undefined ? [] : [c.package, ...ancestorsOf(nesting, c.package)],
+        ] as const,
+    ),
+  ]);
   const overlaps = (a: Rect, b: Rect) =>
     a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
   const free = <T extends Class | Package>(value: T): T => {
@@ -211,9 +233,10 @@ function withoutCovered(
     clear.packages
       .filter((p) => {
         if (marks.get(p) !== 'removed') return false;
-        if (!p.position && !clear.classes.some((c) => c.package === p.id && c.position)) {
-          return false;
-        }
+        const inside = [...clear.packages, ...clear.classes].filter((e) =>
+          above.get(e.id)!.includes(p.id),
+        );
+        if (![p, ...inside].some((e) => e.position)) return false;
         const room = drawn.elements.get(p.id)!;
         // A card inside a package is as usual; one over its sign or name is not.
         const head = {
@@ -223,19 +246,33 @@ function withoutCovered(
           height: PACKAGE_HEAD + BADGE,
         };
         return (
-          packages.some((rect) => overlaps(room, rect)) ||
-          cards.some((rect) => overlaps(head, rect))
+          to.packages.some(
+            ({ id }) => !above.get(p.id)!.includes(id) && overlaps(room, layout.elements.get(id)!),
+          ) || cards.some((rect) => overlaps(head, rect))
         );
       })
       .map(({ id }) => id),
   );
+  const apart = (a: string, b: string) =>
+    a !== b && !above.get(a)!.includes(b) && !above.get(b)!.includes(a);
+  const stretched = to.packages.filter(
+    ({ id }) =>
+      growsWithContent(nesting, id) &&
+      [...to.packages, ...to.classes].some(
+        (other) =>
+          apart(id, other.id) &&
+          overlaps(drawn.elements.get(id)!, drawn.elements.get(other.id)!) &&
+          !overlaps(layout.elements.get(id)!, layout.elements.get(other.id)!),
+      ),
+  );
+  const left = new Set([...covered, ...stretched.map(({ id }) => id)]);
+  const leaves = (element: Class | Package) =>
+    marks.get(element) === 'removed' &&
+    element.position !== undefined &&
+    above.get(element.id)!.some((id) => left.has(id));
   return {
     ...clear,
-    packages: clear.packages.map((p) => (covered.has(p.id) ? free(p) : p)),
-    classes: clear.classes.map((c) =>
-      marks.get(c) === 'removed' && c.position && c.package !== undefined && covered.has(c.package)
-        ? free(c)
-        : c,
-    ),
+    packages: clear.packages.map((p) => (covered.has(p.id) || leaves(p) ? free(p) : p)),
+    classes: clear.classes.map((c) => (leaves(c) ? free(c) : c)),
   };
 }

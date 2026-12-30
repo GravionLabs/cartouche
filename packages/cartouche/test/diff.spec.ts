@@ -196,6 +196,7 @@ describe('cartouche diff', () => {
     [['old.uml.yaml', 'new.uml.yaml', '--to', 'svg', '--format', 'json']],
     [['old.uml.yaml', 'new.uml.yaml', '--to', 'svg', '--positions']],
     [['old.uml.yaml', 'new.uml.yaml', '--to', 'svg', '--theme', 'blue']],
+    [['old.uml.yaml', 'new.uml.yaml', '--to', 'png', '--theme', 'auto', '--out', 'auto.png']],
     [['old.uml.yaml', 'new.uml.yaml', '--to', 'svg', '--out', 'old.uml.yaml']],
     [['old.uml.yaml', 'sequence.uml.yaml', '--to', 'svg']],
     [['broken.uml.yaml', 'new.uml.yaml', '--to', 'svg']],
@@ -214,6 +215,12 @@ describe('cartouche diff --to', () => {
     expect(stdout).toMatch(/^<svg /);
     expect(stdout).toContain('class="mark-added"');
     expect(stdout).toContain('added class &quot;Invoice&quot;');
+  });
+
+  it('draws the marks in the colors of both themes with --theme auto', () => {
+    const args = ['old.uml.yaml', 'new.uml.yaml', '--to', 'svg', '--theme', 'auto'];
+
+    expect(diff(args).stdout).toContain('{fill:#56c271}');
   });
 
   it('writes a PNG to --out, in the dark theme, and exits 0 with --exit-zero', () => {

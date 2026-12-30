@@ -5,6 +5,7 @@ import { describeStateDiagram } from './describe';
 import { stateTexts, transitionLabel } from './labels';
 import type { State, StateDiagram, Transition } from './model';
 import { parentsShown } from './nesting';
+import { pseudostateOf } from './pseudostates';
 
 const DIRECTIONS: Record<Direction, string> = {
   'top-bottom': 'TB',
@@ -15,8 +16,9 @@ const DIRECTIONS: Record<Direction, string> = {
 
 /**
  * The diagram as a Mermaid `stateDiagram-v2`. States are named `s0`, `s1`, … in the text and labelled
- * with their names; initial and final states are `[*]`. docs/specs/state-diagram-format.md says
- * what Mermaid cannot show and what this text leaves out.
+ * with their names; initial and final states are `[*]`; a choice, fork and join have the stereotype of their name. Mermaid
+ * has no history: it is a state named `H`, which a comment says.
+ * docs/specs/state-diagram-format.md says what Mermaid cannot show and what this text leaves out.
  */
 export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   const { states, transitions } = diagram;
@@ -27,12 +29,12 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   const nameOf = (id: string) => {
     const state = byId.get(id);
     if (!state) return `${safe(id)} (unknown)`;
-    return state.name ? safe(state.name) : `the ${state.type} state ${safe(id)}`;
+    return state.name ? safe(state.name) : `the ${pseudostateOf(state)?.noun} ${safe(id)}`;
   };
   const comments: string[] = [];
   /** The lines of the transitions that are shown, by the state they lie in. */
   const shown = new Map<string | undefined, string[]>();
-  /** The pseudostates that a shown transition starts or ends at. */
+  /** The initial and final states that a shown transition starts or ends at. */
   const connected = new Set<string>();
 
   for (const transition of transitions) {
@@ -48,7 +50,9 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
       continue;
     }
     const end = (state: State) => {
-      if (state.type === 'state') return aliases.get(state.id)!;
+      // What has no statement of its own is `[*]`.
+      const pseudostate = pseudostateOf(state);
+      if (!pseudostate || pseudostate.mermaid) return aliases.get(state.id)!;
       connected.add(state.id);
       return '[*]';
     };
@@ -57,21 +61,29 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
     shown.set(parent, [...(shown.get(parent) ?? []), line]);
   }
 
-  // Initial and final states have no place for a text, and without a transition none at all.
+  // Pseudostates have no place for a text; `[*]` needs a transition to be there at all.
   for (const state of states) {
-    if (state.type === 'state') continue;
+    const pseudostate = pseudostateOf(state);
+    if (!pseudostate) continue;
     const texts = [...(state.name ? [state.name] : []), ...stateTexts(state)].map(safe);
     if (texts.length > 0) {
-      comments.push(`  %% text of ${state.type} state ${safe(state.id)}: ${texts.join('; ')}`);
+      comments.push(`  %% text of ${pseudostate.noun} ${safe(state.id)}: ${texts.join('; ')}`);
     }
-    if (!connected.has(state.id)) {
-      comments.push(`  %% not shown: ${state.type} state ${safe(state.id)} without a transition`);
+    if (pseudostate.mermaid && 'standIn' in pseudostate.mermaid) {
+      comments.push(
+        `  %% Mermaid has no ${pseudostate.noun}: ${safe(state.id)} is written as a state named` +
+          ` ${pseudostate.mermaid.standIn}`,
+      );
+    }
+    if (!pseudostate.mermaid && !connected.has(state.id)) {
+      comments.push(`  %% not shown: ${pseudostate.noun} ${safe(state.id)} without a transition`);
     }
   }
 
   const children = new Map<string | undefined, State[]>();
   for (const state of states) {
-    if (state.type !== 'state') continue;
+    const pseudostate = pseudostateOf(state);
+    if (pseudostate && !pseudostate.mermaid) continue;
     const parent = parents.get(state.id);
     children.set(parent, [...(children.get(parent) ?? []), state]);
   }
@@ -79,6 +91,12 @@ export function renderStateDiagramMermaid(diagram: StateDiagram): string {
   const block = (parent: string | undefined, indent: string): string[] => [
     ...(children.get(parent) ?? []).flatMap((state) => {
       const alias = aliases.get(state.id)!;
+      const form = pseudostateOf(state)?.mermaid;
+      if (form) {
+        return 'standIn' in form
+          ? [`${indent}state "${form.standIn}" as ${alias}`]
+          : [`${indent}state ${alias} ${form.stereotype}`];
+      }
       const head = `${indent}state "${safe(state.name ?? state.id)}" as ${alias}`;
       const texts = linesOf(state);
       const inside = block(state.id, `${indent}  `);

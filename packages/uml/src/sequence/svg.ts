@@ -1,4 +1,5 @@
 import {
+  accentColor,
   ACTOR_FIGURE,
   textSize,
   alternativeText,
@@ -28,7 +29,7 @@ import {
   REMOVED_DASH,
 } from '@gravionlabs/cartouche-drawing';
 import type { DocumentPath, Point, Rect, SvgOptions } from '@gravionlabs/cartouche-format';
-import { describeSequenceDiagram } from './describe';
+import { describeSequencePicture } from './describe';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, REF_TAB, type SequenceDiagramLayout } from './layout';
 import {
@@ -41,10 +42,12 @@ import {
   type MessageKind,
   type Note,
   type Participant,
+  type ParticipantGroup,
   type ParticipantKind,
   type SequenceDiagram,
   type SequenceItem,
 } from './model';
+import { messageNumbers, numberedText } from './numbers';
 
 /** The height of a line of text and the padding of a box, as the layout counts them. */
 const LINE = textSize('x').height;
@@ -120,12 +123,14 @@ export function drawSequenceDiagram(
   const theme = THEMES[options.theme ?? 'light'];
   const prefix = options.idPrefix ?? '';
   const layout = layoutSequenceDiagram(diagram, comparison?.ghosts);
+  const numbers = messageNumbers(diagram, comparison?.ghosts);
   const paint: Paint | undefined = comparison && {
     marks: comparison.marks,
     colors: MARK_COLORS[options.theme ?? 'light'],
   };
 
   // From back to front.
+  const groups: string[] = [];
   const frames: string[] = [];
   const messages: string[] = [];
   const references: string[] = [];
@@ -139,6 +144,8 @@ export function drawSequenceDiagram(
     const value = valueAt(diagram, path);
     if (path[0] === 'participants') {
       heads.push(head(value as Participant, box, theme, paint));
+    } else if (path[0] === 'groups') {
+      groups.push(group(value as ParticipantGroup, box, theme, paint));
     } else if (path[0] === 'notes') {
       notes.push(note(value as Note, box, theme, paint));
     } else if (isFragment(value as SequenceItem)) {
@@ -149,12 +156,14 @@ export function drawSequenceDiagram(
     } else {
       const message = value as Message;
       const route = layout.routes.get(message.id)!;
-      messages.push(arrow(message, route, box, theme, prefix, paint));
+      const text = numberedText(message.text ?? '', numbers.get(message.id));
+      messages.push(arrow(message, text, route, box, theme, prefix, paint));
       if (message.kind === 'destroy') crosses.push(cross(message, route, layout, theme, paint));
     }
   }
 
   const parts = [
+    ...groups,
     ...lifelines(diagram, layout, theme, paint),
     ...activations(layout, theme),
     ...frames,
@@ -171,12 +180,13 @@ export function drawSequenceDiagram(
     view = viewOf([view, key.box]);
   }
 
-  const alternative = alternativeText(diagram, describeSequenceDiagram(comparison?.now ?? diagram));
+  const alternative = alternativeText(diagram, describeSequencePicture(comparison?.now ?? diagram));
   return svgDocument(
     {
       name: diagram.name,
       alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
       idPrefix: prefix,
+      background: options.background,
     },
     view,
     theme,
@@ -217,6 +227,30 @@ function lifelines(
   });
 }
 
+/** The box of a group with its name at the top, behind the heads and lifelines. */
+function group(value: ParticipantGroup, box: Rect, theme: SvgTheme, paint?: Paint): string {
+  const { name, color } = value;
+  const mark = paint?.marks.get(value);
+  const muted = paint !== undefined && !mark;
+  const stroke = color && !muted ? accentColor(color, theme) : theme.border;
+  return (
+    '<g>' +
+    rectElement(
+      box,
+      ` rx="${RADIUS}" fill="${theme.muted}" fill-opacity="0.06" stroke="${stroke}" stroke-width="1.5"`,
+    ) +
+    (mark ? outline(mark, box, RADIUS, paint!.colors) : '') +
+    textLines(name, box.x + box.width / 2, box.y + PADDING / 2, LINE, {
+      size: 13,
+      weight: 700,
+      fill: muted ? theme.muted : theme.text,
+      anchor: 'middle',
+    }) +
+    (mark ? badge(mark, box.x, box.y, paint!.colors, theme) : '') +
+    '</g>'
+  );
+}
+
 const activations = (layout: SequenceDiagramLayout, theme: SvgTheme): string[] =>
   layout.activations.map(({ rect }) =>
     rectElement(rect, ` fill="${theme.card}" stroke="${theme.muted}"`),
@@ -251,13 +285,14 @@ function head(participant: Participant, box: Rect, theme: SvgTheme, paint?: Pain
 /** The line of a message with its text: above a straight arrow, to the right of a loop. */
 function arrow(
   message: Message,
+  text: string,
   route: readonly Point[],
   box: Rect,
   theme: SvgTheme,
   prefix: string,
   paint?: Paint,
 ): string {
-  const { from, to, text = '', kind } = message;
+  const { from, to, kind } = message;
   const { end, dashed } = SEQUENCE_MESSAGE_STYLES[kind];
   const mark = paint?.marks.get(message);
   const size = textSize(text);

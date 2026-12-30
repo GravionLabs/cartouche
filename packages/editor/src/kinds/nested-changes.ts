@@ -1,5 +1,6 @@
 // What the gestures on a canvas do to elements that lie in others, for whatever kind has them.
 import {
+  type Direction,
   placesBeside,
   type Point,
   type Rect,
@@ -7,7 +8,8 @@ import {
   SPACING_GAPS,
 } from '@gravionlabs/cartouche-format';
 import { ancestorsOf, coversElements, nestingOf } from '@gravionlabs/cartouche-uml';
-import type { CanvasDrag, CanvasMove } from '../canvas/canvas-model';
+import type { CanvasDrag, CanvasMove, CanvasOpenLine } from '../canvas/canvas-model';
+import { nextPlaces } from './next-place';
 
 export interface NestedElement {
   readonly id: string;
@@ -126,6 +128,8 @@ export interface NestedKind<D, E extends NestedElement> {
    * The elements that take all of these, where more than the types says so, such as their relations.
    */
   readonly allowedParents?: (diagram: D, ids: readonly string[]) => readonly NestedElement[];
+  /** Whether `element` may be taken out of all others; without it, it may. */
+  readonly mayLeave?: (element: E) => boolean;
   readonly setParent: (diagram: D, id: string, parent: string | undefined) => D;
   /** Moves the element, and those in it, by the offset. */
   readonly move: (diagram: D, id: string, by: Point) => D;
@@ -141,7 +145,7 @@ export interface NestedKind<D, E extends NestedElement> {
  */
 export type DropKind<D, E extends NestedElement> = Pick<
   NestedKind<D, E>,
-  'elements' | 'rects' | 'mayHold' | 'nameOf' | 'allowedParents'
+  'elements' | 'rects' | 'mayHold' | 'nameOf' | 'allowedParents' | 'mayLeave'
 >;
 
 /** Stores where elements were moved to, with those inside them; see {@link movedElements}. */
@@ -225,7 +229,12 @@ export function changingParentOf<D, E extends NestedElement>(
   }
   const elements = kind.elements(diagram);
   const { parentOf } = nestingOf(elements);
-  return outermostOf(elements, ids).filter((id) => parentOf.get(id) !== parent);
+  const stays = new Set(
+    parent === undefined && kind.mayLeave
+      ? elements.filter((element) => !kind.mayLeave!(element)).map(({ id }) => id)
+      : [],
+  );
+  return outermostOf(elements, ids).filter((id) => parentOf.get(id) !== parent && !stays.has(id));
 }
 
 /** The element to mark while these are dragged: the one that would take them as a new parent. */
@@ -327,19 +336,24 @@ export function chosenParent<D, E extends NestedElement>(
  * A new element beside another one, in the same parent: to the right, else below, left or above,
  * where it covers nothing. Like a move, it first stores where everything is, so that nothing else
  * is arranged anew. `add` adds the element, as the last one.
+ *
+ * With `flow`, the direction of the diagram, the element draws the flow on: it goes ahead first, and
+ * while no element has a position none is stored, so that the automatic layout places the new one.
  */
 export function addedBeside<D, E extends NestedElement>(
   kind: NestedKind<D, E>,
   diagram: D,
   beside: string,
   add: (diagram: D, parent: string | undefined) => { diagram: D; id?: string },
+  flow?: Direction,
 ): { diagram: D; id?: string } {
   const before = kind.elements(diagram);
   if (!before.some((e) => e.id === beside)) return { diagram };
+  const nesting = nestingOf(before);
+  if (flow && !before.some((e) => e.position)) return add(diagram, nesting.parentOf.get(beside));
   const rects = kind.rects(diagram);
   const holders = holdersOf(before);
   const pinned = placed(kind, diagram, ({ id }) => (holders.has(id) ? undefined : rects.get(id)));
-  const nesting = nestingOf(before);
   const { diagram: added, id } = add(pinned, nesting.parentOf.get(beside));
   if (id === undefined) return { diagram };
   const above = new Set(ancestorsOf(nesting, beside));
@@ -347,6 +361,7 @@ export function addedBeside<D, E extends NestedElement>(
     rects.get(beside)!,
     kind.rects(added).get(id)!,
     before.filter((e) => !above.has(e.id)).map((e) => rects.get(e.id)!),
+    { direction: flow },
   );
   const candidates = places.map(({ x, y }) =>
     placed(kind, added, (element) => (element.id === id ? { x, y } : undefined)),
@@ -356,6 +371,159 @@ export function addedBeside<D, E extends NestedElement>(
     (next) => !coversElements(before, kind.elements(next), rects, kind.rects(next)),
   );
   return { diagram: clear ?? candidates[0]!, id };
+}
+
+/** What a line let go on the canvas gets: the menu of what to add there, or nothing. */
+export interface NextOffer {
+  readonly menu: boolean;
+  /** Why there is no menu, where that is to be told. */
+  readonly reason?: string;
+}
+
+/**
+ * No menu on a group, where a line ends at the group or nowhere, nor without the element it comes
+ * from. `refusal` says why no line may leave that element.
+ */
+export function nextOfferOf<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  { sourceId, at }: Pick<CanvasOpenLine, 'sourceId' | 'at'>,
+  isGroup: (element: E) => boolean,
+  refusal?: string,
+): NextOffer {
+  const elements = kind.elements(diagram);
+  const rects = kind.rects(diagram);
+  const onGroup = elements.some((element) => {
+    if (!isGroup(element)) return false;
+    const { x, y, width, height } = rects.get(element.id)!;
+    return at.x >= x && at.y >= y && at.x <= x + width && at.y <= y + height;
+  });
+  if (onGroup || !elements.some(({ id }) => id === sourceId)) return { menu: false };
+  return refusal === undefined ? { menu: true } : { menu: false, reason: refusal };
+}
+
+/**
+ * A new element outside of all others, with its middle where a line was let go: on the grid with a
+ * `gap`, and moved on from where it would cover another one. Like a move, it first stores where
+ * everything is. `add` adds the element and the line to it, the element as the last one.
+ */
+export function addedAt<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  { at, gap }: { readonly at: Point; readonly gap?: number },
+  add: (diagram: D) => { diagram: D; id?: string },
+): { diagram: D; id?: string } {
+  const before = kind.elements(diagram);
+  const rects = kind.rects(diagram);
+  const holders = holdersOf(before);
+  const pinned = placed(kind, diagram, ({ id }) => (holders.has(id) ? undefined : rects.get(id)));
+  const { diagram: added, id } = add(pinned);
+  if (id === undefined) return { diagram };
+  // The sizes with the line, which can make the bar it comes from longer.
+  const sizes = kind.rects(added);
+  const others = before.map((element): Rect => {
+    const { x, y } = rects.get(element.id)!;
+    return { ...sizes.get(element.id)!, x, y };
+  });
+  const [place] = nextPlaces(sizes.get(id)!, at, others, undefined, gap);
+  return { diagram: placed(kind, added, (element) => (element.id === id ? place : undefined)), id };
+}
+
+/**
+ * A new element in the middle of the line between the two `ends`, in the innermost element both lie
+ * in. While no element has a position, none is stored. Else it is moved on from where it would cover
+ * another one, and like a move, it first stores where everything is. `add` adds the element and
+ * changes the lines, the element as the last one.
+ */
+export function insertedAt<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  {
+    ends: [from, to],
+    at,
+    gap,
+  }: { readonly ends: readonly [string, string]; readonly at: Point; readonly gap?: number },
+  add: (diagram: D, parent: string | undefined) => { diagram: D; id?: string },
+): { diagram: D; id?: string } {
+  const before = kind.elements(diagram);
+  const nesting = nestingOf(before);
+  const around = new Set(ancestorsOf(nesting, to));
+  const parent = ancestorsOf(nesting, from).find((id) => around.has(id));
+  if (!before.some((e) => e.position)) {
+    const result = add(diagram, parent);
+    return result.id === undefined ? { diagram } : result;
+  }
+  const { diagram: added, id } = add(pinnedAll(kind, diagram), parent);
+  if (id === undefined) return { diagram };
+  return { diagram: placedNear(kind, diagram, added, { id, parent, at, gap }), id };
+}
+
+/**
+ * A new element with its middle at a point, in the innermost element under it that may hold it, else
+ * in none: on the grid with a `gap`, and moved on from where it would cover another one. Like a move,
+ * it first stores where everything is. `add` adds the element outside of all others.
+ */
+export function addedUnder<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  { at, gap }: { readonly at: Point; readonly gap?: number },
+  add: (diagram: D) => { diagram: D; id?: string },
+): { diagram: D; id?: string } {
+  const { diagram: added, id } = add(pinnedAll(kind, diagram));
+  if (id === undefined) return { diagram };
+  // Where the others are drawn now: the new element is not to move what it is looked for under.
+  const rects = kind.rects(diagram);
+  const parent = dropTargetOf({ ...kind, rects: () => rects }, added, [id], at);
+  const held = parent === undefined ? added : kind.setParent(added, id, parent);
+  return { diagram: placedNear(kind, diagram, held, { id, parent, at, gap }), id };
+}
+
+/**
+ * Gives the new element `id` of `added`, which is `diagram` with it in `parent`, the free place
+ * nearest to `at`, its middle.
+ */
+function placedNear<D, E extends NestedElement>(
+  kind: NestedKind<D, E>,
+  diagram: D,
+  added: D,
+  {
+    id,
+    parent,
+    at,
+    gap,
+  }: {
+    readonly id: string;
+    readonly parent: string | undefined;
+    readonly at: Point;
+    readonly gap?: number;
+  },
+): D {
+  const before = kind.elements(diagram);
+  const rects = kind.rects(diagram);
+  const nesting = nestingOf(before);
+  const sizes = kind.rects(added);
+  const above = new Set(parent === undefined ? [] : [parent, ...ancestorsOf(nesting, parent)]);
+  const others = before
+    .filter((element) => !above.has(element.id))
+    .map((element): Rect => {
+      const { x, y } = rects.get(element.id)!;
+      return { ...sizes.get(element.id)!, x, y };
+    });
+  const candidates = nextPlaces(sizes.get(id)!, at, others, undefined, gap).map((place) =>
+    placed(kind, added, (element) => (element.id === id ? place : undefined)),
+  );
+  // The elements around the new one grow, and must not grow over others.
+  const clear = candidates.find(
+    (next) => !coversElements(before, kind.elements(next), rects, kind.rects(next)),
+  );
+  return clear ?? candidates[0]!;
+}
+
+/** The diagram with every element stored where it is drawn; those that hold others follow them. */
+function pinnedAll<D, E extends NestedElement>(kind: NestedKind<D, E>, diagram: D): D {
+  const rects = kind.rects(diagram);
+  const holders = holdersOf(kind.elements(diagram));
+  return placed(kind, diagram, ({ id }) => (holders.has(id) ? undefined : rects.get(id)));
 }
 
 export interface ParentOption {
@@ -374,7 +542,7 @@ export interface ParentChoice {
 }
 
 export function parentChoiceOf<D, E extends NestedElement>(
-  kind: NestedKind<D, E>,
+  kind: DropKind<D, E>,
   diagram: D,
   ids: readonly string[],
 ): ParentChoice {
@@ -407,7 +575,7 @@ export interface SingleParentOption extends ParentOption {
  * parent also where the element may not have it.
  */
 export function parentOptionsOf<D, E extends NestedElement>(
-  kind: NestedKind<D, E>,
+  kind: DropKind<D, E>,
   diagram: D,
   { parents }: ParentChoice,
   parent: string | undefined,

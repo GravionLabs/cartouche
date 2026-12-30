@@ -17,6 +17,14 @@ export const WALKTHROUGH_SHORTCUTS: readonly Shortcut[] = [
   shortcut('walk-exit', 'View', 'End the walkthrough', ['Escape']),
 ];
 
+export const GROUP = shortcut('sequence-group', 'Edit', 'Group the selected participants', [
+  'Mod+G',
+]);
+
+export const UNGROUP = shortcut('sequence-ungroup', 'Edit', 'Take the selected groups apart', [
+  'Mod+Shift+G',
+]);
+
 export const SEQUENCE_SHORTCUTS: readonly Shortcut[] = [
   // The sequence canvas listens for the events of the clipboard, not for these keys.
   shortcut('sequence-copy', 'Edit', 'Copy the selected messages, fragments and participants', [
@@ -27,5 +35,8 @@ export const SEQUENCE_SHORTCUTS: readonly Shortcut[] = [
   ]),
   shortcut('sequence-paste', 'Edit', 'Paste messages, fragments and participants', ['Mod+V']),
   DUPLICATE,
+  // The sequence canvas listens for these.
+  GROUP,
+  UNGROUP,
   ...WALKTHROUGH_SHORTCUTS,
 ];

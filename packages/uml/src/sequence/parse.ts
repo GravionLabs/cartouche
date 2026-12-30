@@ -1,5 +1,6 @@
 import type { DocumentPath } from '@gravionlabs/cartouche-format';
 import {
+  color,
   compact,
   element,
   fail,
@@ -23,6 +24,7 @@ import {
   type Note,
   PARTICIPANT_KINDS,
   type Participant,
+  type ParticipantGroup,
   SEQUENCE_DIAGRAM_KIND,
   SEQUENCE_DIAGRAM_VERSION,
   type SequenceDiagram,
@@ -43,7 +45,7 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
     'sequence diagram',
     FIELDS.diagram,
   );
-  // Participants and messages share one name space.
+  // Participants, groups and messages share one name space.
   const id = idReader();
 
   const item = (value: unknown, at: DocumentPath): SequenceItem => {
@@ -52,12 +54,17 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
     return Object.hasOwn(record, 'ref') ? reference(value, at) : message(value, at);
   };
 
+  const named = (value: unknown, at: DocumentPath): string[] => {
+    const ids = list(value, at, required);
+    if (ids.length === 0) fail(at, 'must name at least one participant');
+    return ids;
+  };
+
   const reference = (value: unknown, at: DocumentPath): InteractionRef => {
     const record = element(value, FIELDS.reference, at);
     const own = id(record, at);
     const ref = required(record['ref'], [...at, 'ref']);
-    const over = list(record['over'], [...at, 'over'], required);
-    if (over.length === 0) fail([...at, 'over'], 'must name at least one participant');
+    const over = named(record['over'], [...at, 'over']);
     const file = optional(record['file'], [...at, 'file']);
     return compact<InteractionRef>({ id: own, ref, over, file });
   };
@@ -99,6 +106,7 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
 
   const name = required(file['name'], ['name']);
   const description = optional(file['description'], ['description']);
+  const numbered = flag(file['numbered'], ['numbered']);
   const participants = list(file['participants'], ['participants'], (value, at): Participant => {
     const record = element(value, FIELDS.participant, at);
     return {
@@ -107,11 +115,23 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
       kind: member(record['kind'], PARTICIPANT_KINDS, [...at, 'kind']),
     };
   });
+  const groups = list(file['groups'], ['groups'], (value, at): ParticipantGroup => {
+    const record = element(value, FIELDS.group, at);
+    return compact<ParticipantGroup>({
+      id: id(record, at),
+      name: required(record['name'], [...at, 'name']),
+      color: color(record['color'], [...at, 'color']),
+      participants: list(record['participants'], [...at, 'participants'], required),
+    });
+  });
   const messages = list(file['messages'], ['messages'], item);
   const notes = list(file['notes'], ['notes'], (value, at): Note => {
     const record = element(value, FIELDS.note, at);
     return compact<Note>({
-      on: required(record['on'], [...at, 'on']),
+      // One participant is written without a list.
+      on: Array.isArray(record['on'])
+        ? named(record['on'], [...at, 'on'])
+        : [required(record['on'], [...at, 'on'])],
       after: optional(record['after'], [...at, 'after']),
       text: required(record['text'], [...at, 'text']),
     });
@@ -122,7 +142,9 @@ export function parseSequenceDiagram(text: string): SequenceDiagram {
     version: SEQUENCE_DIAGRAM_VERSION,
     name,
     description,
+    numbered,
     participants,
+    groups: groups.length > 0 ? groups : undefined,
     messages,
     notes: notes.length > 0 ? notes : undefined,
   });

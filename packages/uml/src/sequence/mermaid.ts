@@ -1,5 +1,6 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
 import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { BOX_TINT, channels, groupRuns } from './boxes';
 import { describeSequenceDiagram } from './describe';
 import {
   type FragmentKind,
@@ -10,6 +11,8 @@ import {
   type MessageKind,
   type Note,
   type Participant,
+  type ParticipantGroup,
+  covered,
   messageIds,
   type ParticipantKind,
   type SequenceDiagram,
@@ -40,21 +43,30 @@ const BRANCHES: Partial<Record<FragmentKind, string>> = {
  * A message with `activate` starts an activation of its receiver, which ends after the next `reply`
  * of that participant, before its destruction, or else at the end.
  *
+ * A group is written as a `box` around its participants, with its color.
+ *
  * The name of the diagram is its `accTitle`; the description and a sentence on what is drawn are its
  * `accDescr`.
  *
  * Mermaid cannot express, or this text leaves out:
  *
  * - the ids of elements
+ * - a group without known participants, and a second group of a participant; a group whose
+ *   participants stand apart is written as several boxes
  * - a reference to another interaction, which becomes a note over its first and last participant with
  *   its text; its file is left out
  * - further branches of `opt`, `loop` and `break`; each is written as a block of its own after the
  *   fragment
- * - a message from or to an unknown participant, and a note on one, which would otherwise invent one
+ * - a message from or to an unknown participant, which would otherwise invent one; so would a note on
+ *   one, which is left out, while a note over several is written over the known ones
  * - `create` for a participant that already took part, or that creates itself, and a second `destroy`
  *   of a participant; each is written as an ordinary message
- * - the place of a created participant among the others, which follows from where it is created
+ * - the place of a created participant among the others, which follows from where it is created, and
+ *   its group: Mermaid takes `create` only outside of a box
  * - line breaks within a name or text, which become spaces
+ *
+ * `numbered` is written as `autonumber`. A message that is left out has no number there, so those
+ * after it are numbered one lower than in the diagram.
  *
  * A note that follows an unknown message is written at the end.
  */
@@ -79,12 +91,16 @@ export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
     active.set(id, open - ended);
   };
 
-  const note = ({ on, text: value }: Note, indent: string) => {
-    const participant = participants.get(on);
-    if (!participant) return;
-    seen.add(on);
-    body.push(`${indent}note over ${participant.alias}: ${text(value)}`);
+  /** A note over the participants with these ids; nothing when none of them is known. */
+  const over = (ids: readonly string[], value: string, indent: string) => {
+    const at = covered(participants.values(), ids);
+    if (at.length === 0) return;
+    for (const p of at) seen.add(p.id);
+    const ends = at.length === 1 ? at : [at[0]!, at.at(-1)!];
+    body.push(`${indent}note over ${ends.map((p) => p.alias).join(',')}: ${text(value)}`);
   };
+
+  const note = ({ on, text: value }: Note, indent: string) => over(on, value, indent);
 
   const notes = diagram.notes ?? [];
   const notesAfter = (id: string | undefined, indent: string) => {
@@ -117,13 +133,8 @@ export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
     notesAfter(id, indent);
   };
 
-  const reference = ({ id, ref, over }: InteractionRef, indent: string) => {
-    const covered = [...participants.values()].filter((p) => over.includes(p.id));
-    if (covered.length > 0) {
-      for (const p of covered) seen.add(p.id);
-      const ends = covered.length === 1 ? [covered[0]!] : [covered[0]!, covered.at(-1)!];
-      body.push(`${indent}note over ${ends.map((p) => p.alias).join(',')}: ${text(ref)}`);
-    }
+  const reference = ({ id, ref, over: ids }: InteractionRef, indent: string) => {
+    over(ids, ref, indent);
     notesAfter(id, indent);
   };
 
@@ -155,12 +166,23 @@ export function renderSequenceDiagramMermaid(diagram: SequenceDiagram): string {
   for (const n of notes) if (n.after !== undefined && !messages.has(n.after)) note(n, '  ');
   for (const id of active.keys()) deactivate(id, '  ', Infinity);
 
-  const head = [...participants.values()]
-    .filter(({ id }) => !created.has(id))
-    .map((p) => `  ${declaration(p, p.alias)}`);
+  const declared = [...participants.values()].filter(({ id }) => !created.has(id));
+  const head = groupRuns(declared, diagram.groups).flatMap(({ group, participants: inside }) =>
+    group
+      ? [`  ${box(group)}`, ...inside.map((p) => `    ${declaration(p, p.alias)}`), '  end']
+      : inside.map((p) => `  ${declaration(p, p.alias)}`),
+  );
   const alternative = alternativeText(diagram, describeSequenceDiagram(diagram));
-  const lines = ['sequenceDiagram', ...accessibility(diagram.name, alternative), ...head, ...body];
+  const lines = ['sequenceDiagram', ...accessibility(diagram.name, alternative)];
+  if (diagram.numbered) lines.push('  autonumber');
+  lines.push(...head, ...body);
   return `${lines.join('\n')}\n`;
+}
+
+/** Always with a color: Mermaid would take a name such as `Blue team` for a color and `team`. */
+function box({ name, color }: ParticipantGroup): string {
+  const fill = color ? `rgba(${[...channels(color), BOX_TINT].join(', ')})` : 'transparent';
+  return `box ${fill} ${text(name)}`;
 }
 
 function declaration({ name, kind }: Participant, alias: string): string {

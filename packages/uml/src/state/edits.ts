@@ -9,7 +9,13 @@ import {
   type Spacing,
   roundPoint,
 } from '@gravionlabs/cartouche-format';
-import type { State, StateDiagram, Transition } from './model';
+import {
+  type State,
+  type StateDiagram,
+  type StateType,
+  STATE_TYPES,
+  type Transition,
+} from './model';
 
 /** A state to add; its type is `state` if not said. */
 export type NewState = Omit<State, 'id' | 'type'> & Partial<Pick<State, 'type'>>;
@@ -28,9 +34,19 @@ export type TransitionChanges = {
 
 /**
  * A state of the type `state` needs a name. A parent has to be a state of that type; it loses its
- * position, and so the added state has none either if others already name it as their parent.
+ * position, and so the added state has none either if others already name it as their parent. A
+ * history needs a parent that has none yet.
  */
 export function addState(diagram: StateDiagram, fields: NewState): StateDiagram {
+  if (fields.type === 'history' && !mayHoldHistory(diagram, fields.parent)) return diagram;
+  return appendState(diagram, fields);
+}
+
+/**
+ * As `addState`, but also a history that lies in no state yet: for pasting, which puts it into one
+ * afterwards.
+ */
+export function appendState(diagram: StateDiagram, fields: NewState): StateDiagram {
   const type = fields.type ?? 'state';
   if (type === 'state' && !fields.name) return diagram;
   const { parent } = fields;
@@ -40,7 +56,45 @@ export function addState(diagram: StateDiagram, fields: NewState): StateDiagram 
   return withoutPositionsOfParents({ ...diagram, states: [...diagram.states, added] }, parent);
 }
 
-/** A new name keeps the id. A change that would leave a `state` without a name changes nothing. */
+/** Whether the state can take a history: it is of the type `state` and has no other history. */
+export function mayHoldHistory(
+  diagram: StateDiagram,
+  parent: string | undefined,
+  history?: string,
+): boolean {
+  if (!parent || !canHold(diagram, parent)) return false;
+  return !diagram.states.some(
+    (s) => s.type === 'history' && s.parent === parent && s.id !== history,
+  );
+}
+
+/**
+ * The types `changeState` gives the state, in the order of `STATE_TYPES`, its own among them. A
+ * pseudostate can become another one that its ways and its place allow; a `state` stays one.
+ */
+export function allowedStateTypes(diagram: StateDiagram, id: string): readonly StateType[] {
+  const state = diagram.states.find((s) => s.id === id);
+  if (!state) return [];
+  if (state.type === 'state') return ['state'];
+  const allowed: Readonly<Record<StateType, () => boolean>> = {
+    state: () => false,
+    // Nothing leads into a start, and each parent has one.
+    initial: () =>
+      !diagram.transitions.some((t) => t.to === id) &&
+      !diagram.states.some((s) => s !== state && s.type === 'initial' && s.parent === state.parent),
+    final: () => !diagram.transitions.some((t) => t.from === id),
+    choice: () => true,
+    fork: () => true,
+    join: () => true,
+    history: () => mayHoldHistory(diagram, state.parent, id),
+  };
+  return STATE_TYPES.filter((type) => type === state.type || allowed[type]());
+}
+
+/**
+ * A new name keeps the id. A change that would leave a `state` without a name, or give a
+ * pseudostate a type that `allowedStateTypes` does not have, changes nothing.
+ */
 export function changeState(
   diagram: StateDiagram,
   id: string,
@@ -49,6 +103,10 @@ export function changeState(
   const state = diagram.states.find((s) => s.id === id);
   if (!state) return diagram;
   const { type = state.type, ...rest } = changes;
+  const retyped = type !== state.type && type !== 'state';
+  if (retyped && (state.type !== 'state' || type === 'history')) {
+    if (!allowedStateTypes(diagram, id).includes(type)) return diagram;
+  }
   // The name of a `state` stays when it is to be removed.
   if (type === 'state' && 'name' in rest && !rest.name) delete rest.name;
   const next = changed(state, { ...rest, type });
@@ -84,6 +142,7 @@ export function moveState(
 /**
  * Puts the state into another one, or with `undefined` out of the one it lies in. Its position
  * stays. The new parent has to be a state of the type `state` that is not the state or one in it.
+ * A history stays in a state, and goes into none that has a history.
  */
 export function setStateParent(
   diagram: StateDiagram,
@@ -92,6 +151,7 @@ export function setStateParent(
 ): StateDiagram {
   const state = diagram.states.find((s) => s.id === id);
   if (!state || state.parent === (parent || undefined)) return diagram;
+  if (state.type === 'history' && !mayHoldHistory(diagram, parent, id)) return diagram;
   if (parent && (!canHold(diagram, parent) || withStatesInside(diagram, id).has(parent))) {
     return diagram;
   }
@@ -101,9 +161,15 @@ export function setStateParent(
 
 /** The states that `setStateParent` accepts as the parent of the state, in their order. */
 export function allowedStateParents(diagram: StateDiagram, id: string): readonly State[] {
-  if (!diagram.states.some((s) => s.id === id)) return [];
+  const state = diagram.states.find((s) => s.id === id);
+  if (!state) return [];
   const inside = withStatesInside(diagram, id);
-  return diagram.states.filter((s) => s.type === 'state' && !inside.has(s.id));
+  return diagram.states.filter(
+    (s) =>
+      s.type === 'state' &&
+      !inside.has(s.id) &&
+      (state.type !== 'history' || mayHoldHistory(diagram, s.id, id)),
+  );
 }
 
 /** Removes the state, those in it, and the transitions of them all. */

@@ -122,6 +122,8 @@ A relationship ends in a crow's foot sign on each card: two bars for `one`, a ci
 
 A diagram that can be read may still have mistakes. They are findings: they name the element by its `id` and the place in the document by its path, and they never stop a diagram from opening or being saved. A finding about an attribute names its entity.
 
+Each code with its severity and one sentence is on [the lint rules page](../guide/lint-rules.md).
+
 | Rule | Severity | Code | Path |
 | :-- | :-- | :-- | :-- |
 | `from` or `to` of a relationship is no entity | error | `unknown-entity` | `relationships[i].from` or `.to` |
@@ -130,6 +132,7 @@ A diagram that can be read may still have mistakes. They are findings: they name
 | an entity is in no relationship, while the diagram has relationships | warning | `entity-without-relationship` | `entities[i]` |
 | an attribute is `key` and `optional` | warning | `optional-key` | `entities[i].attributes[j]` |
 | two entities have the same name | warning | `duplicate-entity-name` | `entities[i].name` of each but the first |
+| two relationships have the same ends and label, in either direction | warning | `duplicate-relationship` | `relationships[i]` of the later one |
 
 Names are compared exactly, so `id` and `Id` are two names. The findings of relationships come first, then those of the entities.
 

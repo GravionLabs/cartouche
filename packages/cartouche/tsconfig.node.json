@@ -1,4 +1,4 @@
-// The command and the tests, which may use Node.
+// The command, the plugins for Markdown and the tests, which may use Node.
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {

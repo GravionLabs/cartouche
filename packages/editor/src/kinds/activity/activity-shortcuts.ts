@@ -1,9 +1,14 @@
 // The shortcuts of activity diagrams. The drawing area listens for them, where it is `connectable`.
 import { ARROWS, shortcut } from '../../shortcuts/shortcuts';
 
-export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add an action beside the selected node', [
-  'N',
-]);
+export const ADD_NEXT = shortcut('add-next', 'Edit', 'Add the next action with its flow', ['N']);
+
+export const CHOOSE_NEXT = shortcut(
+  'choose-next',
+  'Edit',
+  'Choose the next node and add it with its flow',
+  ['Shift+N'],
+);
 
 export const MOVE_SELECTION = shortcut(
   'move-selection',
@@ -21,7 +26,8 @@ export const EDIT_GUARD = shortcut('edit-guard', 'Edit', 'Edit the guard of the 
 ]);
 
 export const ACTIVITY_SHORTCUTS = [
-  ADD_BESIDE,
+  ADD_NEXT,
+  CHOOSE_NEXT,
   EDIT_GUARD,
   shortcut('relate', 'Edit', 'Draw a flow from the selected node', ['C']),
   shortcut(

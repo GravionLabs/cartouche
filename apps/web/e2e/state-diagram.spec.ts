@@ -310,3 +310,114 @@ states:
     await expectBare();
   }
 });
+
+test('draw a choice with two guarded ways', async ({ page }) => {
+  await openFile(
+    page,
+    'choice.uml.yaml',
+    `kind: state-diagram
+version: 1
+name: Payment
+states:
+  - id: paid
+    name: Paid
+  - id: void
+    name: Void
+`,
+  );
+  await page.locator('[data-action="add-choice"]').click();
+  // Its label also counts its warnings, until both ways are there.
+  const choice = canvas(page).locator('.f-node[aria-label^="Choice"]');
+  const close = () => page.getByRole('button', { name: 'Close', exact: true }).click();
+  const field = canvas(page).getByRole('textbox', { name: 'Trigger [guard] / action' });
+
+  for (const [name, guard] of [
+    ['Paid', 'covered'],
+    ['Void', 'else'],
+  ] as const) {
+    await close();
+    await choice.hover();
+    await drag(page, await middle(choice.locator('.cx-dot')), await middle(state(page, name)));
+    const way = canvas(page).locator(
+      `.f-connection[aria-label^="Transition from Choice to ${name}"]`,
+    );
+    await expect(way).toHaveCount(1);
+    // The field opens by itself.
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('[]');
+    // The cursor is between the brackets.
+    await page.keyboard.type(guard);
+    await page.keyboard.press('Enter');
+    await expect(way).toHaveAttribute(
+      'aria-label',
+      `Transition from Choice to ${name}, [${guard}]`,
+    );
+  }
+});
+
+test('ends a transition at a state with others inside, or adds the next state', async ({
+  page,
+}) => {
+  await openFile(
+    page,
+    'next.uml.yaml',
+    `kind: state-diagram
+version: 1
+name: Next
+states:
+  - { id: active, name: Active }
+  - { id: idle, name: Idle, parent: active, position: { x: 40, y: 80 } }
+  - { id: busy, name: Busy, parent: active, position: { x: 300, y: 200 } }
+  - { id: off, name: Off, position: { x: 560, y: 80 } }
+`,
+  );
+  const off = state(page, 'Off');
+  const menu = page.getByRole('menu', { name: 'Add the next state' });
+  const text = canvas(page).getByRole('textbox', { name: 'Trigger [guard] / action' });
+
+  // Let go on the heading, the transition ends at the state.
+  const heading = await middle(groups(page).locator('.state-heading'));
+  await off.hover();
+  await drag(page, await middle(off.locator('.cx-dot')), heading);
+  await expect(transitions(page)).toHaveAttribute('aria-label', 'Transition from Off to Active');
+  await expect(menu).toHaveCount(0);
+  await expect(text).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+z');
+  await expect(transitions(page)).toHaveCount(0);
+
+  // So it does anywhere else inside it, where no state is.
+  await middle(off);
+  const inside = (await groups(page).boundingBox())!;
+  await off.hover();
+  await drag(page, await middle(off.locator('.cx-dot')), {
+    x: inside.x + 20,
+    y: inside.y + inside.height - 10,
+  });
+  await expect(transitions(page)).toHaveAttribute('aria-label', 'Transition from Off to Active');
+  await expect(menu).toHaveCount(0);
+  await expect(text).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+z');
+  await expect(transitions(page)).toHaveCount(0);
+
+  // On the empty canvas below, the next state is added.
+  await off.hover();
+  const from = await middle(off.locator('.cx-dot'));
+  await drag(page, from, { x: from.x, y: inside.y + inside.height + 60 });
+  await expect(menu.getByRole('menuitem', { name: 'State' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const field = canvas(page).getByRole('textbox', { name: 'Name' });
+  await expect(field).toBeFocused();
+  await field.press('Enter');
+  // Then the text of the transition, in the same step of undo.
+  await expect(text).toBeFocused();
+  await page.keyboard.type('start');
+  await page.keyboard.press('Enter');
+  await expect(transitions(page)).toHaveAttribute(
+    'aria-label',
+    'Transition from Off to State, start',
+  );
+  await page.keyboard.press('Control+z');
+  await expect(transitions(page)).toHaveCount(0);
+});

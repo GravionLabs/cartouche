@@ -8,10 +8,14 @@ export const PNG_SCALE = 2;
 /** The longest side of a PNG, in pixels. Above it the renderers fail or leave the picture empty. */
 export const PNG_MAX_SIDE = 16_384;
 
+/** The smallest and largest scale that a PNG can be asked for. */
+export const PNG_MIN_SCALE = 0.5;
+export const PNG_MAX_SCALE = 8;
+
 /**
- * The scale of the PNG of a drawing of this size: {@link PNG_SCALE}, or less when the longest side
- * would exceed {@link PNG_MAX_SIDE}. The picture is reduced when the result is below `PNG_SCALE`.
+ * The scale of the PNG of a drawing of this size: `wanted`, or less when the longest side would exceed
+ * {@link PNG_MAX_SIDE}. The picture is reduced when the result is below `wanted`.
  */
-export function pngScale(width: number, height: number): number {
-  return Math.min(PNG_SCALE, PNG_MAX_SIDE / Math.max(width, height));
+export function pngScale(width: number, height: number, wanted: number = PNG_SCALE): number {
+  return Math.min(wanted, PNG_MAX_SIDE / Math.max(width, height));
 }

@@ -1,20 +1,22 @@
 import { byPair, pairOf, straightRoutes, textSize } from '@gravionlabs/cartouche-drawing';
 import {
+  ancestorsOf,
   type DiagramLayout,
   type GraphEdge,
-  type GraphNode,
+  type Nesting,
   type Point,
   type Rect,
   SPACING_GAPS,
   type Size,
   isHorizontal,
   layoutGraph,
+  nestingOf,
 } from '@gravionlabs/cartouche-format';
-import type { Class, ClassDiagram, Package, Relation } from './model';
+import type { ClassDiagram, Package, Relation } from './model';
 import { textRoom } from './room';
 import { classSize } from './size';
 
-/** Room between the border of a package and its classes; at the top also for its name. */
+/** Room between the border of a package and what lies in it; at the top also for its name. */
 export const PACKAGE_PADDING = 24;
 export const PACKAGE_HEAD = 32;
 const MIN_PACKAGE: Size = { width: 200, height: 120 };
@@ -27,23 +29,62 @@ export interface ClassDiagramLayout extends DiagramLayout {
   readonly routes: ReadonlyMap<string, readonly Point[]>;
 }
 
-/** The classes of one package, or a class without one: one node of the outer graph. */
-interface Block {
-  /** The id of the package, or of the class without one. */
-  readonly id: string;
-  readonly package?: Package;
-  readonly classes: readonly Class[];
+/** The packages as they are drawn: one that lies in another comes after it, so that it is on top. */
+export function outerPackagesFirst({ packages }: ClassDiagram): readonly Package[] {
+  const nesting = nestingOf(packages);
+  const depth = new Map(packages.map(({ id }) => [id, ancestorsOf(nesting, id).length]));
+  return [...packages].sort((a, b) => depth.get(a.id)! - depth.get(b.id)!);
 }
+
+/** A class, or a package with all that lies in it: one node of the graph of the level around it. */
+interface Block {
+  readonly id: string;
+  /** Not for a class. */
+  readonly package?: Package;
+  /** Whether the package grows with what lies in it, as of {@link growsWithContent}. */
+  readonly grows: boolean;
+  /** The packages and classes right in the package. */
+  readonly members: readonly Block[];
+  /** The ids of all classes in it, however deep; that of a class itself. */
+  readonly classes: readonly string[];
+}
+
+/** A package without any given position, neither its own nor in it. */
+interface Free {
+  readonly size: Size;
+  /** What it takes up: more than its size when its classes do not fit into a given one. */
+  readonly room: Size;
+  /** The places of its members by their ids, relative to its corner. */
+  readonly places: ReadonlyMap<string, Point>;
+}
+
+/** What a block with a given position takes up. */
+interface Occupied {
+  /** The border of the package; none for a class. */
+  readonly box?: Rect;
+  /** The placed classes right in it. */
+  readonly cards: readonly Rect[];
+}
+
+/**
+ * Whether a given size of a package is only its smallest one: of a package that lies in another or
+ * holds one. Any other keeps its size and corner, also when its classes stick out of it.
+ */
+export const growsWithContent = ({ parentOf, childrenOf }: Nesting, id: string): boolean =>
+  parentOf.has(id) || childrenOf.has(id);
 
 /**
  * Places every class, package and relation. Given positions and sizes are kept; the same diagram
  * gives the same layout, in whole pixels.
  *
- * It works in two steps, so that packages do not overlap: the classes of a package are placed among
- * themselves, then the packages and the classes without one. What has a given position stays; what
+ * It works from the inside out, so that packages do not overlap: what lies in a package is placed
+ * first, then the package is one block among the others around it. What has a given position stays; what
  * is placed automatically goes to the right of it, or into the free room of a package whose size is
  * given. Inside a package with given positions it goes below instead, if to the right something of
  * another package or without one is in the way.
+ *
+ * A package that lies in another or holds one encloses all that lies in it: it grows on every side,
+ * over its given size and corner. A package with an unknown parent, or in a circle, lies in none.
  *
  * Between two related classes it leaves room for the labels and multiplicities of their relations.
  */
@@ -85,52 +126,69 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
     return edge({ ...relation, ...between }, wanted ? sized : undefined);
   };
 
-  const packageIds = new Set(diagram.packages.map(({ id }) => id));
-  const blocks: Block[] = [
-    ...diagram.packages.map((p) => ({
-      id: p.id,
-      package: p,
-      classes: diagram.classes.filter((c) => c.package === p.id),
-    })),
-    ...diagram.classes
-      .filter((c) => c.package === undefined || !packageIds.has(c.package))
-      .map((c) => ({ id: c.id, classes: [c] })),
-  ];
+  const nesting = nestingOf(diagram.packages);
+  const { roots, holderOf } = blocksOf(diagram, nesting);
+  // The inner packages before the outer ones.
+  const packageBlocks = roots.flatMap(packagesIn);
 
   const classes = new Map<string, Rect>();
   const packages = new Map<string, Rect>();
-  /**
-   * The blocks without any given position, with the places of their classes relative to them. `room`
-   * is what a block takes up: more than its size when its classes do not fit into a given one.
-   */
-  const free: { block: Block; size: Size; room: Size; inner: ReadonlyMap<string, Point> }[] = [];
+  const free = new Map<Block, Free>();
+  const rectOf = (block: Block) => (block.package ? packages : classes).get(block.id);
+  const roomOf = (block: Block): Size => free.get(block)?.room ?? sizes.get(block.id)!;
+  /** Gives a block without a position its place, and with it all that lies in it. */
+  const put = (block: Block, { x, y }: Point): void => {
+    const inside = free.get(block);
+    if (!inside) {
+      classes.set(block.id, { x, y, ...sizes.get(block.id)! });
+      return;
+    }
+    packages.set(block.id, { x, y, ...inside.size });
+    for (const member of block.members) put(member, add({ x, y }, inside.places.get(member.id)!));
+  };
+  /** The blocks of one level in layers, by the relations between them. */
+  const arrange = (level: readonly Block[]) => {
+    const blockOf = new Map(level.flatMap(({ id, classes: ids }) => ids.map((c) => [c, id])));
+    return layoutGraph(
+      {
+        nodes: level.map((block) => ({ id: block.id, ...roomOf(block) })),
+        edges: links.flatMap((r) => {
+          const from = blockOf.get(r.from);
+          const to = blockOf.get(r.to);
+          return from !== undefined && to !== undefined && from !== to
+            ? [textEdge(r, { from, to })]
+            : [];
+        }),
+      },
+      options,
+    );
+  };
 
   for (const c of diagram.classes) {
     if (c.position) classes.set(c.id, { ...c.position, ...sizes.get(c.id)! });
   }
-  /** What each block with a given position takes up so far: its package and its placed classes. */
-  const occupied = new Map<string, readonly Rect[]>();
-  for (const { id, package: p, classes: members } of blocks) {
-    const rects = members.flatMap((c) => classes.get(c.id) ?? []);
-    if (rects.length > 0 || p?.position) {
-      occupied.set(id, p ? [around(p, rects), ...rects] : rects);
+  /** What each block with a given position takes up so far. */
+  const occupied = new Map<Block, Occupied>();
+  const cardsIn = (block: Block) =>
+    block.members.flatMap((m) => (m.package ? [] : (classes.get(m.id) ?? [])));
+  for (const block of packageBlocks) {
+    const cards = cardsIn(block);
+    const rects = [...block.members.flatMap((m) => occupied.get(m)?.box ?? []), ...cards];
+    if (rects.length > 0 || block.package.position) {
+      occupied.set(block, { box: around(block, rects), cards });
     }
   }
+  for (const block of roots) {
+    const card = block.package ? undefined : classes.get(block.id);
+    if (card) occupied.set(block, { cards: [card] });
+  }
 
-  for (const block of blocks) {
+  for (const block of packageBlocks) {
     const { package: p } = block;
-    const placed = block.classes.filter((c) => c.position);
-
-    const unplaced = block.classes.filter((c) => !c.position);
-    const ids = new Set(unplaced.map(({ id }) => id));
-    const inner = layoutGraph(
-      {
-        nodes: unplaced.map(({ id }): GraphNode => ({ id, ...sizes.get(id)! })),
-        edges: links.filter((r) => ids.has(r.from) && ids.has(r.to)).map((r) => textEdge(r)),
-      },
-      options,
-    );
-    // The places of the unplaced classes, from the top-left corner of their arrangement.
+    const placed = block.members.filter(rectOf);
+    const unplaced = block.members.filter((m) => !rectOf(m));
+    const inner = arrange(unplaced);
+    // The places of the unplaced members, from the top-left corner of their arrangement.
     const offsets = new Map(
       [...inner.nodes].map(([id, { x, y }]) => [
         id,
@@ -138,15 +196,10 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
       ]),
     );
 
-    if (placed.length === 0 && !p?.position) {
-      if (!p) {
-        const size = sizes.get(block.id)!;
-        free.push({ block, size, room: size, inner: new Map([[block.id, { x: 0, y: 0 }]]) });
-        continue;
-      }
+    if (placed.length === 0 && !p.position) {
       // Into the room of a given size; if that is too small, as without a size.
       const packed =
-        p.size && fit({ x: 0, y: 0, ...p.size }, unplaced, sizes, [], inner.nodes, roomBetween);
+        p.size && fit({ x: 0, y: 0, ...p.size }, unplaced, roomOf, [], inner.nodes, roomBetween);
       const places: ReadonlyMap<string, Point> =
         packed ??
         new Map(
@@ -156,91 +209,72 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
         width: inner.bounds.width + 2 * PACKAGE_PADDING,
         height: inner.bounds.height + PACKAGE_HEAD + PACKAGE_PADDING,
       };
-      const size = p.size ?? {
-        width: Math.max(MIN_PACKAGE.width, needed.width),
-        height: Math.max(MIN_PACKAGE.height, needed.height),
-      };
-      const room = packed
-        ? size
-        : {
-            width: Math.max(size.width, needed.width),
-            height: Math.max(size.height, needed.height),
-          };
-      free.push({ block, size, room, inner: places });
+      const least = p.size ?? MIN_PACKAGE;
+      const room = packed ? least : larger(least, needed);
+      free.set(block, { size: p.size && !block.grows ? p.size : room, room, places });
       continue;
     }
 
-    const fixed = placed.map((c) => classes.get(c.id)!);
-    const others = [...occupied].flatMap(([id, rects]) => (id === block.id ? [] : rects));
+    const fixed = placed.map((m) => rectOf(m)!);
+    const inside = new Set<Block>(packagesIn(block));
+    const outside = new Set<Block>();
+    for (let at = holderOf.get(block); at; at = holderOf.get(at)) outside.add(at);
+    const others = [...occupied].flatMap(([other, { box, cards }]) => {
+      if (inside.has(other)) return [];
+      return box && !outside.has(other) ? [box, ...cards] : cards;
+    });
     // Into the free room of a given size, outside other packages if possible, else only clear of
     // the classes; if that is too small, as without a size.
-    const ownerOf = new Map([...classes].map(([id, rect]) => [rect, id]));
+    const classesOf = new Map<Rect, readonly string[]>([
+      ...[...classes].map(([id, rect]) => [rect, [id]] as const),
+      ...placed.map((m) => [rectOf(m)!, m.classes] as const),
+    ]);
     const room = (taken: readonly Rect[]) =>
-      p?.size &&
+      p.size &&
       fit(
-        around(p, fixed),
+        around(block, fixed),
         unplaced,
-        sizes,
-        taken.map((rect) => ({ rect, id: ownerOf.get(rect) })),
+        roomOf,
+        taken.map((rect) => ({ rect, ids: classesOf.get(rect) ?? [] })),
         inner.nodes,
         roomBetween,
       );
-    const packed = room([...fixed, ...others]) ?? room([...classes.values()]);
-    if (packed) {
-      for (const [id, rect] of packed) classes.set(id, rect);
-    } else {
+    const packed = room([...fixed, ...others]) ?? room([...fixed, ...classes.values()]);
+    let places: ReadonlyMap<string, Point> | undefined = packed;
+    if (!places) {
       const at = (start: Point) =>
-        new Map(
-          [...offsets].map(([id, offset]) => [id, { ...add(start, offset), ...sizes.get(id)! }]),
-        );
+        new Map(unplaced.map((m) => [m.id, { ...add(start, offsets.get(m.id)!), ...roomOf(m) }]));
       const need = roomBetween(
-        unplaced.map(({ id }) => id),
-        placed.map(({ id }) => id),
+        unplaced.flatMap((m) => m.classes),
+        placed.flatMap((m) => m.classes),
       );
       const gaps = { width: Math.max(gap, need.width), height: Math.max(gap, need.height) };
-      for (const [id, rect] of freePlace(p, fixed, others, gaps, at)) classes.set(id, rect);
+      places = freePlace(block, fixed, others, gaps, at);
     }
-    const members = block.classes.map((c) => classes.get(c.id)!);
-    if (p) packages.set(p.id, around(p, members));
-    occupied.set(block.id, p ? [packages.get(p.id)!, ...members] : members);
+    for (const member of unplaced) put(member, places.get(member.id)!);
+    const box = around(
+      block,
+      block.members.map((m) => rectOf(m)!),
+    );
+    packages.set(p.id, box);
+    occupied.set(block, { box, cards: cardsIn(block) });
   }
 
-  const blockOf = new Map(blocks.flatMap((b) => b.classes.map((c) => [c.id, b.id] as const)));
-  const freeIds = new Set(free.map(({ block }) => block.id));
-  const outer = layoutGraph(
-    {
-      nodes: free.map(({ block, room }) => ({ id: block.id, ...room })),
-      edges: links.flatMap((r) => {
-        const from = blockOf.get(r.from)!;
-        const to = blockOf.get(r.to)!;
-        return from !== to && freeIds.has(from) && freeIds.has(to)
-          ? [textEdge(r, { from, to })]
-          : [];
-      }),
-    },
-    options,
-  );
+  const loose = roots.filter((block) => !rectOf(block));
+  const outer = arrange(loose);
   const taken = [...classes.values(), ...packages.values()];
   const beside = Math.max(
     gap,
     roomBetween(
       [...classes.keys()],
-      free.flatMap(({ block }) => block.classes.map(({ id }) => id)),
+      loose.flatMap((block) => block.classes),
     ).width,
   );
   const origin =
     taken.length > 0 ? { x: right(union(taken)) + beside, y: union(taken).y } : { x: 0, y: 0 };
-  for (const { block, size, inner } of free) {
+  for (const block of loose) {
     const at = outer.nodes.get(block.id)!;
-    const corner = add(origin, { x: at.x - outer.bounds.x, y: at.y - outer.bounds.y });
-    if (block.package) {
-      packages.set(block.id, { ...corner, ...size });
-      for (const [id, offset] of inner) {
-        classes.set(id, { ...add(corner, offset), ...sizes.get(id)! });
-      }
-    } else {
-      classes.set(block.id, { ...corner, ...size });
-    }
+    put(block, add(origin, { x: at.x - outer.bounds.x, y: at.y - outer.bounds.y }));
   }
 
   for (const [id, rect] of classes) classes.set(id, rounded(rect));
@@ -257,13 +291,56 @@ export function layoutClassDiagram(diagram: ClassDiagram): ClassDiagramLayout {
   return { bounds: union([...elements.values()]), elements, routes };
 }
 
+/** The packages and classes that lie in no package, with what lies in them; and what holds each. */
+function blocksOf(
+  { classes, packages }: ClassDiagram,
+  nesting: Nesting<Package>,
+): { roots: readonly Block[]; holderOf: ReadonlyMap<Block, Block> } {
+  const packageIds = new Set(packages.map(({ id }) => id));
+  const classesOf = new Map<string | undefined, Block[]>();
+  for (const { id, package: within } of classes) {
+    const holder = within !== undefined && packageIds.has(within) ? within : undefined;
+    const block: Block = { id, grows: false, members: [], classes: [id] };
+    if (classesOf.has(holder)) classesOf.get(holder)!.push(block);
+    else classesOf.set(holder, [block]);
+  }
+  const holderOf = new Map<Block, Block>();
+  const packageBlock = (p: Package): Block => {
+    const members = [
+      ...(nesting.childrenOf.get(p.id) ?? []).map(packageBlock),
+      ...(classesOf.get(p.id) ?? []),
+    ];
+    const block: Block = {
+      id: p.id,
+      package: p,
+      grows: growsWithContent(nesting, p.id),
+      members,
+      classes: members.flatMap((m) => m.classes),
+    };
+    for (const member of members) holderOf.set(member, block);
+    return block;
+  };
+  return {
+    roots: [...nesting.roots.map(packageBlock), ...(classesOf.get(undefined) ?? [])],
+    holderOf,
+  };
+}
+
+type PackageBlock = Block & { readonly package: Package };
+
+/** The block itself, if it is a package, after all packages that lie in it. */
+function packagesIn(block: Block): PackageBlock[] {
+  if (!block.package) return [];
+  return [...block.members.flatMap(packagesIn), block as PackageBlock];
+}
+
 /**
- * The places for the unplaced classes of a block with a given position: beside its placed classes
+ * The places for the unplaced members of a package with a given position: beside its placed ones
  * (or at the corner of its placed package), else below them, where neither they nor the grown
  * package cover anything of another block. If both are taken, below everything that has a place.
  */
 function freePlace(
-  p: Package | undefined,
+  block: PackageBlock,
   fixed: readonly Rect[],
   others: readonly Rect[],
   gap: Size,
@@ -276,17 +353,17 @@ function freePlace(
           { x: right(box) + gap.width, y: box.y },
           { x: box.x, y: bottom(box) + gap.height },
         ]
-      : [add(p!.position!, { x: PACKAGE_PADDING, y: PACKAGE_HEAD })];
+      : [add(block.package.position!, { x: PACKAGE_PADDING, y: PACKAGE_HEAD })];
   // What the package covers anyway is no reason to move.
-  const before = p && around(p, fixed);
-  const apart = before ? others.filter((other) => !overlaps(before, other)) : others;
+  const before = around(block, fixed);
+  const apart = others.filter((other) => !overlaps(before, other));
   for (const start of [beside!, ...rest]) {
     const places = at(start);
     const rects = [...places.values()];
-    const grown = p && around(p, [...fixed, ...rects]);
+    const grown = around(block, [...fixed, ...rects]);
     if (
       !rects.some((rect) => others.some((other) => overlaps(rect, other))) &&
-      !(grown && apart.some((other) => overlaps(grown, other)))
+      !apart.some((other) => overlaps(grown, other))
     ) {
       return places;
     }
@@ -298,37 +375,39 @@ function freePlace(
   });
 }
 
-/** What is already there; `id` when it is the card of a class. */
+/** What is already there, with the ids of the classes it is or holds, as far as known. */
 interface Taken {
   readonly rect: Rect;
-  readonly id?: string;
+  readonly ids: readonly string[];
 }
 
 type RoomBetween = (some: readonly string[], others: readonly string[]) => Size;
 
 /**
- * Places the classes into the room of the box of a package that `blocked` leaves free: as dagre
+ * Places the blocks into the room of the box of a package that `blocked` leaves free: as dagre
  * arranged them when that fits as a whole, else one after the other; `undefined` when they do not
  * fit either way.
  */
 function fit(
   box: Rect,
-  classes: readonly Class[],
-  sizes: ReadonlyMap<string, Size>,
+  blocks: readonly Block[],
+  roomOf: (block: Block) => Size,
   blocked: readonly Taken[],
   arranged: ReadonlyMap<string, Rect>,
   roomBetween: RoomBetween,
 ): Map<string, Rect> | undefined {
-  if (classes.length > 1) {
+  if (blocks.length > 1) {
     const whole = union([...arranged.values()]);
-    const all = { size: whole, ids: [...arranged.keys()] };
+    const all = { size: whole, ids: blocks.flatMap((block) => block.classes) };
     const found = pack(box, new Map([['whole', all]]), blocked, roomBetween)?.get('whole');
     if (found) {
       const shift = { x: found.x - whole.x, y: found.y - whole.y };
       return new Map([...arranged].map(([id, rect]) => [id, { ...rect, ...add(rect, shift) }]));
     }
   }
-  const each = new Map(classes.map(({ id }) => [id, { size: sizes.get(id)!, ids: [id] }]));
+  const each = new Map(
+    blocks.map((block) => [block.id, { size: roomOf(block), ids: block.classes }]),
+  );
   return pack(box, each, blocked, roomBetween);
 }
 
@@ -348,8 +427,8 @@ function pack(
   const left = box.x + PACKAGE_PADDING;
   for (const [key, { size, ids }] of pieces) {
     const { width, height } = size;
-    const apart = taken.map(({ rect, id }) => {
-      const need = roomBetween(ids, id === undefined ? [] : [id]);
+    const apart = taken.map(({ rect, ids: others }) => {
+      const need = roomBetween(ids, others);
       return {
         ...rect,
         gapX: Math.max(PACKAGE_PADDING, need.width),
@@ -374,7 +453,7 @@ function pack(
       break;
     }
     if (!found) return undefined;
-    taken.push({ rect: found, id: ids.length === 1 ? ids[0] : undefined });
+    taken.push({ rect: found, ids });
     result.set(key, found);
   }
   return result;
@@ -394,14 +473,18 @@ function edge({ id, kind, from, to }: Relation, label?: Size): GraphEdge {
   };
 }
 
-/** The rectangle of a package around its classes; what the package gives itself is kept. */
-function around({ position, size }: Package, classes: readonly Rect[]): Rect {
-  const inside = classes.length > 0 ? union(classes) : undefined;
+/**
+ * The rectangle of a package around its members. What the package gives itself is kept; one that
+ * grows then also encloses what would stick out.
+ */
+function around({ package: p, grows }: PackageBlock, members: readonly Rect[]): Rect {
+  const { position, size } = p;
+  const inside = members.length > 0 ? union(members) : undefined;
   const corner = position ?? {
     x: inside!.x - PACKAGE_PADDING,
     y: inside!.y - PACKAGE_HEAD,
   };
-  return {
+  const own = {
     ...corner,
     ...(size ?? {
       width: Math.max(MIN_PACKAGE.width, inside ? right(inside) + PACKAGE_PADDING - corner.x : 0),
@@ -411,8 +494,20 @@ function around({ position, size }: Package, classes: readonly Rect[]): Rect {
       ),
     }),
   };
+  if (!grows || !inside) return own;
+  const needed = {
+    x: inside.x - PACKAGE_PADDING,
+    y: inside.y - PACKAGE_HEAD,
+    width: inside.width + 2 * PACKAGE_PADDING,
+    height: inside.height + PACKAGE_HEAD + PACKAGE_PADDING,
+  };
+  return union([own, needed]);
 }
 
+const larger = (a: Size, b: Size): Size => ({
+  width: Math.max(a.width, b.width),
+  height: Math.max(a.height, b.height),
+});
 const add = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
 const overlaps = (a: Rect, b: Rect): boolean =>
   a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);

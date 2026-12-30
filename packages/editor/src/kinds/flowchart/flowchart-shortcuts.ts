@@ -1,9 +1,14 @@
 // The shortcuts of flowcharts. The drawing area listens for them.
 import { ARROWS, shortcut } from '../../shortcuts/shortcuts';
 
-export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add a process beside the selected node', [
-  'N',
-]);
+export const ADD_NEXT = shortcut('add-next', 'Edit', 'Add the next process with its line', ['N']);
+
+export const CHOOSE_NEXT = shortcut(
+  'choose-next',
+  'Edit',
+  'Choose the next node and add it with its line',
+  ['Shift+N'],
+);
 
 export const MOVE_SELECTION = shortcut(
   'move-selection',
@@ -27,7 +32,8 @@ export const UNGROUP = shortcut('ungroup', 'Edit', 'Take the selected groups apa
 ]);
 
 export const FLOWCHART_SHORTCUTS = [
-  ADD_BESIDE,
+  ADD_NEXT,
+  CHOOSE_NEXT,
   EDIT_TEXT,
   // The drawing area listens for these, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a line from the selected node', ['C']),

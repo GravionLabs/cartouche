@@ -1,5 +1,6 @@
 import {
   accentColor,
+  bar,
   alternativeText,
   BADGE,
   badge,
@@ -106,6 +107,7 @@ export function drawActivityDiagram(
       name: diagram.name,
       alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
       idPrefix: prefix,
+      background: options.background,
     },
     view,
     theme,
@@ -202,7 +204,7 @@ function nodeShape(node: ActivityNode, box: Rect, theme: SvgTheme, paint?: Paint
       case 'final':
         return dot(box, fill, theme, type === 'final');
       case 'fork':
-        return rect(2, `fill="${fill}"`);
+        return bar(box, fill);
       case 'decision':
         return `<path d="${diamond(box)}" ${card}/>`;
       case 'action':

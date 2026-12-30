@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { command, diagram, pick, quickOpen, startVsCode, type VsCode } from './vscode';
+import { command, diagram, pick, quickOpen, scrollTo, startVsCode, type VsCode } from './vscode';
 
 /** Set by `scripts/verify.sh --whole`: the whole flow for every kind, as before a release. */
 const WHOLE = process.env['CARTOUCHE_WHOLE_SET'] === '1';
@@ -473,10 +473,11 @@ test('follows the theme of VS Code, when it changes and at the start', async () 
   }
 
   // Under the last theme: the other canvas elements take their ring from another token.
-  await window
+  const other = window
     .locator('.explorer-viewlet')
-    .getByRole('treeitem', { name: KINDS[1]!.file })
-    .dblclick();
+    .getByRole('treeitem', { name: KINDS[1]!.file, exact: true });
+  await scrollTo(window, other);
+  await other.dblclick();
   await expect(page.locator(KINDS[1]!.canvas)).toBeVisible();
   const ring = await colorOfVsCode(window, '--vscode-focusBorder');
   await selectByKeyboard(window, KINDS[1]!.canvas);

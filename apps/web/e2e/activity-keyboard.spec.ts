@@ -21,23 +21,26 @@ test('draw an activity diagram without the mouse', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(said).toHaveText('Named Ship');
   await expect(nodes).toHaveCount(2);
-
-  // From Ship, which is selected, a flow can only lead to what is not a start.
-  await page.locator('[data-action="add-end"]').press('Enter');
-  await expect(nodes).toHaveCount(3);
-  await page.locator('f-flow').focus();
-  await page.keyboard.press('Home');
-  await page.keyboard.press('c');
-  await page.keyboard.press('Enter');
   await expect(flows).toHaveCount(1);
-  await expect(said).toHaveText(/^Flow from Start to .+ added$/);
+
+  // The end of the flow, chosen from the menu.
+  await page.keyboard.press('Shift+N');
+  await expect(page.getByRole('menuitem', { name: 'Action' })).toBeFocused();
+  // Action, Decision, Fork, End.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'End' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(said).toHaveText('End added after Ship');
+  await expect(nodes).toHaveCount(3);
+  await expect(flows).toHaveCount(2);
+  await expect(page.locator('f-flow')).toBeFocused();
 
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Control+d');
   await expect(said).toHaveText('Duplicated 3 nodes');
   await expect(nodes).toHaveCount(6);
-  await expect(flows).toHaveCount(2);
+  await expect(flows).toHaveCount(4);
 });
 
 test('manage lanes without the mouse', async ({ page }) => {
@@ -81,4 +84,19 @@ test('manage lanes without the mouse', async ({ page }) => {
   await page.keyboard.type('Stock');
   await expect(said).toHaveText('Action moved into lane Stock');
   await expect(lane).toBeFocused();
+});
+
+test('start an empty activity diagram without the mouse', async ({ page }) => {
+  const canvas = page.locator('cx-activity-canvas');
+  const nodes = canvas.locator('.f-node');
+
+  await newDiagramByKeyboard(page, 'Activity diagram');
+  await canvas.getByRole('button', { name: 'Add start' }).press('Enter');
+  await expect(nodes).toHaveCount(1);
+  await expect(canvas.locator('f-flow')).toBeFocused();
+
+  // The button is gone, and the keys reach the diagram.
+  await page.keyboard.press('n');
+  await expect(canvas.getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await expect(nodes).toHaveCount(2);
 });

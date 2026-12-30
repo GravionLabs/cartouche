@@ -9,14 +9,16 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import { CanvasControls } from '../../canvas/canvas-controls';
 import { DocumentStore } from '../../documents/document-store';
-import type { DiagramEditorModule } from '../../documents/editor-kind';
+import type { AddPlace, DiagramEditorModule } from '../../documents/editor-kind';
 import { Selection } from '../../documents/view-state';
 import { diagramDetails } from '../diagram-details';
 import { searchableClassElements } from './class-search';
 import { ClassCanvas } from './class-canvas';
 import { ClassInspector } from './class-inspector';
 import { CLASS_SHORTCUTS } from './class-shortcuts';
+import { addedUnder } from '../nested-changes';
 import {
+  PACKAGE_NESTING,
   addNewClass,
   addNewPackage,
   isArranged,
@@ -74,15 +76,16 @@ export const classDiagramModule: DiagramEditorModule<ClassDiagram> = {
     const selection = inject(Selection);
     const controls = inject(CanvasControls);
     /** Adds, selects and brings into view. */
-    const add = (change: typeof addNewClass) => {
+    const add = (change: typeof addNewClass, place?: AddPlace) => {
       let added: string | undefined;
       store.apply((model) => {
-        const result = change(model);
+        const result = place ? addedUnder(PACKAGE_NESTING, model, place, change) : change(model);
         added = result.id;
         return result.diagram;
       });
       if (added === undefined) return;
       selection.set([added]);
+      place?.added(added);
       const rect = layoutClassDiagram(store.model()).elements.get(added);
       if (rect) controls.canvas()?.revealWhenDrawn(rect);
     };
@@ -92,14 +95,14 @@ export const classDiagramModule: DiagramEditorModule<ClassDiagram> = {
         label: 'Add class',
         icon: ADD_CLASS_ICON,
         group: 'edit',
-        run: () => add(addNewClass),
+        run: (place) => add(addNewClass, place),
       },
       {
         id: 'add-package',
         label: 'Add package',
         icon: ADD_PACKAGE_ICON,
         group: 'edit',
-        run: () => add(addNewPackage),
+        run: (place) => add(addNewPackage, place),
       },
       {
         id: 'delete',

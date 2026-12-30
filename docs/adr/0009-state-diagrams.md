@@ -4,6 +4,7 @@
 - Date: 2026-12-23
 - Issues: #289, #224, #1
 - Amends: [ADR 0002](0002-uml-document-format.md)
+- Amended: 2026-12-29 ([#577](https://github.com/GravionLabs/cartouche/issues/577)), four pseudostates
 
 ## Context
 
@@ -40,3 +41,10 @@ As for classes, positions are optional (rule 7 of ADR 0002). What `parent`, `fro
 - **Positions relative to the parent.** A state with others inside has no position to be relative to.
 - **Position and size for a state with others inside.** They could contradict the states in it.
 - **A package of its own.** State diagrams are UML and share the file name and the reader's checks with the other kinds of `uml`.
+
+## Amendment: pseudostates (2026-12-29, #577)
+
+The owner decided on 2026-12-29 to add **choice, fork, join and shallow history**. Orthogonal regions, deep history, junction and terminate stay out. This replaces point 1 as far as history states go, and point 6 in its list of types.
+
+- `type` of a state takes four new values: `choice`, `fork`, `join` and `history`. Each is a pseudostate like `initial` and `final`: it needs no `name`, and nothing can lie in it.
+- They are added values of version 1 ([ADR 0014](0014-changes-of-version-1-until-1-0.md)): a file without them is read and written as before, and an earlier version refuses a file that uses one.

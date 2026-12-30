@@ -34,6 +34,19 @@ cx-class-canvas .f-group:focus-visible {
   box-shadow: 0 0 0 1px var(--h-focus-ring-color);
 }
 
+/* The package that would take what is dragged; over the whole package, out of the way. */
+cx-class-canvas .drop-area {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+cx-class-canvas .drop-area.drop-target {
+  outline: 2px dashed var(--cx-card-focus-color, var(--h-primary-color));
+  outline-offset: 3px;
+}
+
 cx-class-canvas .package-head {
   display: flex;
   justify-content: space-between;

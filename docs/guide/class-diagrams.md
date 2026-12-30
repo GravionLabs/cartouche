@@ -17,7 +17,7 @@ With the keyboard: the arrow keys change the kind, `Tab` goes to the right side,
 
 **Open…** and dropping also take a `*.mmd` or `*.mermaid` file with a Mermaid `classDiagram`. It becomes a new, unsaved class diagram; the Mermaid file is not changed. [The command line](command-line.md#mermaid) converts such files, and Markdown files with one Mermaid block.
 
-Classes, their members with the marks of static (`$`) and abstract (`*`) members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility and without `$`), namespaces as packages, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
+Classes, their members with the marks of static (`$`) and abstract (`*`) members, stereotypes and `abstract`, the values of an enumeration (members that are only a name, without a visibility and without `$`), namespaces as packages, with a namespace in another one as a package inside it under its own short name, notes on a class, the direction and the relations with labels and multiplicities are read. A notice says what was left out or read differently:
 
 - styles, links, callbacks and notes that belong to no class
 - settings: `%%{init: …}%%` directives, `hide empty members box` and everything in the frontmatter but the title
@@ -25,9 +25,8 @@ Classes, their members with the marks of static (`$`) and abstract (`*`) members
 - lollipop interfaces
 - the second end of a two-way arrow. A solid line without triangle or diamond keeps its heads: `-->`, `<--` and `<-->` are associations that are [navigable](#draw) at the ends with a head
 - a dashed line without an arrow is read as a dependency, a dashed diamond as a solid one
-- nested namespaces become packages of their own
 
-The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces may have 1000 characters together.
+The default value of an attribute stays with its type, as in `int = 0`. The names of nested namespaces, with the names around them joined by dots, may have 1000 characters together. A dotted name such as `namespace A.B` is read as Mermaid reads it: each part is a package, so `namespace A.B` gives the package `A` and the package `B` inside it; a namespace that repeats a dotted name, or names the same parts, is the same package. A label such as `["Bee"]` names the last part only.
 
 ## Draw
 
@@ -36,26 +35,59 @@ The default value of an attribute stays with its type, as in `int = 0`. The name
 - **Edit the label of a relation** with a double click on it, or with `Enter` or `F2` while only the relation is selected; so a relation without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens. The multiplicities at the ends are edited in the inspector.
 - **Add to a class** with the bar below the selected class: **Attribute**, **Method**, and under **More** a note, the stereotype when the class has none, and a value when it is an enumeration. An empty field opens at the end of that part of the card and shows the form, such as `+name: Type` or `+name(param: Type): Type`. `Enter` adds the line and opens the next field, so several are typed in a row; `Enter` on an empty field or `Esc` ends. Leaving the field adds what can be read. A line with parentheses typed as an attribute becomes a method, and the next field follows there. Each added line is one step to undo, and an empty field is not saved or exported. `A` adds an attribute and `M` a method with the keyboard. The bar is not shown with several elements selected, while dragging or while the document is locked.
 - **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
-- **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package.
+- **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package. A package takes everything in it along, and dragged over another package it goes into that one (see [Packages in packages](#packages-in-packages)).
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
-- **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.
+- **Delete** the selection with `Delete`. What lies in a deleted package stays, in the package around it if there is one. `Ctrl+Z` brings it back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/relation-choice-dark.png">
   <img src="../images/guide/relation-choice-light.png" alt="The choice of the kind of a new relation from PlaceOrder to Order">
 </picture>
 
+- **Add the next class** by letting go of a relation on the empty canvas: the dialog asks for the kind, and the class is added there with the relation to it, in the package under the pointer, on the grid while **Snap to grid** is on and beside an element it would cover; no other class or package moves, though the package grows to hold it. Type its name right away. One undo takes back class, relation and name. **Cancel** or `Escape` in the dialog adds neither.
+
 The six kinds are association, dependency, inheritance, aggregation, composition and realization. The **Relations** legend at the top of the canvas shows which line is which. Drag an end of a selected relation to another class to move it.
 
 An association can say which class knows the other: choose **Navigable** in the inspector, and an open arrowhead stands at each navigable end. In the file it is the field `navigable`.
+
+## Packages in packages
+
+A package can lie in another. Drag it over the other one, which is marked, and let go; or choose the other one in the field **Parent** of its inspector. In the [source](#the-text-saving-and-exporting) it is the `id` of the package around it, as its `parent`.
+
+```yaml
+kind: class-diagram
+version: 1
+name: Shop
+packages:
+  - id: domain
+    name: Domain
+  - id: orders
+    name: Orders
+    parent: domain
+classes:
+  - id: order
+    name: Order
+    package: orders
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/guide/class-packages-dark.svg">
+  <img src="../images/guide/class-packages-light.svg" alt="Ordering packages: the package Core holds Application and Domain, and Domain holds Orders and Customers; Adapters lies outside">
+</picture>
+
+This is the sample **Ordering packages**, which **New** offers.
+
+A package is drawn inside its parent, which is as large as what lies in it needs. A size set by hand is the smallest one then. Drag a package, or move it with the keyboard, and everything that lies in it moves along, as one step of undo. What counts is where the pointer lets go: a package dragged out of its parent lies in the package around that one, or in none. `Esc` while dragging changes nothing. Selected packages and classes dragged together all go into the package under the pointer. A package moved with the keyboard stays in its parent, which grows; to move it elsewhere with the keyboard, use **Parent** in the inspector. What is moved with **Parent** or **Move** is set down in free room of its new package, or outside of all packages; nothing else moves. With several elements selected, a package among them, choose under **Inside** and press **Move**. The field offers no package that would give a circle, the change is announced, and `Ctrl+Z` takes it back as one step. A class dropped where packages lie in each other goes into the innermost one.
+
+The Mermaid and PlantUML files nest the packages, and the Markdown page says what each lies in. **Problems** lists a parent that does not exist and packages that lie in each other in a circle.
 
 ## Copy and paste
 
 `Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste the selected classes and packages, within a diagram, between tabs and between windows. `Ctrl+D` duplicates the selection and leaves the clipboard alone. On macOS, Cmd replaces Ctrl.
 
-- A selected package takes its classes with it. Relations come along when both of their classes are copied.
+- A selected package takes its classes and the packages inside it with it. Relations come along when both of their classes are copied.
 - The copies keep names, members, notes and colors and get new ids. They are selected, and one undo removes them.
-- They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it. Where the automatic layout places classes of the diagram, it places the copies too.
+- They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it and does not grow, as one in or around another does. Where the automatic layout places classes of the diagram, it places the copies too.
 - The clipboard holds a class diagram in YAML with only the selection, which you can also paste into a file. A whole class diagram copied from a file is pasted the same way. Other text is ignored; a Cartouche file that cannot be pasted says why.
 
 A field you type in and the source panel keep these keys for their text.
@@ -66,8 +98,8 @@ The inspector on the right shows what is selected. In a window of 800 px and mor
 
 - **Class:** name, stereotype, abstract, package, color, values, attributes, methods and notes. A new member is typed as one line, such as `+total: Money` or `-add(line: OrderLine): void`, then `Enter`. The words `static` and `abstract` after the visibility, in any order, make a member static (underlined) or a method abstract (italic), as in `+static create(): Order` or `#abstract validate()`; remove the word to remove the mark. An attribute cannot be abstract. In `+static: int` and `+abstract()` the word is the name. A class with the stereotype `enumeration` or `enum` also has its **Values**: type one and press `Enter`, change it in its field, and move or remove it with the buttons beside it.
 - **Relation:** kind, both ends, label and the multiplicity at each end. An association also has **Navigable**: not specified, to one of the two classes, or both ways. Another kind removes it.
-- **Package:** name, layer and description.
-- **Several classes:** the package and the color of all of them at once. Where they differ, the field says **Mixed**; each change is one step of undo.
+- **Package:** name, parent, layer and description.
+- **Several classes:** the package and the color of all of them at once. With packages among them, **Inside** moves them into a package. Where they differ, the field says **Mixed**; each change is one step of undo.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/class-inspector-dark.png">
@@ -102,11 +134,19 @@ The same **layout** menu brings selected classes into line. With two or more sel
   <img src="../images/guide/source-panel-light.png" alt="A class diagram next to its YAML in the source panel">
 </picture>
 
-**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](getting-started.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, PlantUML, Markdown and JSON files. The theme is chosen at the right of the top bar.
+**Save** writes the file. In Chrome and Edge it overwrites the file you opened; other browsers download a copy. Unsaved diagrams are kept in the browser and are [open again at the next start](getting-started.md#unsaved-diagrams). **Export**, after **Save as** in the top bar, opens a menu that makes SVG, PNG, Mermaid, PlantUML, Markdown and JSON files, and **Print…** in it [prints the diagram](getting-started.md#print). The theme is chosen at the right of the top bar.
 
 **PlantUML** text is a `.puml` file. It leaves out positions, sizes and colors, and writes what it cannot show, such as the description of the diagram or the layer of a package, as a comment (`'`). See [the format](../specs/class-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, those of a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
+At the top of the menu you choose how SVG and PNG are drawn, for downloading and copying, also with **Selection only**:
+
+- **Theme**: light, dark or automatic. An automatic SVG is dark where the system or browser is set to dark, and light elsewhere. A PNG has one theme, so with automatic it is light, and the menu says so. The choice does not follow the theme of the editor.
+- **Background**: the color of the theme, or none, so that what the picture lies on shows through.
+- **PNG size**: 1, 2, 3 or 4 times the size of the SVG. A very large PNG is made smaller, to 16,384 px at most per side, and the editor says so.
+
+At first it is light, on a background, at twice the size. The choice is remembered on this device, for all diagrams, and **Copy picture** follows it too. The other files are not affected.
+
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, the classes and packages inside a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
 
 **Copy** at the PNG puts the picture on the clipboard, to paste it into another program; with **Selection only** it is that of the selection. The desktop app and browsers that can write pictures to the clipboard offer it, in diagrams of every kind. In VS Code, which has no such menu, right-click the diagram and choose **Copy picture**. The desktop app also has **Copy Picture** in the Edit menu, which takes the selection when there is one.
 

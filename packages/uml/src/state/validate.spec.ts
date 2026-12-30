@@ -53,6 +53,155 @@ describe('validateStateDiagram', () => {
     ).toEqual([]);
   });
 
+  const history = (id: string, parent?: string): State => ({
+    id,
+    type: 'history',
+    ...(parent ? { parent } : {}),
+  });
+
+  it('finds a history that lies in no state, and a second one of the same state', () => {
+    expect(found([initial('s'), history('h')], [go('s', 'h')])).toEqual([
+      'error history-outside-state h states[1]',
+    ]);
+    expect(
+      found(
+        [initial('s'), state('a'), initial('i', 'a'), history('h', 'a'), history('g', 'a')],
+        [go('s', 'h'), go('s', 'g', { trigger: 'x' })],
+      ),
+    ).toEqual(['error duplicate-history g states[4]']);
+  });
+
+  it('warns of a history with more than one way out', () => {
+    const states = [initial('s'), state('a'), initial('i', 'a'), history('h', 'a'), state('b')];
+    expect(
+      found(states, [go('s', 'h'), go('h', 'b'), go('h', 'i2'), go('i', 'b')]).filter((f) =>
+        f.includes('history'),
+      ),
+    ).toEqual(['warning history-ways-out h states[3]']);
+    expect(found(states, [go('s', 'h'), go('h', 'b'), go('i', 'b')])).toEqual([]);
+  });
+
+  describe('through a history', () => {
+    // `b` and `c` are reached by no transition of their own.
+    const states = [
+      state('a'),
+      initial('i', 'a'),
+      state('first', { parent: 'a' }),
+      state('b', { parent: 'a' }),
+      state('deep', { parent: 'b' }),
+      initial('bi', 'b'),
+      state('c', { parent: 'b' }),
+      { id: 'e', type: 'final', parent: 'a' } as State,
+      history('h', 'a'),
+      state('out'),
+    ];
+    const inside = [go('i', 'first'), go('bi', 'deep'), go('b', 'out')];
+
+    it('reaches the state, its initial state and every state directly inside', () => {
+      const transitions = [go('s', 'h'), ...inside];
+      // `c` lies deeper, and a shallow history enters `b` at its initial state.
+      expect(unreached([initial('s'), ...states], transitions)).toEqual(['c']);
+    });
+
+    it('reaches nothing inside without a way into the history', () => {
+      expect(unreached([initial('s'), ...states], [go('s', 'out'), ...inside])).toEqual([
+        'a',
+        'first',
+        'b',
+        'deep',
+        'c',
+        'e',
+        'h',
+      ]);
+    });
+
+    it('counts it too in a diagram without an initial state', () => {
+      expect(unreached(states, [go('out', 'h'), go('i', 'first'), go('bi', 'deep')])).toEqual([
+        'c',
+        'out',
+      ]);
+    });
+  });
+
+  const choice = (id: string): State => ({ id, type: 'choice' });
+
+  it('finds the ways out of a choice without a guard, when there are several', () => {
+    const states = [initial('s'), choice('c'), state('a'), state('b')];
+    expect(
+      found(states, [
+        go('s', 'c'),
+        go('c', 'a', { guard: 'else' }),
+        go('c', 'b', { trigger: 'x', guard: '  ' }),
+      ]),
+    ).toEqual(['warning unguarded-choice c-b transitions[2]']);
+    // The only way out needs none.
+    expect(found(states.slice(0, 3), [go('s', 'c'), go('c', 'a')])).toEqual([]);
+  });
+
+  it.each<[string, Transition[]]>([
+    ['no way in', [go('c', 'a')]],
+    ['no way out', [go('a', 'c')]],
+    ['no way in and no way out', []],
+  ])('finds a choice with %s', (missing, transitions) => {
+    const findings = validateStateDiagram(diagram([choice('c'), state('a')], transitions)).filter(
+      (f) => f.code === 'incomplete-choice',
+    );
+    expect(findings.map((f) => [f.severity, f.message, formatPath(f.path)])).toEqual([
+      ['warning', `The choice "c" has ${missing}`, 'states[0]'],
+    ]);
+  });
+
+  const bar = (id: string, type: 'fork' | 'join'): State => ({ id, type });
+  const unbalanced = (states: State[], transitions: Transition[]) =>
+    validateStateDiagram(diagram(states, transitions))
+      .filter((f) => f.code.startsWith('unbalanced-'))
+      .map((f) => [f.severity, f.code, f.message, formatPath(f.path)]);
+  const around = [state('a'), state('b'), state('c')];
+
+  it('finds nothing wrong with a fork and a join, also not equal ways out of the fork', () => {
+    expect(
+      found(
+        [initial('s'), bar('f', 'fork'), state('a'), state('b'), bar('j', 'join'), final('e')],
+        [go('s', 'f'), go('f', 'a'), go('f', 'b'), go('a', 'j'), go('b', 'j'), go('j', 'e')],
+      ),
+    ).toEqual([]);
+  });
+
+  it('finds two equal ways from a fork to the same state', () => {
+    expect(
+      found(
+        [initial('s'), bar('f', 'fork'), state('a')],
+        [go('s', 'f'), go('f', 'a'), go('f', 'a', { id: 'again' })],
+      ),
+    ).toEqual(['warning duplicate-transition again transitions[2]']);
+  });
+
+  it.each<[string, Transition[]]>([
+    ['more than one way in', [go('a', 'x'), go('b', 'x'), go('x', 'a'), go('x', 'c')]],
+    ['fewer than two ways out', [go('a', 'x'), go('x', 'b')]],
+    ['more than one way in and fewer than two ways out', [go('a', 'x'), go('b', 'x')]],
+  ])('finds a fork with %s', (problem, transitions) => {
+    expect(unbalanced([bar('x', 'fork'), ...around], transitions)).toEqual([
+      ['warning', 'unbalanced-fork', `The fork "x" has ${problem}`, 'states[0]'],
+    ]);
+  });
+
+  it.each<[string, Transition[]]>([
+    ['fewer than two ways in', [go('a', 'x'), go('x', 'b')]],
+    ['more than one way out', [go('a', 'x'), go('b', 'x'), go('x', 'a'), go('x', 'c')]],
+    ['fewer than two ways in and more than one way out', [go('x', 'a'), go('x', 'b')]],
+  ])('finds a join with %s', (problem, transitions) => {
+    expect(unbalanced([bar('x', 'join'), ...around], transitions)).toEqual([
+      ['warning', 'unbalanced-join', `The join "x" has ${problem}`, 'states[0]'],
+    ]);
+  });
+
+  it('finds a state that lies in a choice', () => {
+    expect(
+      found([initial('s'), choice('c'), state('a', { parent: 'c' })], [go('s', 'c'), go('c', 'a')]),
+    ).toContain('error pseudostate-parent a states[2].parent');
+  });
+
   it('is what the kind reports', () => {
     const wrong = diagram([state('a')]);
     expect(stateDiagramKind.validate(wrong)).toEqual(validateStateDiagram(wrong));

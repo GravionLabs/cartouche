@@ -1,27 +1,38 @@
 // Taking a part of a class diagram over into the same or another one, as pure functions.
 
 import {
+  ancestorsOf,
+  nestingOf,
   overlaps,
   placesFor,
   type Point,
   type Rect,
+  type Size,
   unionRects as union,
 } from '@gravionlabs/cartouche-format';
-import { addClass, addPackage, addRelation } from './edits';
-import { layoutClassDiagram, PACKAGE_HEAD, PACKAGE_PADDING } from './layout';
-import { CLASS_DIAGRAM_KIND, CLASS_DIAGRAM_VERSION, type ClassDiagram } from './model';
+import { addClass, addPackage, addRelation, changePackage } from './edits';
+import { growsWithContent, layoutClassDiagram, PACKAGE_HEAD, PACKAGE_PADDING } from './layout';
+import {
+  CLASS_DIAGRAM_KIND,
+  CLASS_DIAGRAM_VERSION,
+  type ClassDiagram,
+  type Package,
+} from './model';
 
 /**
  * The selected classes and packages as a diagram of their own, or `undefined` when there are none:
- * the classes of a selected package come with it, and so do the relations whose two ends are copied.
- * A class whose package is not copied is in none. Each element has the place it is drawn at.
+ * the packages and classes inside a selected package come with it, and so do the relations whose two
+ * ends are copied. A class or package whose package is not copied is in none. Each element has the place it is drawn at.
  */
 export function copyClassElements(
   diagram: ClassDiagram,
   ids: readonly string[],
 ): ClassDiagram | undefined {
   const selected = new Set(ids);
-  const packages = diagram.packages.filter((p) => selected.has(p.id));
+  const nesting = nestingOf(diagram.packages);
+  const packages = diagram.packages.filter(({ id }) =>
+    [id, ...ancestorsOf(nesting, id)].some((at) => selected.has(at)),
+  );
   const within = new Set(packages.map((p) => p.id));
   const classes = diagram.classes.filter(
     (c) => selected.has(c.id) || (c.package !== undefined && within.has(c.package)),
@@ -33,12 +44,26 @@ export function copyClassElements(
     const { x, y } = elements.get(id)!;
     return { x, y };
   };
+  const sizeOf = (id: string): Size => {
+    const { width, height } = elements.get(id)!;
+    return { width, height };
+  };
   const copied = new Set(classes.map((c) => c.id));
   return {
     kind: CLASS_DIAGRAM_KIND,
     version: CLASS_DIAGRAM_VERSION,
     name: diagram.name,
-    packages: packages.map((p) => ({ ...p, position: at(p.id) })),
+    packages: packages.map((p) => {
+      const { parent: _, ...fields } = p;
+      const parent = nesting.parentOf.get(p.id);
+      return {
+        ...fields,
+        ...(parent !== undefined && within.has(parent) ? { parent } : {}),
+        position: at(p.id),
+        // As drawn: alone, the copy would not grow over a given size.
+        ...(p.size ? { size: sizeOf(p.id) } : {}),
+      };
+    }),
     classes: classes.map(({ package: own, ...c }) => ({
       ...c,
       ...(own !== undefined && within.has(own) ? { package: own } : {}),
@@ -80,9 +105,28 @@ export function pasteClassElements(
     const source = diagram.classes.find((e) => e.id === c.id && e.name === c.name);
     if (diagram.packages.some((p) => p.id === source?.package)) joined.set(c.id, source!.package!);
   }
+  const own = nestingOf(copy.packages).parentOf;
+  const there = nestingOf(diagram.packages);
+  /** The parent of the original of a copied package, which the copy joins. */
+  const parentOfOriginal = (copied: Package): string | undefined => {
+    const source = diagram.packages.find((p) => p.id === copied.id && p.name === copied.name);
+    return source && there.parentOf.get(source.id);
+  };
 
   const block = union([...copy.packages, ...copy.classes].map((e) => shape.get(e.id)!));
-  const targets = new Set(joined.values());
+  /**
+   * The packages that get a copy, right in them or deeper inside, with how many packages lie between:
+   * they may grow, and the copies stand in them.
+   */
+  const targets = new Map<string, number>();
+  const joinedPackages = copy.packages.flatMap((p) =>
+    own.has(p.id) ? [] : (parentOfOriginal(p) ?? []),
+  );
+  for (const target of [...joined.values(), ...joinedPackages]) {
+    [target, ...ancestorsOf(there, target)].forEach((id, between) =>
+      targets.set(id, Math.max(between, targets.get(id) ?? 0)),
+    );
+  }
   const obstacles = [...diagram.packages, ...diagram.classes]
     .filter((e) => !targets.has(e.id))
     .map((e) => drawn.get(e.id)!);
@@ -93,8 +137,9 @@ export function pasteClassElements(
     middle,
     // A package grows with its classes, and must not grow over what is not its own.
     growsFreely(
-      [...targets].map((id) => ({
+      [...targets].map(([id, between]) => ({
         box: drawn.get(id)!,
+        between,
         foreign: obstacles.filter((other) => !overlaps(other, drawn.get(id)!)),
       })),
     ),
@@ -110,7 +155,7 @@ export function pasteClassElements(
     const ids: string[] = [];
     const packageIds = new Map<string, string>();
     const classIds = new Map<string, string>();
-    for (const { id, position: _, size, ...fields } of copy.packages) {
+    for (const { id, parent: _parent, position: _, size, ...fields } of copy.packages) {
       next = addPackage(next, {
         ...fields,
         ...(place ? { position: moved(id), ...(size ? { size } : {}) } : {}),
@@ -118,12 +163,20 @@ export function pasteClassElements(
       packageIds.set(id, next.packages.at(-1)!.id);
       ids.push(next.packages.at(-1)!.id);
     }
+    // Only now, as a parent may follow what lies in it.
+    for (const p of copy.packages) {
+      const inside = own.get(p.id);
+      const parent = inside === undefined ? parentOfOriginal(p) : packageIds.get(inside);
+      if (parent !== undefined) next = changePackage(next, packageIds.get(p.id)!, { parent });
+    }
     for (const { id, position: _, package: own, ...fields } of copy.classes) {
-      // A package with a given size does not grow: a copy that would stick out of it stays outside.
+      // A package that keeps its given size does not grow: a copy that would stick out of it stays outside.
       let target = own === undefined ? undefined : packageIds.get(own);
       const join = joined.get(id);
       if (join !== undefined) {
-        const sized = diagram.packages.find((p) => p.id === join)!.size !== undefined;
+        const sized =
+          diagram.packages.find((p) => p.id === join)!.size !== undefined &&
+          !growsWithContent(there, join);
         if (!sized || (place && inside({ ...shape.get(id)!, ...moved(id) }, drawn.get(join)!))) {
           target = join;
         }
@@ -164,11 +217,8 @@ export function pasteClassElements(
 
 interface Grown {
   readonly box: Rect;
-  readonly foreign: readonly Rect[];
-}
-
-interface Grown {
-  readonly box: Rect;
+  /** How many packages lie between this one and the block. */
+  readonly between: number;
   readonly foreign: readonly Rect[];
 }
 
@@ -176,14 +226,16 @@ interface Grown {
 const growsFreely =
   (grown: readonly Grown[]) =>
   (rect: Rect): boolean =>
-    grown.every(({ box, foreign }) => {
+    grown.every(({ box, between, foreign }) => {
+      // Each package between the block and this one adds its own room.
+      const [padding, head] = [PACKAGE_PADDING * (between + 1), PACKAGE_HEAD * (between + 1)];
       const after = union([
         box,
         {
-          x: rect.x - PACKAGE_PADDING,
-          y: rect.y - PACKAGE_HEAD,
-          width: rect.width + 2 * PACKAGE_PADDING,
-          height: rect.height + PACKAGE_HEAD + PACKAGE_PADDING,
+          x: rect.x - padding,
+          y: rect.y - head,
+          width: rect.width + 2 * padding,
+          height: rect.height + head + padding,
         },
       ]);
       return !foreign.some((other) => overlaps(after, other));

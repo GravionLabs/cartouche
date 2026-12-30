@@ -5,23 +5,32 @@ import { existsSync, globSync, mkdirSync, readFileSync, statSync, writeFileSync 
 import { basename, join, resolve } from 'node:path';
 import { text as readStream } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
-import { DiagramFormatError, PNG_MAX_SIDE, PNG_SCALE } from '@gravionlabs/cartouche-format';
+import {
+  DiagramFormatError,
+  PNG_MAX_SCALE,
+  PNG_MAX_SIDE,
+  PNG_MIN_SCALE,
+  type SvgOptions,
+} from '@gravionlabs/cartouche-format';
 import { diffDocuments, DiffError, type DiffInput, diffLines, drawDocumentDiff } from './diff';
 import { baseNameOf, FORMS, TARGETS } from './targets';
 import type { Exported } from './export';
 import { lintDocument, type LocatedFinding } from './lint';
+import type { Reduction } from './png';
 import { RenderError } from './render-error';
 
-const USAGE = `Usage: cartouche lint [--format text|json|github] <files or globs>
-       cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]
+const USAGE = `Usage: cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
+       cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto]
+                        [--scale <n>] [--background none] [--force]
        cartouche export <files or globs> --to svg|png|mermaid|plantuml|md|json --out-dir <folder> [--name <pattern>]
-                        [--theme light|dark] [--force]
-       cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark]
+                        [--theme light|dark|auto] [--scale <n>] [--background none] [--force]
+       cartouche export <file> --to svg|mermaid|plantuml|md|json --out <path> --check [--theme light|dark|auto]
+                        [--background none]
        cartouche export <files or globs> --to svg|mermaid|plantuml|md|json --out-dir <folder> --check [--name <pattern>]
-                        [--theme light|dark]
+                        [--theme light|dark|auto] [--background none]
        cartouche convert <file> --to yaml|json [--out <path>] [--force]
        cartouche diff <old> <new> [--format text|json] [--positions] [--exit-zero]
-       cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force] [--exit-zero]
+       cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force] [--exit-zero]
        cartouche --version
 
 A diagram file is YAML or JSON: a class, sequence, state, activity, component, use case or
@@ -35,15 +44,21 @@ convert also reads a Mermaid class, sequence, state or entity-relationship diagr
 flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file); what it leaves out is named on
 standard error.
 lint checks diagram files. Exit codes: 0 no errors, 1 errors, 2 wrong use.
+--max-warnings <n> also exits 1 when the files have more than n warnings in all; infos do not count. Without it
+warnings do not change the exit code. The option takes a whole number from 0.
 --format github prints each finding as a workflow command, which GitHub Actions shows as an annotation
 at its line; run it in the root of the repository, so that the paths of the files fit.
 export writes one diagram to --out, without it to standard output. --theme is for svg and png.
+--theme auto, for svg only, writes one picture with the colors of both themes: it is dark where the
+system of the reader asks for dark, and light everywhere else.
+--background none, also for svg and png only, leaves the background of the theme out, so that the
+picture is transparent; the theme still sets the colors of the drawing.
 plantuml is for class, sequence, state, activity, component, use case, deployment,
 entity-relationship and C4 diagrams, mind maps and flowcharts.
 With --out-dir it writes each diagram of the files and globs directly into that folder, which it
 makes when it is missing; the folders of the inputs are not kept. A file is named after its diagram
 and ends as the target does. --name sets the name before the ending: {name} is the name of the
-diagram, {theme} is light or dark as --theme says; without it the pattern is {name}. Two diagrams
+diagram, {theme} is light, dark or auto as --theme says; without it the pattern is {name}. Two diagrams
 that would get the same file name, or a file that exists without --force, write nothing. A diagram
 that cannot be read or drawn is reported, the others are written, and the exit code is 1.
 With --check export writes nothing and compares each export with the file it would write, as text;
@@ -52,9 +67,9 @@ CRLF and LF count as the same. It names each file that is missing or differs. It
 every system. Files of the folder that no diagram gives are not looked at.
 Exit codes: 0 up to date, 1 a missing or differing file or an unreadable diagram, 2 wrong use.
 convert writes one diagram in the other form; comments of a YAML file are not kept.
-A PNG has twice the size of the SVG, but at most ${PNG_MAX_SIDE} px per side; a reduced one is
-reported on standard error. An existing file is replaced only with --force, a YAML file never by
-JSON and a JSON file never by YAML.
+A PNG has twice the size of the SVG, or the size that --scale asks for (a number from ${PNG_MIN_SCALE}
+to ${PNG_MAX_SCALE}), but at most ${PNG_MAX_SIDE} px per side; a reduced one is reported on standard error.
+An existing file is replaced only with --force, a YAML file never by JSON and a JSON file never by YAML.
 Exit codes: 0 written, 1 unreadable diagram or failed drawing, 2 wrong use.
 diff says what changed between two diagrams of one kind; "-" reads one of them from standard input.
 It compares class, sequence, state, activity, component, use case, deployment, entity-relationship and
@@ -66,8 +81,8 @@ Exit codes: 0 no difference, 1 a difference (0 with --exit-zero), 2 error.`;
 
 /** The options each command takes. */
 const OPTIONS = {
-  lint: ['format'],
-  export: ['to', 'out', 'out-dir', 'name', 'theme', 'force', 'check'],
+  lint: ['format', 'max-warnings'],
+  export: ['to', 'out', 'out-dir', 'name', 'theme', 'scale', 'background', 'force', 'check'],
   convert: ['to', 'out', 'force'],
   diff: ['format', 'positions', 'exit-zero', 'to', 'out', 'theme', 'force'],
 } as const;
@@ -144,12 +159,13 @@ function ownVersion(): string {
 
 async function lint(
   patterns: readonly string[],
-  { format = 'text' }: Values,
+  { format = 'text', 'max-warnings': maxWarnings }: Values,
   io: CommandIO,
 ): Promise<number> {
   if (format !== 'text' && format !== 'json' && format !== 'github') {
     throw new UsageError(`Unknown format "${format}"; it is "text", "json" or "github".`);
   }
+  const allowed = maxWarnings === undefined ? undefined : wholeNumberOf(maxWarnings);
   if (patterns.length === 0) throw new UsageError('No files.');
 
   // All files are read before the first line of output: a wrong use prints no findings.
@@ -167,7 +183,26 @@ async function lint(
     const print = format === 'github' ? annotation : line;
     for (const finding of findings) io.stdout.print(print(finding));
   }
-  return findings.some(({ severity }) => severity === 'error') ? 1 : 0;
+  // Infos never count; the warnings of all files do.
+  const warnings = findings.filter(({ severity }) => severity === 'warning').length;
+  if (allowed !== undefined && warnings > allowed) {
+    io.stderr.print(
+      `cartouche: ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}, ${allowed} allowed.`,
+    );
+  }
+  const failed =
+    findings.some(({ severity }) => severity === 'error') ||
+    (allowed !== undefined && warnings > allowed);
+  return failed ? 1 : 0;
+}
+
+/** `--max-warnings`: a whole number from 0, written in digits only. */
+function wholeNumberOf(value: string): number {
+  const number = Number(value);
+  if (!/^(0|[1-9][0-9]*)$/.test(value) || !Number.isSafeInteger(number)) {
+    throw new UsageError(`"--max-warnings" is a whole number from 0, not "${value}".`);
+  }
+  return number;
 }
 
 async function diff(files: readonly string[], values: Values, io: CommandIO): Promise<number> {
@@ -230,24 +265,39 @@ async function drawDiff(
   if (to !== 'svg' && to !== 'png') {
     throw new UsageError(`Unknown target "${to}"; it is one of svg, png.`);
   }
-  const theme = themeOf(values.theme);
+  const theme = themeOf(values.theme, to);
   checkOutput(to, out, force, io);
 
   const { svg, differs } = drawDocumentDiff(await before(), await after(), { theme });
   let content: string | Uint8Array = svg;
-  let reducedTo: number | undefined;
+  let reduced: Reduction | undefined;
   if (to === 'png') {
     // Loaded here: only a PNG has a use for the renderer.
     const { renderPng } = await import('./png');
-    ({ content, reducedTo } = await renderPng(svg));
+    ({ content, reduced } = await renderPng(svg));
   }
-  emit(content, out, force, reducedTo, io);
+  emit(content, out, force, reduced, io);
   return differs && !exitZero ? 1 : 0;
 }
 
-function themeOf(theme: string | undefined): 'light' | 'dark' | undefined {
-  if (theme !== undefined && theme !== 'light' && theme !== 'dark') {
-    throw new UsageError(`Unknown theme "${theme}"; it is "light" or "dark".`);
+/** `--background` of `export`, whose only value leaves it out of the pictures. */
+function backgroundOf(background: string | undefined, to: string): 'none' | undefined {
+  if (background === undefined) return undefined;
+  if (background !== 'none') {
+    throw new UsageError(`Unknown background "${background}"; it is "none".`);
+  }
+  if (to !== 'svg' && to !== 'png') throw new UsageError('"--background" is for svg and png.');
+  return background;
+}
+
+function themeOf(theme: string | undefined, to: string): SvgOptions['theme'] {
+  if (theme !== undefined && theme !== 'light' && theme !== 'dark' && theme !== 'auto') {
+    throw new UsageError(`Unknown theme "${theme}"; it is "light", "dark" or "auto".`);
+  }
+  if (theme === 'auto' && to === 'png') {
+    throw new UsageError(
+      '"--theme auto" is not for png, whose colors cannot follow the reader; it is "light" or "dark".',
+    );
   }
   return theme;
 }
@@ -264,19 +314,32 @@ function emit(
   content: string | Uint8Array,
   out: string | undefined,
   force: boolean,
-  reducedTo: number | undefined,
+  reduced: Reduction | undefined,
   io: CommandIO,
 ): void {
   if (out === undefined) io.stdout.write(content);
   else write(out, content, force);
-  if (reducedTo !== undefined) reportReduced(reducedTo, 'The PNG', io);
+  if (reduced !== undefined) reportReduced(reduced, 'The PNG', io);
 }
 
 /** Not on standard output, which may carry the picture. */
-function reportReduced(reducedTo: number, what: string, io: CommandIO): void {
+function reportReduced({ to, asked }: Reduction, what: string, io: CommandIO): void {
   io.stderr.print(
-    `cartouche: ${what} is reduced to ${reducedTo.toFixed(2)} times the size of the SVG instead of ${PNG_SCALE}, to stay within ${PNG_MAX_SIDE} px per side.`,
+    `cartouche: ${what} is reduced to ${to.toFixed(2)} times the size of the SVG instead of ${asked}, to stay within ${PNG_MAX_SIDE} px per side.`,
   );
+}
+
+/** The `--scale` of a PNG, or `undefined` when it is not given. */
+function scaleOf(scale: string | undefined, to: string): number | undefined {
+  if (scale === undefined) return undefined;
+  if (to !== 'png') throw new UsageError(`"--scale" does not go with --to ${to}; it is for png.`);
+  const value = Number(scale);
+  if (scale.trim() === '' || !(value >= PNG_MIN_SCALE && value <= PNG_MAX_SCALE)) {
+    throw new UsageError(
+      `"--scale ${scale}" is not a number from ${PNG_MIN_SCALE} to ${PNG_MAX_SCALE}.`,
+    );
+  }
+  return value;
 }
 
 /** `export` and `convert` without `--out-dir`: one file in, one output. */
@@ -294,11 +357,13 @@ async function writeDocument(
     throw new UsageError(`"${command}" takes one file.${hint}`);
   }
   checkTarget(to, command === 'convert' ? FORMS : TARGETS);
+  const scale = scaleOf(values.scale, to);
   if (check) {
     checkCheck(to, values);
     if (out === undefined) throw new UsageError('"--check" needs --out or --out-dir.');
   }
-  const checkedTheme = themeOf(theme);
+  const checkedTheme = themeOf(theme, to);
+  const background = backgroundOf(values.background, to);
   // Not even with --force: the file that is kept does not change its form (ADR 0005).
   if (out !== undefined && to === 'json' && /\.ya?ml$/i.test(out)) {
     throw new UsageError(
@@ -320,7 +385,7 @@ async function writeDocument(
   let text = await readInput(file, io);
   const baseName = baseNameOf(basename(out ?? file));
   let content: string | Uint8Array;
-  let reducedTo: number | undefined;
+  let reduced: Reduction | undefined;
   if (command === 'convert') {
     const { importDocument, importProblem, isImported } = await import('./import');
     if (isImported(file)) {
@@ -338,14 +403,20 @@ async function writeDocument(
   try {
     // Loaded here: `lint` has no use for the renderers of pictures.
     const { exportDocument } = await import('./export');
-    ({ content, reducedTo } = await exportDocument(text, { to, theme: checkedTheme, baseName }));
+    ({ content, reduced } = await exportDocument(text, {
+      to,
+      theme: checkedTheme,
+      background,
+      baseName,
+      scale,
+    }));
   } catch (error) {
     reportFailure(io, error, file, text);
     return 1;
   }
 
   if (check && out !== undefined) return compare([{ path: out, content }], io) ? 0 : 1;
-  emit(content, out, force, reducedTo, io);
+  emit(content, out, force, reduced, io);
   return 0;
 }
 
@@ -361,8 +432,10 @@ async function exportInto(
   if (folder === '') throw new UsageError('--out-dir names no folder.');
   if (patterns.length === 0) throw new UsageError('No file.');
   checkTarget(to, TARGETS);
+  const scale = scaleOf(values.scale, to);
   if (check) checkCheck(to, values);
-  const theme = themeOf(values.theme);
+  const theme = themeOf(values.theme, to);
+  const background = backgroundOf(values.background, to);
   checkPattern(pattern);
   if (patterns.includes(STDIN)) {
     throw new UsageError('Standard input has no name for a file of --out-dir.');
@@ -384,7 +457,7 @@ async function exportInto(
     );
     let exported: Exported;
     try {
-      exported = await exportDocument(text, { to, theme, baseName });
+      exported = await exportDocument(text, { to, theme, background, baseName, scale });
     } catch (error) {
       reportFailure(io, error, file, text, true);
       failed = true;
@@ -411,9 +484,9 @@ async function exportInto(
       throw new UsageError(`Cannot write "${folder}": ${(error as Error).message}`);
     }
   }
-  for (const { content, reducedTo, path } of outputs.values()) {
+  for (const { content, reduced, path } of outputs.values()) {
     write(path, content, force);
-    if (reducedTo !== undefined) reportReduced(reducedTo, `"${path}"`, io);
+    if (reduced !== undefined) reportReduced(reduced, `"${path}"`, io);
   }
   return failed ? 1 : 0;
 }
@@ -542,11 +615,14 @@ function parse(args: string[]) {
       allowPositionals: true,
       options: {
         format: { type: 'string' },
+        'max-warnings': { type: 'string' },
         to: { type: 'string' },
         out: { type: 'string' },
         'out-dir': { type: 'string' },
         name: { type: 'string' },
         theme: { type: 'string' },
+        scale: { type: 'string' },
+        background: { type: 'string' },
         force: { type: 'boolean' },
         check: { type: 'boolean' },
         positions: { type: 'boolean' },

@@ -162,7 +162,10 @@ describe('cartouche convert of a Mermaid entity-relationship diagram', () => {
 
     expect(status).toBe(0);
     expect(stderr).toBe('cartouche: Styles are left out.\n');
-    expect(JSON.parse(stdout)).toMatchObject({ name: 'crm', entities: [{}, {}] });
+    expect(JSON.parse(stdout)).toMatchObject({
+      name: 'crm',
+      entities: [{}, {}],
+    });
   });
 
   it('names line and column of a syntax error', async () => {
@@ -200,14 +203,17 @@ describe('cartouche convert of a Mermaid sequence diagram', () => {
   });
 
   it('reads the Mermaid block of a Markdown file, and names what it leaves out', async () => {
-    save('talk.md', `# Talk\n\n\`\`\`mermaid\n${MERMAID}  autonumber\n\`\`\`\n`);
+    save('talk.md', `# Talk\n\n\`\`\`mermaid\n${MERMAID}  autonumber 10\n\`\`\`\n`);
 
     const { status, stdout, stderr } = await cartouche('convert', 'talk.md', '--to', 'json');
 
     expect(status).toBe(0);
-    expect(stderr).toBe('cartouche: The numbering of messages (autonumber) is left out.\n');
+    expect(stderr).toBe(
+      'cartouche: All messages are numbered from 1; a start, step or stop of autonumber is left out.\n',
+    );
     expect(JSON.parse(stdout)).toMatchObject({
       name: 'talk',
+      numbered: true,
       participants: [{}, {}],
     });
   });
@@ -262,13 +268,10 @@ describe('cartouche convert of a Mermaid state diagram', () => {
     const { status, stdout, stderr } = await cartouche('convert', 'forked.mmd', '--to', 'json');
 
     expect(status).toBe(0);
-    expect(stderr).toBe(
-      'cartouche: Choice, fork and join are left out, with their transitions.\n' +
-        'cartouche: Styles are left out.\n',
-    );
+    expect(stderr).toBe('cartouche: Styles are left out.\n');
     expect(JSON.parse(stdout)).toMatchObject({
-      states: [{}, {}, {}, {}],
-      transitions: [{}, {}, {}],
+      states: [{}, {}, {}, {}, { type: 'fork' }],
+      transitions: [{}, {}, {}, { to: 'f' }],
     });
   });
 

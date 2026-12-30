@@ -43,7 +43,7 @@ Do all four steps every time you write or change a diagram.
    cartouche lint docs/order.uml.yaml
    ```
 
-3. **Fix** what it reports and lint again, until there is no error. Fix warnings too, or tell the user why one stays.
+3. **Fix** what it reports and lint again, until there is no error. Fix warnings too, or tell the user why one stays. A team that wants CI to fail on warnings uses `--max-warnings <n>`: it exits `1` when there are more than `n` warnings in all.
 4. **Export** it:
 
    ```sh
@@ -52,10 +52,11 @@ Do all four steps every time you write or change a diagram.
 
 ### lint
 
-`cartouche lint [--format text|json|github] <files or globs>` prints one finding per line,
+`cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>` prints one finding per line,
 `file:line:column: severity code: message`, and nothing when all is well. Severities are `error` (fix it), `warning`
 (probably a mistake) and `info` (a hint). A file that cannot be read as a diagram, e.g. with an unknown field, has one
 finding with the code `format`; fix it and lint again, because the other checks have not run yet.
+Every code of the checks with its severity and one sentence is listed on <https://github.com/GravionLabs/cartouche/blob/main/docs/guide/lint-rules.md>; read it before you explain a finding.
 `--format json` gives `{ "findings": [{ file, line, column, severity, code, message, elementId }] }`.
 `--format github` is for a step of GitHub Actions: each finding becomes an annotation at its line (`error`, `warning`,
 `notice` for an info). Run it in the root of the repository, so that the paths of the files fit.
@@ -64,12 +65,16 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
 
 ### export
 
-`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark] [--force]`
+`cartouche export <file> --to svg|png|mermaid|plantuml|md|json [--out <path>] [--theme light|dark|auto] [--scale <n>] [--background none] [--force]`
 
 - `plantuml` writes PlantUML text (`.puml`) for class, sequence, state, activity, component, use case,
   deployment, entity-relationship and C4 diagrams, mind maps and flowcharts. It has no positions, and only that of a mind map has colors; most of what else it cannot show is a `'` comment.
   A C4 diagram is written as plain PlantUML, without the C4 library.
 - Without `--out` the result goes to standard output.
+- `--theme auto` (`svg` only; exit `2` with `png`) writes one picture that is light or dark as the reader's system asks, for
+  a plain `<img>` or `![…](…)`. Where a program ignores `prefers-color-scheme`, it is the light picture; it does not
+  follow a theme button of the page.
+- `--background none` (`svg` and `png` only) makes the picture transparent; the colors stay those of `--theme`.
 - Several diagrams go into a folder with one call:
   `cartouche export "docs/**/*.uml.yaml" --to svg --out-dir docs/images`. Each file is named after its diagram, with the
   ending of the target, directly in the folder. `--name "{name}-{theme}"` sets the name before the ending (only these two
@@ -82,7 +87,8 @@ Exit codes: `0` no errors (there may be warnings and infos, so read the output),
   under that name too.
 - To look at a diagram yourself (if you can read images), export a PNG and open it:
   `cartouche export docs/order.uml.yaml --to png --out /tmp/order.png`.
-- A PNG has at most 16384 px per side. A larger diagram is reduced, with a line on standard error; use `svg` when
+- A PNG has twice the size of the SVG unless `--scale <n>` asks otherwise (a number from 0.5 to 8; it needs `--to png`).
+  It has at most 16384 px per side. A larger diagram is reduced, with a line on standard error; use `svg` when
   the text has to stay sharp.
 
 Exit codes: `0` written, `1` the diagram cannot be read or drawn, `2` wrong use. Export does not validate: lint first.
@@ -130,7 +136,7 @@ use it to tell the user what you changed, or to review a change of a diagram: `g
 cartouche diff - docs/order.uml.yaml`. Changed positions are only counted unless `--positions` is given. Keep the ids of
 elements, as they are what is matched.
 
-`cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark] [--force]` draws both states in one
+`cartouche diff <old> <new> --to svg|png [--out <path>] [--theme light|dark|auto] [--force]` draws both states in one
 picture with added, removed and changed elements marked; use it to show the user a change. Same exit codes.
 
 Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` error, such as two different kinds.
@@ -138,7 +144,7 @@ Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` er
 ## Rules for all formats
 
 - `kind`, `version: 1` and `name` are required. An unknown field is an error.
-- Ids are unique in the whole file. References (`from`, `to`, `package`, `on`, `after`) name ids, not names. Attributes and methods have no id.
+- Ids are unique in the whole file. References (`from`, `to`, `package`, `parent`, `on`, `after`) name ids, not names. Attributes and methods have no id.
 - Quote values that YAML would read as something else: the visibilities `"-"`, `"#"` and `"~"`, a multiplicity that is
   a number (`"1"`), and any text with `: ` in it.
 - The Cartouche editor keeps no comment of a file it saves, except a `# yaml-language-server: $schema=…` first line. Put
@@ -146,8 +152,12 @@ Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` er
 
 ## Class diagrams
 
-Lists: `packages` (`id`, `name`), `classes` and `relations`, all optional.
+Lists: `packages`, `classes` and `relations`, all optional.
 
+- A package has `id` and `name`, and may have `parent`, `layer` and `description`. A package inside another names it in
+  `parent`; the list is flat, and a class names only the package it lies in directly. `lint` reports an unknown parent
+  and packages that lie in each other in a circle. The picture draws a package inside its parent, which grows
+  to hold it; Mermaid and PlantUML export nest them too.
 - A class has `id` and `name`, and may have `package`, `stereotype` (without guillemets), `abstract`, `values`,
   `attributes`, `methods`, `notes` (list of texts) and `color`.
 - An enumeration has the stereotype `enumeration` and lists its `values` (texts, no visibility): `values: [OPEN, PAID]`.
@@ -223,10 +233,15 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/class
 
 ## Sequence diagrams
 
-Lists: `participants` (left to right), `messages` (top to bottom) and `notes`. There are no coordinates: the order is
+Lists: `participants` (left to right), `groups` (optional), `messages` (top to bottom) and `notes`. There are no coordinates: the order is
 the layout.
 
 - A participant has `id`, `name` and `kind`: `actor`, `participant`, `boundary`, `control`, `entity`, `database`.
+- A group draws a named box behind participants that stand beside each other: `id`, `name`, `participants` (their ids)
+  and may have `color` (a palette name or `#rrggbb`). A participant is in one group at most, and groups do not nest.
+  `lint` reports an unknown participant, one in two groups and a group whose participants do not follow each other in
+  `participants`, and warns about an empty group. Mermaid and PlantUML export write a `box`, and reading a Mermaid `box`
+  makes a group.
 - A message has `id`, `from`, `to`, `kind` and may have `text` and `activate`. Kinds: `sync`, `async`, `reply`,
   `create`, `destroy`. A `reply` answers an earlier `sync` in the other direction.
 - A reference to another interaction (UML `ref`) stands in the list of messages: `id`, `ref` (its text), `over`
@@ -234,7 +249,11 @@ the layout.
   `kind`; a note may follow it. Mermaid export writes it as a note.
 - A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
-- A note has `on` (a participant), `text`, and may have `after` (a message).
+- A note has `on`, `text`, and may have `after` (a message). `on` is one participant id, or a list of ids for a
+  note over several, drawn from the leftmost to the rightmost of them. Write one id without a list.
+- `numbered: true` on the diagram (after `description`) shows a number on every message, from 1 in their order, also
+  inside fragments; a reference has none. Do not write numbers into the texts. Mermaid and PlantUML export write
+  `autonumber`, and reading a Mermaid `autonumber` sets the field.
 
 ```yaml
 kind: sequence-diagram
@@ -250,6 +269,12 @@ participants:
   - id: orders
     name: Orders
     kind: database
+groups:
+  - id: system
+    name: Our system
+    participants:
+      - shop
+      - orders
 messages:
   - id: submit
     from: customer
@@ -295,10 +320,16 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/seque
 ## State diagrams
 
 The states of one object and the transitions between them. Lists: `states` and `transitions`. There are no
-orthogonal regions, history states, choices, forks or joins.
+orthogonal regions and no deep history.
 
 - A state has `id` and `name`, and may have `type`, `description`, `color`, `parent`, `entry`, `do` and `exit`.
-- `type` is `state` (the default, leave it out), `initial` or `final`; the last two need no `name`.
+- `type` is `state` (the default, leave it out), `initial`, `final`, `choice`, `fork`, `join` or `history`; all but `state` need no `name`.
+- A `choice` is a diamond where one of several ways is taken. It needs a transition in and one out; with several
+  out, give each a `guard`, and `else` to the way for the rest. No state can lie in it.
+- A `fork` is a bar that splits one transition into several that are all taken: one in, two or more out. A `join`
+  brings them together: two or more in, one out. No state can lie in either.
+- A `history` enters a state again where it was left (shallow history). It names that state in `parent`, one per
+  state, and has at most one way out, to where to go the first time. No state can lie in it.
 - A state inside another names it in `parent`; the list is flat. Give each state with others inside, and the
   diagram, one `initial` state.
 - A transition has `id`, `from`, `to`, and may have `trigger` (the event), `guard` (the condition, without square

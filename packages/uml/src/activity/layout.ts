@@ -1,4 +1,4 @@
-import { straightRoutes, textSize } from '@gravionlabs/cartouche-drawing';
+import { busiestSide, straightRoutes, textSize } from '@gravionlabs/cartouche-drawing';
 import {
   type DiagramLayout,
   type GraphEdge,
@@ -165,20 +165,6 @@ function withoutCycles(starts: readonly string[], edges: readonly GraphEdge[]): 
     ...edges.filter((e) => !turned.has(e)),
     ...[...turned].map((e) => ({ ...e, source: e.target, target: e.source })),
   ];
-}
-
-/** For each node, how many flows leave it or how many lead to it, whichever is more. */
-export function busiestSide(flows: readonly ActivityFlow[]): Map<string, number> {
-  const count = (ids: readonly string[]) => {
-    const counts = new Map<string, number>();
-    for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
-    return counts;
-  };
-  const most = count(flows.map(({ from }) => from));
-  for (const [id, n] of count(flows.map(({ to }) => to))) {
-    most.set(id, Math.max(n, most.get(id) ?? 0));
-  }
-  return most;
 }
 
 function roomOf({ type, name }: ActivityNode, size: Size, sideways: boolean): Size {

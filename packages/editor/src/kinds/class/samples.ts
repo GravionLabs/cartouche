@@ -78,4 +78,15 @@ export const CLASS_SAMPLES: readonly DiagramSample[] = [
         (m) => m.default,
       ),
   },
+  {
+    id: 'ordering-packages',
+    picture: pictureIn(pictures, 'ordering-packages'),
+    name: 'Ordering packages',
+    description:
+      'The core of an order service with its packages inside one another, and the adapters outside of it.',
+    load: () =>
+      import('../../../../../samples/ordering-packages.uml.yaml', {
+        with: { loader: 'text' },
+      }).then((m) => m.default),
+  },
 ];

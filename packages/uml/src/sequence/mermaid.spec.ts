@@ -161,7 +161,7 @@ describe('renderSequenceDiagramMermaid', () => {
     const text = renderSequenceDiagramMermaid({
       ...two(),
       messages: [{ id: '1', from: 'a', to: 'b', kind: 'create' }],
-      notes: [{ on: 'b', text: 'early' }],
+      notes: [{ on: ['b'], text: 'early' }],
     });
     expect(text).not.toContain('create');
     await read(text);
@@ -182,7 +182,7 @@ describe('renderSequenceDiagramMermaid', () => {
           else: [{ label: SPECIAL, messages: [] }],
         },
       ],
-      notes: [{ on: 'a', after: 'm', text: SPECIAL }],
+      notes: [{ on: ['a'], after: 'm', text: SPECIAL }],
     });
     const { participants, statements } = await read(text);
     expect(participants).toEqual([
@@ -206,9 +206,9 @@ describe('renderSequenceDiagramMermaid', () => {
         { id: '2', from: 'gone', to: 'b', kind: 'destroy' },
       ],
       notes: [
-        { on: 'gone', text: 'lost' },
-        { on: 'a', after: '1', text: 'kept' },
-        { on: 'b', after: 'nothing', text: 'last' },
+        { on: ['gone'], text: 'lost' },
+        { on: ['a'], after: '1', text: 'kept' },
+        { on: ['b'], after: 'nothing', text: 'last' },
       ],
     });
     expect(text).toBe(

@@ -44,6 +44,8 @@ export interface ClassDiagram {
 export interface Package {
   readonly id: string;
   readonly name: string;
+  /** The id of the package this one lies in. */
+  readonly parent?: string;
   /** The layer of an architecture the package belongs to, e.g. `domain`. */
   readonly layer?: string;
   readonly description?: string;

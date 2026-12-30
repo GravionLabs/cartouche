@@ -164,14 +164,32 @@ function harness(fileSystem: boolean): HostHarness {
 
 describeHostContract(
   'BrowserHost with the File System Access API',
-  ['files', 'save-in-place', 'watch', 'open-requests', 'drafts', 'clipboard-image'],
+  ['files', 'save-in-place', 'watch', 'open-requests', 'drafts', 'clipboard-image', 'print'],
   () => harness(true),
 );
 describeHostContract(
   'BrowserHost with upload and download',
-  ['files', 'open-requests', 'drafts', 'clipboard-image'],
+  ['files', 'open-requests', 'drafts', 'clipboard-image', 'print'],
   () => harness(false),
 );
+
+describe('BrowserHost printing', () => {
+  it('opens the print dialog of the browser with the page in the document', async () => {
+    let seen: string | null | undefined;
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {
+      seen = document.querySelector('#cx-print-page title')?.textContent;
+    });
+
+    await TestBed.inject(BrowserHost).print({
+      svg: '<svg xmlns="http://www.w3.org/2000/svg"><title>a</title></svg>',
+      css: '',
+    });
+
+    expect(seen).toBe('a');
+    window.dispatchEvent(new Event('afterprint'));
+    print.mockRestore();
+  });
+});
 
 describe('BrowserHost', () => {
   const filters = [{ description: 'Diagrams', patterns: ['*.uml.yaml'] }];

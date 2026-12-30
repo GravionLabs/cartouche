@@ -74,7 +74,7 @@ describe('the JSON Schema of class diagrams', () => {
     ['fractional positions', withClass({ position: { x: -1.5, y: 2 } })],
     ['an empty multiplicity', withRelation({ multiplicity: {} })],
     ['a navigable association', withRelation({ navigable: 'both' })],
-    ['a package', withPackage({ layer: 'domain', size: { width: 0, height: 1 } })],
+    ['a package', withPackage({ parent: 'q', layer: 'domain', size: { width: 0, height: 1 } })],
   ])('and the reader both accept %s', (_what, document) => {
     expect(validate(document)).toBe(true);
     expect(reads(JSON.stringify(document))).toBe(true);
@@ -98,6 +98,7 @@ describe('the JSON Schema of class diagrams', () => {
     ['an unknown kind of relation', withRelation({ kind: 'uses' })],
     ['an unknown navigability', withRelation({ navigable: 'none' })],
     ['a number as multiplicity', withRelation({ multiplicity: { from: 1 } })],
+    ['a list as parent', withPackage({ parent: ['q'] })],
     ['a negative size', withPackage({ size: { width: -1, height: 1 } })],
   ])('and the reader both refuse %s', (_what, document) => {
     const json = JSON.stringify(document);

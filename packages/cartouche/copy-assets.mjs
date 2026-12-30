@@ -12,6 +12,9 @@ for (const file of readdirSync(new URL('../../docs/specs/', import.meta.url))) {
   if (file.endsWith('.schema.json')) copy(`../../docs/specs/${file}`, `dist/${file}`);
 }
 
+// The stylesheet of the diagrams on a Markdown page.
+copy('../markdown/src/diagram.css', 'dist/markdown.css');
+
 // The fonts of the PNG export, with their license (OFL-1.1).
 const inter = 'node_modules/@expo-google-fonts/inter';
 mkdirSync(new URL('dist/fonts/', import.meta.url), { recursive: true });

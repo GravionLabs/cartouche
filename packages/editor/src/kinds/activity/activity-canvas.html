@@ -7,7 +7,10 @@
   [connections]="connections()"
   [markers]="markers"
   connectable
+  [insertable]="inserting.line()"
+  (insertRequested)="inserting.open($event.lineId, $event.point)"
   (connectRequested)="onConnect($event)"
+  (lineLetGo)="onLineLetGo($event)"
   (relinked)="onRelinked($event)"
   (moved)="onMoved($event)"
   (draggedOver)="onDraggedOver($event)"
@@ -122,10 +125,32 @@
     }
   </ng-template>
 </cx-canvas>
+<cx-next-element-button
+  [canvas]="canvas"
+  [from]="followed()"
+  [elements]="layout().elements"
+  [lines]="connections()"
+  [shortcut]="chooseShortcut"
+  (pressed)="chooseNext()"
+/>
+<cx-next-element-menu
+  label="Add the next node"
+  [elements]="nextNodes"
+  (chosen)="addNext($event.line, $event.type)"
+/>
+<cx-next-element-menu
+  #insertMenu
+  label="Insert a node"
+  [elements]="insertNodes"
+  (chosen)="inserting.add($event.line, $event.type)"
+/>
 <p class="announcement" role="status">{{ announcement() }}</p>
 @if (empty()) {
   <div class="empty-diagram">
     <p>This activity diagram is empty.</p>
-    <button hx-button type="button" (click)="addAction()">Add action</button>
+    <div class="actions">
+      <button hx-button type="button" (click)="addStart()">Add start</button>
+      <button hx-button type="button" variant="outlined" (click)="addAction()">Add action</button>
+    </div>
   </div>
 }

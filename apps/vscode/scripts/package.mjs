@@ -62,7 +62,12 @@ writeFileSync(
 // A changelog of an earlier run must not get into the package when git-cliff fails.
 const changelog = join(root, 'CHANGELOG.md');
 rmSync(changelog, { force: true });
-const inExtension = ['apps/vscode', 'packages/editor', 'packages/editor-protocol'];
+const inExtension = [
+  'apps/vscode',
+  'packages/editor',
+  'packages/editor-protocol',
+  'packages/markdown',
+];
 const drawnWith = [
   'packages/format',
   'packages/drawing',

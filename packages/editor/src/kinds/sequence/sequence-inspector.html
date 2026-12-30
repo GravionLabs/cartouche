@@ -29,6 +29,27 @@
           </label>
         </cx-inspector-frame>
       }
+      @case ('group') {
+        @let g = now.element;
+        <cx-inspector-frame
+          [icon]="icons.group"
+          kind="Group"
+          [name]="g.name"
+          closable
+          deleteLabel="Take group apart"
+          (closed)="close()"
+          (deleted)="remove()"
+        >
+          <label class="field">
+            <span>Name</span>
+            <input #name name="name" [value]="g.name" (change)="setGroupName(g.id, name)" />
+          </label>
+          <div class="field">
+            <span>Color</span>
+            <cx-color-swatches [value]="g.color" (chosen)="setGroupColor(g.id, $event)" />
+          </div>
+        </cx-inspector-frame>
+      }
       @case ('message') {
         @let m = now.element;
         <cx-inspector-frame
@@ -116,7 +137,7 @@
             ></textarea>
           </label>
           <cx-inspector-section title="Over" [count]="r.over.length">
-            @for (p of coverable(r); track p.id) {
+            @for (p of coverable(r.over); track p.id) {
               <label class="check">
                 <input
                   #covered
@@ -219,14 +240,21 @@
               (change)="setNoteText(now.id, text)"
             ></textarea>
           </label>
-          <label class="field">
-            <span>At</span>
-            <select #on name="on" (change)="setNote(now.id, { on: on.value })">
-              @for (p of diagram().participants; track p.id) {
-                <option [value]="p.id" [selected]="n.on === p.id">{{ p.name }}</option>
-              }
-            </select>
-          </label>
+          <cx-inspector-section title="Over" [count]="n.on.length">
+            @for (p of coverable(n.on); track p.id) {
+              <label class="check">
+                <input
+                  #at
+                  type="checkbox"
+                  name="on"
+                  [value]="p.id"
+                  [checked]="n.on.includes(p.id)"
+                  (change)="setNoteParticipant(now.id, n, p.id, at)"
+                />
+                {{ p.name }}
+              </label>
+            }
+          </cx-inspector-section>
           <label class="field">
             <span>After</span>
             <select
@@ -239,6 +267,20 @@
                 <option [value]="m.id" [selected]="n.after === m.id">{{ textOf(m) }}</option>
               }
             </select>
+          </label>
+        </cx-inspector-frame>
+      }
+      @case ('diagram') {
+        <cx-inspector-frame [icon]="icons.diagram" kind="Diagram" [name]="now.name">
+          <label class="check">
+            <input
+              #numbered
+              type="checkbox"
+              name="numbered"
+              [checked]="now.numbered"
+              (change)="setNumbered(numbered.checked)"
+            />
+            Number the messages
           </label>
         </cx-inspector-frame>
       }

@@ -14,23 +14,19 @@ import {
 } from '@angular/core';
 import {
   CLASS_MARKERS,
-  classRelationStyle,
   ENUMERATION_STEREOTYPES,
   type Class,
-  type Relation,
   type ClassDiagram,
-  drawClassRelations,
   layoutClassDiagram,
   type RelationKind,
 } from '@gravionlabs/cartouche-uml';
 import { HxButton } from '@gravionlabs/helix-ui';
 import { Canvas } from '../../canvas/canvas';
 import type {
-  CanvasConnection,
-  CanvasGroup,
+  CanvasDrag,
   CanvasLink,
   CanvasMove,
-  CanvasNode,
+  CanvasOpenLine,
   CanvasRelink,
 } from '../../canvas/canvas-model';
 import {
@@ -40,13 +36,13 @@ import {
 } from '../../canvas/canvas-node-template';
 import { CoversCanvas } from '../../canvas/covers-canvas';
 import { DocumentStore } from '../../documents/document-store';
-import { accentOf } from '../accent';
 import { Selection } from '../../documents/view-state';
 import { GridPreference } from '../../canvas/grid-preference';
 import { ViewMode } from '../../canvas/view-mode';
 import { mayRun, type Shortcut, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import { announcer, onDiagramKeys } from '../diagram-keys';
 import {
+  addClassAt,
   addClassBeside,
   addLine,
   addNewClass,
@@ -54,9 +50,11 @@ import {
   changeLine,
   changeLabel,
   lineText,
+  markedPackage,
   moveElements,
   moveRelation,
   nudgeClass,
+  packageDropText,
   relate,
   removeElements,
   renameElement,
@@ -76,19 +74,8 @@ import { RenameField } from '../rename-field';
 import { MemberBar } from './member-bar';
 import { RelationChoice } from '../relation-choice';
 import { RelationLegend } from '../relation-legend';
+import { classNodes, packageGroups, relationConnections } from './class-canvas-items';
 import { RELATION_KIND_TEXTS, RELATION_LEGEND_ROWS, RELATION_OPTIONS } from './relation-kinds';
-
-interface ClassNode extends CanvasNode {
-  readonly source: Class;
-  readonly width: number;
-  readonly accent: string;
-}
-
-interface PackageGroup extends CanvasGroup {
-  readonly name: string;
-  /** Empty when it says nothing the name does not. */
-  readonly layer: string;
-}
 
 const RENAME = shortcutById('rename')!;
 
@@ -117,16 +104,6 @@ interface Adding {
 }
 
 let canvases = 0;
-
-/** What the label of a relation says about its direction; nothing without an arrowhead. */
-function navigationText(
-  { kind, from, to, navigable }: Relation,
-  names: ReadonlyMap<string, string>,
-): string | undefined {
-  if (kind !== 'association' || !navigable) return undefined;
-  if (navigable === 'both') return 'navigable both ways';
-  return `navigable to ${names.get(navigable === 'to' ? to : from)}`;
-}
 
 /** The canvas of a class diagram: packages with their classes as cards, and their relations. */
 @Component({
@@ -194,6 +171,9 @@ export class ClassCanvas {
     return more.length > 0 || this.store.locked() || this.viewMode.on() ? undefined : id;
   });
 
+  /** The package that would take what is being dragged, which is marked. */
+  protected readonly target = signal<string | undefined>(undefined);
+
   /** What a screen reader is told; the canvas says itself what is selected and connected. */
   private readonly spoken = announcer();
   protected readonly announcement = this.spoken.announcement;
@@ -223,81 +203,15 @@ export class ClassCanvas {
 
   private readonly layout = computed(() => layoutClassDiagram(this.store.model()));
 
-  protected readonly groups = computed<readonly PackageGroup[]>(() => {
-    const { elements } = this.layout();
-    return this.store.model().packages.map((p) => {
-      const { x, y, width, height } = elements.get(p.id)!;
-      return {
-        id: p.id,
-        position: { x, y },
-        size: { width, height },
-        label: `Package ${p.name}`,
-        name: p.name,
-        layer: p.layer && p.layer.toLowerCase() !== p.name.toLowerCase() ? p.layer : '',
-      };
-    });
-  });
-
-  protected readonly nodes = computed<readonly ClassNode[]>(() => {
-    const { elements } = this.layout();
-    const { classes, packages } = this.store.model();
-    const names = new Map(packages.map((p) => [p.id, p.name]));
-    return classes.map((c) => {
-      const { x, y, width } = elements.get(c.id)!;
-      const within = c.package === undefined ? undefined : names.get(c.package);
-      return {
-        id: c.id,
-        position: { x, y },
-        parentId: within === undefined ? undefined : c.package,
-        label: [
-          `${c.abstract ? 'Abstract class' : 'Class'} ${c.name}`,
-          c.stereotype,
-          within === undefined ? undefined : `in package ${within}`,
-        ]
-          .filter(Boolean)
-          .join(', '),
-        source: c,
-        width,
-        accent: accentOf(c.color),
-      };
-    });
-  });
+  protected readonly groups = computed(() => packageGroups(this.store.model(), this.layout()));
+  protected readonly nodes = computed(() => classNodes(this.store.model(), this.layout()));
+  protected readonly connections = computed(() =>
+    relationConnections(this.store.model(), this.layout()),
+  );
 
   protected readonly markers = CLASS_MARKERS;
   protected readonly relationOptions = RELATION_OPTIONS;
   protected readonly legendRows = RELATION_LEGEND_ROWS;
-
-  /** The relations as the SVG draws them: the same lines, texts in the same places. */
-  protected readonly connections = computed<readonly CanvasConnection[]>(() => {
-    const diagram = this.store.model();
-    const { relations, texts } = drawClassRelations(diagram, this.layout());
-    const names = new Map(diagram.classes.map((c) => [c.id, c.name]));
-    return relations.map(({ relation, points }) => {
-      const { id, kind, from, to } = relation;
-      const own = texts.filter((text) => text.relationId === id);
-      const { start, end, dashed } = classRelationStyle(relation);
-      const direction = navigationText(relation, names);
-      return {
-        id,
-        sourceId: from,
-        targetId: to,
-        path: points,
-        dashed,
-        startMarker: start,
-        endMarker: end,
-        label: [
-          `${RELATION_KIND_TEXTS[kind].name} from ${names.get(from)} to ${names.get(to)}`,
-          ...(direction ? [direction] : []),
-          ...own.map((t) => (t.role === 'label' ? t.text : `${t.role} ${t.text}`)),
-        ].join(', '),
-        texts: own.map(({ role, text, box }) => ({
-          key: role,
-          text,
-          position: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-        })),
-      };
-    });
-  });
 
   /** The label of a relation, edited on its line. */
   protected readonly labeling = new LineTextInPlace<ClassDiagram>({
@@ -316,10 +230,10 @@ export class ClassCanvas {
     change: changeLabel,
   });
 
-  /** A line that was drawn and waits for its kind. */
-  protected readonly drawn = signal<(CanvasLink & { from: string; to: string }) | undefined>(
-    undefined,
-  );
+  /** A line that was drawn, or let go on the empty canvas, and waits for its kind. */
+  protected readonly drawn = signal<
+    ((CanvasLink | CanvasOpenLine) & { from: string; to: string }) | undefined
+  >(undefined);
 
   protected readonly empty = computed(() => {
     const { classes, packages } = this.store.model();
@@ -357,6 +271,7 @@ export class ClassCanvas {
     rename: (id: string) => {
       if (!this.store.locked()) this.editName(id);
     },
+    nameAdded: (id: string) => this.openName(id),
   };
 
   protected onKey(event: KeyboardEvent): void {
@@ -582,14 +497,15 @@ export class ClassCanvas {
       id = result.id;
       return result.diagram;
     });
-    if (id === undefined) return;
-    this.added = this.store.model();
+    if (id !== undefined) this.nameAdded(id, `added beside ${beside.name}`);
+  }
+
+  /** Selects, shows and tells of a class that was just added, and names it in the same step. */
+  private nameAdded(id: string, told: string): void {
     this.selection.set([id]);
     this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
-    // Only then the field: the flow sorts a new card among the others, which takes its focus.
-    this.canvas().afterSorted(() => this.renaming.set(id));
-    const name = this.nameOf(id);
-    this.announce(`${name} added beside ${beside.name}. Type its name, then press Enter.`);
+    this.openName(id);
+    this.announce(`${this.nameOf(id)} ${told}. Type its name, then press Enter.`);
   }
 
   private nudge(id: string, key: string): void {
@@ -608,6 +524,13 @@ export class ClassCanvas {
     const moved = `${this.nameOf(id)} moved ${direction}`;
     if (after === before) this.announce(moved);
     else this.announce(`${moved}, ${within ? `into package ${within}` : 'out of its package'}`);
+  }
+
+  /** Shows the field of an element that was just added, so that naming it is part of adding it. */
+  private openName(id: string): void {
+    this.added = this.store.model();
+    // Only then the field: the flow sorts a new card among the others, which takes its focus.
+    this.canvas().afterSorted(() => this.renaming.set(id));
   }
 
   private nameOf(id: string): string {
@@ -729,8 +652,18 @@ export class ClassCanvas {
     return error;
   }
 
+  protected onDraggedOver(drag: CanvasDrag | undefined): void {
+    const locked = this.store.locked();
+    this.target.set(drag && !locked ? markedPackage(this.store.model(), drag) : undefined);
+  }
+
   protected onMoved(moves: readonly CanvasMove[]): void {
-    this.store.apply((model) => moveElements(model, moves));
+    let message: string | undefined;
+    this.store.apply((model) => {
+      message = packageDropText(model, moves);
+      return moveElements(model, moves);
+    });
+    if (message && !this.store.locked()) this.announce(message);
   }
 
   protected onDelete(ids: readonly string[]): void {
@@ -745,10 +678,26 @@ export class ClassCanvas {
     if (from !== undefined && to !== undefined) this.drawn.set({ ...link, from, to });
   }
 
+  /** A relation let go on the empty canvas: asks its kind, then adds a class there. */
+  protected onLineLetGo(line: CanvasOpenLine): void {
+    const from = this.store.model().classes.find((c) => c.id === line.sourceId)?.name;
+    if (from !== undefined && !this.unchangeable()) {
+      this.drawn.set({ ...line, from, to: 'the new class' });
+    }
+  }
+
+  private unchangeable(): boolean {
+    return this.viewMode.on() || this.store.locked();
+  }
+
   protected onKind(kind: RelationKind): void {
     const link = this.drawn();
     this.drawn.set(undefined);
     if (!link) return;
+    if ('at' in link) {
+      this.addAt(link, kind);
+      return;
+    }
     let added: string | undefined;
     this.store.apply((model) => {
       const result = relate(model, link, kind);
@@ -759,6 +708,19 @@ export class ClassCanvas {
     this.selection.set([added]);
     const relation = `${RELATION_KIND_TEXTS[kind].name} from ${link.from} to ${link.to}`;
     this.announce(`${relation} added`);
+  }
+
+  private addAt(line: CanvasOpenLine & { from: string }, kind: RelationKind): void {
+    // Also what has changed while the dialog was open.
+    if (this.unchangeable()) return;
+    const gap = this.grid.snap() ? this.grid.gap() : undefined;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addClassAt(model, { ...line, kind, gap });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added !== undefined) this.nameAdded(added, `added after ${line.from}`);
   }
 
   protected onCancel(): void {

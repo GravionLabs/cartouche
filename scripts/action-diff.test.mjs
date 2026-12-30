@@ -200,6 +200,9 @@ void test('patterns as the command reads them: theme, lines, plain paths, a fold
   });
   assert.equal(all.pictures.length, 2, all.report);
   assert.ok(all.picture(all.pictures[0])[1].includes('--theme=dark'));
+  // The pictures are PNG, which the command refuses for `auto`.
+  const auto = run(repo, { files: 'sub/a.uml.yaml', env: { INPUT_THEME: 'auto' } });
+  assert.ok(!auto.picture(auto.pictures[0])[1].some((arg) => arg.startsWith('--theme')));
   const below = run(repo, { files: '*.uml.yaml', cwd: join(repo.folder, 'sub') });
   assert.match(below.report, /^a\.uml\.yaml: changed/m);
 });

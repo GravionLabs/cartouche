@@ -32,6 +32,7 @@ import type {
   CanvasLink,
   CanvasMove,
   CanvasNode,
+  CanvasOpenLine,
   CanvasRelink,
 } from '../../canvas/canvas-model';
 import {
@@ -40,31 +41,53 @@ import {
   CanvasNodeTemplate,
 } from '../../canvas/canvas-node-template';
 import { DocumentStore } from '../../documents/document-store';
+import { ViewMode } from '../../canvas/view-mode';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { DiagramClipboard } from '../diagram-clipboard';
 import { announcer, onDiagramKeys } from '../diagram-keys';
+import { LineInsert } from '../line-insert';
 import { LineTextInPlace } from '../line-text-in-place';
 import { droppedElements, markedTarget } from '../nested-changes';
 import { moveSelection } from '../move-selection';
+import { lineAhead, nextFrom, toldNext } from '../next-element';
+import { NextElementButton } from '../next-element-button';
+import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import {
   addNewState,
-  addStateBeside,
+  addNextState,
+  addStartState,
+  addStateAfter,
   changeTransitionLine,
+  emptyLine,
+  expectsText,
   holdersOf,
+  INSERT_TYPES,
+  insertState,
+  type InsertType,
+  isEnd,
   moveTransitionEnd,
   relate,
   removeElements,
   renameState,
   STATE_NESTING,
   moveElements,
+  NEXT_TYPES,
+  type NextType,
+  nextStateOffer,
   transitionLineError,
 } from './state-changes';
-import { copyText, duplicate, pasteText } from './state-clipboard';
-import { ADD_BESIDE, DUPLICATE, EDIT_TRANSITION, MOVE_SELECTION } from './state-shortcuts';
-import { stateName } from './state-texts';
+import { copyText, duplicate, holdsHistory, pasteText } from './state-clipboard';
+import {
+  ADD_NEXT,
+  CHOOSE_NEXT,
+  DUPLICATE,
+  EDIT_TRANSITION,
+  MOVE_SELECTION,
+} from './state-shortcuts';
+import { stateName, TYPE_TEXTS } from './state-texts';
 
 /** What a card and the frame of a state with others inside show. */
 interface Content {
@@ -96,6 +119,8 @@ interface StateGroup extends CanvasGroup, Content {
     CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     HxButton,
+    NextElementButton,
+    NextElementMenu,
     RenameField,
   ],
   templateUrl: './state-canvas.html',
@@ -114,9 +139,18 @@ export class StateCanvas {
   private readonly store = inject<DocumentStore<StateDiagram>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  protected readonly chooseShortcut = CHOOSE_NEXT;
+  private readonly nextMenu = viewChild.required<NextElementMenu<NextType>>(NextElementMenu);
   private readonly grid = inject(GridPreference);
+  private readonly viewMode = inject(ViewMode);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly card = STATE_CARD;
+
+  /** The path of a choice, as the SVG draws it: the corners in the middle of the sides. */
+  protected diamond(width: number, height: number): string {
+    return `M${width / 2} 0L${width} ${height / 2}L${width / 2} ${height}L0 ${height / 2}Z`;
+  }
 
   /** The state that would take what is being dragged, which is marked. */
   protected readonly target = signal<string | undefined>(undefined);
@@ -139,16 +173,22 @@ export class StateCanvas {
 
   constructor() {
     onDiagramKeys(
-      [ADD_BESIDE, MOVE_SELECTION],
+      [ADD_NEXT, CHOOSE_NEXT, MOVE_SELECTION],
       () => this.canvas().connecting(),
       (shortcut, event) => {
         if (shortcut === MOVE_SELECTION) this.moveSelected(event.key);
-        else this.renaming.addBeside(addStateBeside);
+        else if (shortcut === CHOOSE_NEXT) this.chooseNext();
+        else if (this.empty()) this.addStart();
+        else {
+          this.renaming.addBeside(addStateAfter, (name, other, source) =>
+            toldNext(isEnd(this.store.model(), source))(name, other),
+          );
+        }
       },
     );
   }
 
-  private readonly layout = computed(() => layoutStateDiagram(this.store.model()));
+  protected readonly layout = computed(() => layoutStateDiagram(this.store.model()));
   private readonly nesting = computed(() => nestingOf(this.store.model().states));
   private readonly holders = computed(() => holdersOf(this.store.model()));
 
@@ -232,7 +272,7 @@ export class StateCanvas {
           .join(', '),
         texts: texts
           .filter((text) => text.transitionId === id)
-          .map(({ text, x, y }) => ({ key: 'label', text, position: { x, y } })),
+          .map(({ text, x, y, box }) => ({ key: 'label', text, position: { x, y }, size: box })),
       };
     });
   });
@@ -250,6 +290,10 @@ export class StateCanvas {
       const transition = model.transitions.find((t) => t.id === id);
       return transition && transitionText(transition);
     },
+    startOf: (model, id) => {
+      const transition = model.transitions.find((t) => t.id === id);
+      return transition ? emptyLine(model, transition) : '';
+    },
     lineOf: (id) => this.connections().find((connection) => connection.id === id),
     refusal: transitionLineError,
     change: changeTransitionLine,
@@ -259,7 +303,7 @@ export class StateCanvas {
 
   protected readonly clipboard = new DiagramClipboard({
     document: inject(DOCUMENT),
-    element: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    element: this.element,
     locked: () => this.store.locked(),
     busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
@@ -267,10 +311,13 @@ export class StateCanvas {
       this.store.apply((model) => removeElements(model, ids));
       this.selection.clear();
     },
-    paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),
+    paste: (text) =>
+      this.orNoPlace(text, () => pasteText(this.store, text, this.canvas().viewMiddle())),
     duplicate: () => {
       this.renaming.forgetAdded();
-      return duplicate(this.store, this.selection.ids());
+      const ids = this.selection.ids();
+      const text = copyText(this.store.model(), ids)?.text ?? '';
+      return this.orNoPlace(text, () => duplicate(this.store, ids));
     },
     show: ({ ids, area }) => {
       this.selection.set(ids);
@@ -279,11 +326,42 @@ export class StateCanvas {
     announce: (message) => this.announce(message),
   });
 
+  private readonly insertMenu = viewChild.required<NextElementMenu<InsertType>>('insertMenu');
+
+  protected readonly inserting = new LineInsert<StateDiagram, InsertType>({
+    store: this.store,
+    selection: this.selection,
+    renaming: this.renaming,
+    canvas: () => this.canvas(),
+    menu: () => this.insertMenu(),
+    lines: () => this.connections(),
+    insert: (model, id, what) => insertState(model, id, what),
+  });
+
+  protected readonly insertStates: readonly NextElement<InsertType>[] = INSERT_TYPES.map(
+    (type) => ({
+      type,
+      label: TYPE_TEXTS[type],
+    }),
+  );
+
   protected readonly menu = {
+    entries: (ids: readonly string[]) => this.inserting.entries(ids),
     clipboard: this.clipboard,
     canRename: (id: string) => this.renaming.can(id),
     rename: (id: string) => this.renaming.start(id),
+    nameAdded: (id: string) => this.renaming.nameIfNamed(id),
   };
+
+  /** Says why nothing came of a copy whose history has no state to go into. */
+  private orNoPlace<T>(text: string, paste: () => T | undefined): T | undefined {
+    const before = this.store.model();
+    const pasted = paste();
+    if (pasted === undefined && this.store.model() === before && holdsHistory(text)) {
+      this.announce('No history added: its state is gone or has a history already');
+    }
+    return pasted;
+  }
 
   /** Alt with an arrow. */
   private moveSelected(key: string): void {
@@ -343,6 +421,8 @@ export class StateCanvas {
   }
 
   protected onConnect(link: CanvasLink): void {
+    // What is being typed in another field is kept first.
+    this.element.querySelector<HTMLElement>('textarea.rename')?.blur();
     let added: string | undefined;
     this.store.apply((model) => {
       const result = relate(model, link);
@@ -356,23 +436,115 @@ export class StateCanvas {
       return;
     }
     this.selection.set([added]);
-    this.announce(`Transition ${ends} added`);
+    this.typeText(added, `Transition ${ends} added`);
+  }
+
+  /** Tells of what was added and opens the field for the text of the new transition where one belongs. */
+  private typeText(transitionId: string, told: string): void {
+    const opens =
+      expectsText(this.store.model(), transitionId) && this.labeling.typeAdded(transitionId);
+    this.announce(opens ? `${told}. Type its text, then press Enter.` : told);
+  }
+
+  protected readonly nextStates: readonly NextElement<NextType>[] = NEXT_TYPES.map((type) => ({
+    type,
+    label: TYPE_TEXTS[type],
+  }));
+
+  /** A transition let go on the empty canvas: asks which state to add there. */
+  protected onLineLetGo(line: CanvasOpenLine): void {
+    if (this.unchangeable()) return;
+    const { menu, reason } = nextStateOffer(this.store.model(), line);
+    if (reason) this.announce(`No transition from ${this.nameOf(line.sourceId)}: ${reason}`);
+    if (menu) this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  /** The state the "+" adds after: nothing follows an end. */
+  protected readonly followed = computed(() => {
+    const model = this.store.model();
+    return nextFrom(
+      this.selection.ids(),
+      model.direction,
+      (id) => (this.stateOf(id) && !isEnd(model, id) ? this.nameOf(id) : undefined),
+      'state',
+    );
+  });
+
+  /** The line the menu was opened for by key or with the "+". */
+  private keyed: CanvasOpenLine | undefined;
+
+  /** Shift+N and the "+": asks which state comes after the selected one. */
+  protected chooseNext(): void {
+    const [id, ...more] = this.selection.ids();
+    if (id === undefined || more.length > 0 || !this.stateOf(id) || this.unchangeable()) return;
+    const direction = this.store.model().direction ?? 'top-bottom';
+    const rect = this.layout().elements.get(id)!;
+    this.keyed = lineAhead(this.canvas(), this.element, id, rect, direction);
+    this.nextMenu().open(this.keyed, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  protected addNext(line: CanvasOpenLine, type: NextType): void {
+    // Also what has changed while the menu was open.
+    if (this.unchangeable()) return;
+    const { sourceId, at } = line;
+    if (line === this.keyed) {
+      this.renaming.addFrom(
+        sourceId,
+        (model) => addStateAfter(model, sourceId, type),
+        toldNext(isEnd(this.store.model(), sourceId)),
+      );
+      return;
+    }
+    const gap = this.grid.snap() ? this.grid.gap() : undefined;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addNextState(model, { sourceId, type, at, gap });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    this.canvas().revealWhenDrawn(this.layout().elements.get(added)!);
+    const message = `${this.nameOf(added)} added after ${this.nameOf(sourceId)}`;
+    const transition = this.store.model().transitions.find((t) => t.to === added)!.id;
+    if (!this.renaming.can(added)) {
+      this.typeText(transition, message);
+      return;
+    }
+    this.renaming.nameAdded(added, () => this.typeText(transition, `Named ${this.nameOf(added!)}`));
+    this.announce(`${message}. Type its name, then press Enter.`);
+  }
+
+  private unchangeable(): boolean {
+    return this.viewMode.on() || this.store.locked();
   }
 
   protected onRelinked(change: CanvasRelink): void {
     this.store.apply((model) => moveTransitionEnd(model, change));
   }
 
+  protected addStart(): void {
+    this.addFirst(addStartState);
+  }
+
   protected addState(): void {
+    this.addFirst(addNewState);
+  }
+
+  /** Adds an element to the empty diagram, selects, shows and tells it, and takes the focus. */
+  private addFirst(add: (model: StateDiagram) => { diagram: StateDiagram; id?: string }): void {
     let added: string | undefined;
     this.store.apply((model) => {
-      const result = addNewState(model);
+      const result = add(model);
       added = result.id;
       return result.diagram;
     });
     if (added === undefined) return;
     this.selection.set([added]);
     this.canvas().fitWhenDrawn();
+    this.announce(`${this.nameOf(added)} added`);
+    // The button that had the focus is gone.
+    this.element.querySelector<HTMLElement>('f-flow')?.focus();
   }
 }
 

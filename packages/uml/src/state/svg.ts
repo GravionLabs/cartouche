@@ -1,7 +1,9 @@
 import {
   accentColor,
   alternativeText,
+  bar,
   type Comparison,
+  diamond,
   dot,
   type Drawn,
   FADED,
@@ -36,12 +38,13 @@ import {
 import { describeStateDiagram } from './describe';
 import { layoutStateDiagram } from './layout';
 import type { State, StateDiagram, Transition } from './model';
+import { pseudostateOf } from './pseudostates';
 import { activityTexts, STATE_CARD, stateSize } from './size';
 import { CORNER, drawStateTransitions, type TransitionText } from './transitions';
 
 const RADIUS = 12;
 const NAMESPACE = 'state';
-/** How far the border of a mark stands off a dot. */
+/** How far the border of a mark stands off the shape of a pseudostate. */
 const MARK_GAP = 3;
 
 /**
@@ -118,6 +121,7 @@ export function drawStateDiagram(
       name: diagram.name,
       alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
       idPrefix: prefix,
+      background: options.background,
     },
     view,
     theme,
@@ -191,10 +195,14 @@ function holderBox(state: State, box: Rect, theme: SvgTheme, paint?: Paint): Dra
   return { svg: `<g>${parts.join('')}</g>`, box: sign?.box ?? box };
 }
 
-/** A card, or the dot of a pseudostate: filled for the initial one, in a ring for a final one. */
+/**
+ * A card, or the shape of a pseudostate: a dot, filled for the initial one and in a ring for a final
+ * one, the diamond of a choice, the bar of a fork or join, or the circle with an H of a history.
+ */
 function stateShape(state: State, box: Rect, theme: SvgTheme, paint?: Paint): Drawn {
   const mark = paint?.marks.get(state);
-  const card = state.type === 'state';
+  const pseudostate = pseudostateOf(state);
+  const card = !pseudostate;
   const gap = card ? 0 : MARK_GAP;
   const around = {
     x: box.x - gap,
@@ -204,18 +212,26 @@ function stateShape(state: State, box: Rect, theme: SvgTheme, paint?: Paint): Dr
   };
   const sign = mark && marked(mark, around, card ? RADIUS : MARK_GAP, theme, paint!);
   const color = colorOf(state, paint);
-  const shape = card
-    ? outline(
-        box,
-        `fill="${theme.card}" stroke="${stroke(state, theme, paint)}" stroke-width="1.5"`,
-      ) + content(state, box, theme, paint).join('')
-    : dot(
-        box,
-        color ? accentColor(color, theme) : textColor(theme, state, paint),
-        theme,
-        state.type === 'final',
-      );
+  const outlined = `fill="${theme.card}" stroke="${stroke(state, theme, paint)}" stroke-width="1.5"`;
+  /** Of a dot and a bar. */
+  const filled = color ? accentColor(color, theme) : textColor(theme, state, paint);
+  const shape = !pseudostate
+    ? outline(box, outlined) + content(state, box, theme, paint).join('')
+    : pseudostate.shape === 'diamond'
+      ? `<path d="${diamond(box)}" ${outlined}/>`
+      : pseudostate.shape === 'history'
+        ? history(box, outlined, textColor(theme, state, paint))
+        : pseudostate.shape === 'bar'
+          ? bar(box, filled)
+          : dot(box, filled, theme, pseudostate.shape === 'ring');
   return { svg: `<g>${shape}${sign?.svg ?? ''}</g>`, box: sign?.box ?? box };
+}
+
+function history({ x, y, width, height }: Rect, outlined: string, fill: string): string {
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  const circle = `<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(width / 2)}" ${outlined}/>`;
+  return circle + textElement('H', cx, cy, { size: 13, weight: 700, anchor: 'middle', fill });
 }
 
 function transitionLine(

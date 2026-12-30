@@ -1,6 +1,6 @@
 import { Ajv2020 } from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
-import { readYaml } from '@gravionlabs/cartouche-format';
+import { NODE_COLORS, readYaml } from '@gravionlabs/cartouche-format';
 import {
   FRAGMENT_KINDS,
   MESSAGE_KINDS,
@@ -52,6 +52,7 @@ const withParticipant = (fields: object) => ({
   ...HEAD,
   participants: [{ ...PARTICIPANT, ...fields }],
 });
+const withGroup = (fields: object) => ({ ...HEAD, groups: [{ id: 'g', name: 'G', ...fields }] });
 const withMessage = (fields: object) => ({ ...HEAD, messages: [{ ...MESSAGE, ...fields }] });
 const withFragment = (fields: object) => ({
   ...HEAD,
@@ -68,7 +69,15 @@ describe('the JSON Schema of sequence diagrams', () => {
     const { $defs, properties } = schema;
     const of = (definition: { properties: object }) => Object.keys(definition.properties);
     expect(Object.keys(properties)).toEqual(['$schema', ...FIELDS.diagram]);
-    const names = ['participant', 'message', 'fragment', 'branch', 'reference', 'note'] as const;
+    const names = [
+      'participant',
+      'group',
+      'message',
+      'fragment',
+      'branch',
+      'reference',
+      'note',
+    ] as const;
     for (const name of names) {
       expect({ [name]: of($defs[name]) }).toEqual({ [name]: FIELDS[name] });
     }
@@ -77,6 +86,7 @@ describe('the JSON Schema of sequence diagrams', () => {
   it('has the values of the reader', () => {
     const { $defs } = schema;
     expect($defs.participant.properties.kind.enum).toEqual(PARTICIPANT_KINDS);
+    expect($defs.group.properties.color.anyOf[0]!.enum).toEqual(NODE_COLORS);
     expect($defs.message.properties.kind.enum).toEqual(MESSAGE_KINDS);
     expect($defs.fragment.properties.fragment.enum).toEqual(FRAGMENT_KINDS);
   });
@@ -89,6 +99,8 @@ describe('the JSON Schema of sequence diagrams', () => {
     ['the head', HEAD],
     ['a $schema', { ...HEAD, $schema: 'x' }],
     ['a participant', withParticipant({})],
+    ['a group without participants', withGroup({})],
+    ['a group with a color', withGroup({ color: '#AbCdEf', participants: ['a'] })],
     ['a message', withMessage({ text: '', activate: false })],
     ['a fragment without messages', withFragment({ label: '' })],
     ['nested fragments', withFragment({ else: [{ messages: [{ fragment: 'par' }] }] })],
@@ -97,6 +109,7 @@ describe('the JSON Schema of sequence diagrams', () => {
       withFragment({ fragment: 'critical', else: [{ label: 'timeout' }] }),
     ],
     ['a note', withNote({ after: '' })],
+    ['a note over several participants', withNote({ on: ['a', 'b'] })],
     ['a reference', withRef({})],
     ['a reference with a file', withRef({ file: '../sign-in.uml.yaml' })],
     ['a reference with an empty file', withRef({ file: '' })],
@@ -114,6 +127,10 @@ describe('the JSON Schema of sequence diagrams', () => {
     ['null for a list', { ...HEAD, messages: null }],
     ['a participant without kind', withParticipant({ kind: undefined })],
     ['an unknown kind of participant', withParticipant({ kind: 'queue' })],
+    ['a group without name', withGroup({ name: undefined })],
+    ['a group with an unknown color', withGroup({ color: 'mauve' })],
+    ['a group with an empty id of a participant', withGroup({ participants: [''] })],
+    ['a group with an unknown field', withGroup({ groups: [] })],
     ['a message without target', withMessage({ to: undefined })],
     ['an unknown kind of message', withMessage({ kind: 'call' })],
     ['a text as activate', withMessage({ activate: 'yes' })],
@@ -127,6 +144,8 @@ describe('the JSON Schema of sequence diagrams', () => {
     ['a reference over an empty id', withRef({ over: [''] })],
     ['a reference with a sender', withRef({ from: 'a' })],
     ['a note without text', withNote({ text: undefined })],
+    ['a note at nobody', withNote({ on: [] })],
+    ['a note at an empty id', withNote({ on: [''] })],
     ['an empty anchor of a note', withNote({ on: '' })],
   ])('and the reader both refuse %s', (_what, document) => {
     const json = JSON.stringify(document);

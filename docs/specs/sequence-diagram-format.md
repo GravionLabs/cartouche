@@ -68,9 +68,13 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `version` | yes | `1` |
 | `name` | yes | text |
 | `description` | no | text |
+| `numbered` | no | `true` or `false`; `false` is not written |
 | `participants` | no | list of participants, from left to right |
+| `groups` | no | list of groups of participants |
 | `messages` | no | list of messages, references and fragments, from top to bottom |
 | `notes` | no | list of notes |
+
+With `numbered: true` every message is shown with a number: from 1, in the order of the file, also inside fragments. A reference has none. The numbers are not in the file.
 
 ### Participant
 
@@ -79,6 +83,42 @@ The fields are written in the order of these tables. An unknown field is an erro
 | `id` | yes | text |
 | `name` | yes | text |
 | `kind` | yes | `actor`, `participant`, `boundary`, `control`, `entity`, `database` |
+
+### Group
+
+A group is a named box behind participants that stand beside each other ([ADR 0810](../adr/0810-groups-of-participants.md)).
+
+| Field | Required | Value |
+| :-- | :-- | :-- |
+| `id` | yes | text |
+| `name` | yes | text |
+| `color` | no | `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple`, `pink` or `#rrggbb` |
+| `participants` | no | list of `id`s of participants |
+
+```yaml
+kind: sequence-diagram
+version: 1
+name: Pay
+participants:
+  - id: customer
+    name: Customer
+    kind: actor
+  - id: shop
+    name: Shop
+    kind: control
+  - id: orders
+    name: Orders
+    kind: database
+groups:
+  - id: system
+    name: Our system
+    color: teal
+    participants:
+      - shop
+      - orders
+```
+
+A participant is in one group at most, and groups do not nest. Neither the order of the groups nor that of the `id`s in one has a meaning: the list of participants alone says who stands where. The box reaches from the first to the last of its participants, from above their heads to the end of the lifelines; a group without a known participant is not drawn. A Cartouche that does not know the field refuses a file with it.
 
 ### Message
 
@@ -141,13 +181,44 @@ Mermaid has no `ref`: the export writes a note over the participants with the te
 
 | Field | Required | Value |
 | :-- | :-- | :-- |
-| `on` | yes | the `id` of a participant |
+| `on` | yes | the `id` of a participant, or a list of `id`s, at least one |
 | `after` | no | the `id` of the message or reference the note follows; without it the note stands before the first message |
 | `text` | yes | text |
 
+A note at one participant is drawn beside its lifeline. A note over several is drawn across all lifelines from the leftmost to the rightmost of them, as a reference is. One `id` is written without a list; a list with one `id` is read as that `id`.
+
+```yaml
+kind: sequence-diagram
+version: 1
+name: Order number
+participants:
+  - id: customer
+    name: Customer
+    kind: actor
+  - id: shop
+    name: Shop
+    kind: control
+messages:
+  - id: submit
+    from: customer
+    to: shop
+    text: submit order
+    kind: sync
+notes:
+  - on: shop
+    after: submit
+    text: Checks the stock.
+  - on:
+      - customer
+      - shop
+    text: Both see the order number.
+```
+
+Mermaid and PlantUML write `note over` with the first and the last participant. Reading Mermaid keeps the participants the note names. A Cartouche that only knows a single `id` refuses a file with a list.
+
 ## Element ids
 
-`pathOf` and `elementAt` of the kind connect the diagram with its file. Participants, messages and references are named by their `id`. Fragments and notes have no `id` in the file; each is named `@` followed by its path, e.g.
+`pathOf` and `elementAt` of the kind connect the diagram with its file. Participants, groups, messages and references are named by their `id`. Fragments and notes have no `id` in the file; each is named `@` followed by its path, e.g.
 
 | Element | Name |
 | :-- | :-- |
@@ -155,16 +226,16 @@ Mermaid has no `ref`: the export writes a note over the participants with the te
 | a fragment in a further branch of it | `@messages[2].else[0].messages[1]` |
 | the first note | `@notes[0]` |
 
-If a participant or message has that very `id`, a further `@` is put in front until the name is free. A name of this form holds only for the model it was made from: inserting or moving an entry changes it.
+If a participant, group or message has that very `id`, a further `@` is put in front until the name is free. A name of this form holds only for the model it was made from: inserting or moving an entry changes it.
 
 `elementAt` gives the innermost element that holds the value at a path. A branch is not an element of its own: its `label` belongs to the fragment.
 
 ## Reading
 
 - A document is read completely or not at all. An error names the path of the value, e.g. `messages[2].else[0].messages[0].to`.
-- The `id` of a participant, message or reference is unique among all of them, also those inside fragments.
-- Whether `from`, `to`, `on` and `after` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
-- An optional text that is empty is the same as an absent one, and so is an empty `else` or `notes`.
+- The `id` of a participant, group, message or reference is unique among all of them, also those inside fragments.
+- Whether `from`, `to`, `on`, `after` and the `participants` of a group name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
+- An optional text that is empty is the same as an absent one, and so is an empty `else`, `groups` or `notes`.
 - A newer `version` is refused with a request to update Cartouche.
 - Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
@@ -172,10 +243,18 @@ If a participant or message has that very `id`, a further `@` is put in front un
 
 A diagram that can be read may still have mistakes. They are findings: they name the element by its element id and the place in the document by its path, and they never stop a diagram from opening or being saved.
 
+Each code with its severity and one sentence is on [the lint rules page](../guide/lint-rules.md).
+
 | Rule | Severity | Code | Path |
 | :-- | :-- | :-- | :-- |
 | `from` or `to` of a message is no participant | error | `unknown-participant` | path of the message, `.from` or `.to` |
-| `on` of a note is no participant | error | `unknown-participant` | `notes[i].on` |
+| `on` of a note, or an entry of it, is no participant | error | `unknown-participant` | `notes[i].on`, for a list `notes[i].on[j]` |
+| `on` of a note names a participant again | warning | `repeated-participant` | `notes[i].on[j]` |
+| an entry of `participants` of a group is no participant | error | `unknown-participant` | `groups[i].participants[j]` |
+| a group names a participant again | warning | `repeated-participant` | `groups[i].participants[j]` |
+| a participant is in an earlier group too | error | `participant-in-two-groups` | `groups[i].participants[j]` |
+| the participants of a group do not stand beside each other | error | `group-apart` | `groups[i].participants` |
+| a group names no participant | warning | `empty-group` | `groups[i]` |
 | an entry of `over` of a reference is no participant | error | `unknown-participant` | path of the reference, `.over[i]` |
 | the `file` of a reference is an absolute path or has a scheme, such as `https:` or a drive letter | warning | `file-not-relative` | path of the reference, `.file` |
 | a message goes to a participant after a `destroy` message to it | error | `destroyed-participant` | path of the message, `.to` |
@@ -213,19 +292,28 @@ A diagram can also be passed as JSON, for exchange between APIs and tools ([ADR 
 
 ## Text exports
 
-The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says what the PlantUML text shows and leaves out.
+The kind has the exporters Mermaid (`<name>.mmd`), PlantUML (`<name>.puml`), Markdown (`<name>.md`) and [JSON](#json). This section says what the Mermaid text does with groups, and what the PlantUML text shows and leaves out.
+
+### Groups in Mermaid
+
+A group is written as a `box` with its color, mostly see-through, or `transparent` without one. Mermaid creates participants only outside of a box, so one that a `create` message brings into being is not in it. A group without a known participant is left out, a participant in two groups is in the box of the first, and a group whose participants stand apart is written as several boxes.
+
+Reading Mermaid makes a group of each `box`. Its color is kept when it is a name of CSS, `rgb` or `rgba`, without how see-through it is. A box without a name is called `Group`, one without participants is left out, and participants that were named before their box are moved beside the others in it.
 
 ### PlantUML
 
 The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
 
+`numbered` is written as `autonumber`, in PlantUML as in Mermaid. A message that is left out or written as a comment has no number there, so those after it are numbered one lower than in the diagram.
+
 PlantUML cannot show the following. Each is written as a comment (`'`):
 
 - the description of the diagram
 - the `file` of a reference
+- a group without a known participant, the unknown participants of any other group, and a participant in a second group
 - a reference over no known participant, and the unknown participants of any other reference
-- a message from or to an unknown participant, and a note on one
+- a message from or to an unknown participant, a note over no known participant, and the unknown participants of any other note
 - `create` for a participant that already took part, or that creates itself, and a second `destroy` of a participant; each is written as an ordinary message
 - `activate` of a `reply` of a participant to itself while an activation of it is open, and of a message that destroys its receiver or reaches one that is destroyed already
 
-A note that follows an unknown message is written at the end. A reference over several participants reaches from the first to the last of them. Left out without a comment are the ids, and line breaks within a name or text, which become spaces.
+A group is written as a `box` with a light tint of its color, one whose participants stand apart as several boxes. A note that follows an unknown message is written at the end. A reference or note over several participants reaches from the first to the last of them. Left out without a comment are the ids, and line breaks within a name or text, which become spaces.

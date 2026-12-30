@@ -1,12 +1,14 @@
 // What the canvas does to a sequence diagram, as pure functions on the edits of the core. A drop
 // only ever changes an order: no coordinate reaches the model.
 import {
+  addGroup,
   addInteractionRef,
   addMessage,
   addNote,
   changeInteractionRef,
   addParticipant,
   changeFragment,
+  changeGroup,
   changeMessage,
   changeNote,
   changeParticipant,
@@ -15,9 +17,11 @@ import {
   isMessage,
   isRef,
   layoutSequenceDiagram,
+  leaveGroup,
   moveMessage,
-  moveParticipant,
+  orderParticipants,
   participantsOf,
+  removeGroup,
   removeMessage,
   removeNote,
   removeParticipant,
@@ -29,6 +33,7 @@ import {
   type InteractionRef,
   type Message,
   type Note,
+  type ParticipantGroup,
   type Place,
   type SequenceDiagram,
   type SequenceDiagramLayout,
@@ -40,8 +45,8 @@ import type { CanvasMove, CanvasPoint } from '../../canvas/canvas-model';
 export { selectedItems };
 
 /**
- * Removes the participants, messages and notes with these element ids. A frame is dissolved: what it
- * holds stays.
+ * Removes the participants, messages and notes with these element ids. A frame is dissolved and a
+ * group taken apart: what they hold stays.
  */
 export function removeElements(diagram: SequenceDiagram, ids: readonly string[]): SequenceDiagram {
   // The ids of frames and notes are paths: they are read before anything changes.
@@ -52,7 +57,10 @@ export function removeElements(diagram: SequenceDiagram, ids: readonly string[])
   next = frames
     .filter((id) => ids.includes(id))
     .reduceRight((at, id) => dissolveFragment(at, id), next);
-  return ids.reduce((at, id) => removeMessage(removeParticipant(at, id), id), next);
+  return ids.reduce(
+    (at, id) => removeMessage(removeParticipant(removeGroup(at, id), id), id),
+    next,
+  );
 }
 
 /** The new diagram with the element id of the new frame, or why there is none. */
@@ -84,6 +92,76 @@ export function wrapSelection(
   return { diagram: next, id: made.elementId };
 }
 
+/** The new diagram with the id of the new group, or why there is none. */
+export function groupSelection(diagram: SequenceDiagram, ids: readonly string[]): Wrapped {
+  const chosen = selectedParticipants(diagram, ids);
+  if (chosen.length === 0) return { refusal: 'Select the participants of the group first.' };
+  const taken = diagram.groups?.find((g) => g.participants.some((id) => chosen.includes(id)));
+  if (taken) {
+    const member = diagram.participants.find(
+      ({ id }) => chosen.includes(id) && taken.participants.includes(id),
+    )!;
+    return {
+      refusal: `${member.name} is in the group “${taken.name}” already. Take that apart first.`,
+    };
+  }
+  const names = new Set(diagram.groups?.map(({ name }) => name));
+  let name = 'Group';
+  for (let n = 2; names.has(name); n++) name = `Group ${n}`;
+  const next = addGroup(diagram, { name, participants: chosen });
+  if (next === diagram) {
+    return { refusal: 'These participants do not stand beside each other.' };
+  }
+  return { diagram: next, id: next.groups!.at(-1)!.id };
+}
+
+/** The selected groups of participants. */
+export const groupsAmong = (
+  diagram: SequenceDiagram,
+  ids: readonly string[],
+): readonly ParticipantGroup[] => (diagram.groups ?? []).filter(({ id }) => ids.includes(id));
+
+/**
+ * What changed about the groups from one diagram to the next, in words for a screen reader; nothing
+ * when nothing did.
+ */
+export function groupAnnouncement(
+  before: SequenceDiagram,
+  after: SequenceDiagram,
+): string | undefined {
+  if (before.groups === after.groups) return undefined;
+  const earlier = new Map(before.groups?.map((group) => [group.id, group]));
+  const later = new Map(after.groups?.map((group) => [group.id, group]));
+  const here = new Set(after.participants.map(({ id }) => id));
+  const namesIn = (diagram: SequenceDiagram, ids: readonly string[]) =>
+    diagram.participants.filter(({ id }) => ids.includes(id)).map(({ name }) => name);
+  const said: string[] = [];
+  for (const [id, group] of earlier) {
+    if (later.has(id)) continue;
+    const stay = group.participants.some((member) => here.has(member));
+    said.push(`Group ${group.name} ${stay ? 'taken apart' : 'removed'}`);
+  }
+  for (const [id, group] of later) {
+    const old = earlier.get(id);
+    if (!old) {
+      const members = namesIn(after, group.participants).join(', ');
+      said.push(`Group ${group.name} made of ${members}`);
+      continue;
+    }
+    if (old.name !== group.name) said.push(`Group ${old.name} renamed to ${group.name}`);
+    if (old.color !== group.color) {
+      said.push(`Color of group ${group.name}: ${group.color ?? 'default'}`);
+    }
+    const joined = group.participants.filter((member) => !old.participants.includes(member));
+    const left = old.participants.filter(
+      (member) => !group.participants.includes(member) && here.has(member),
+    );
+    for (const name of namesIn(after, joined)) said.push(`${name} joined group ${group.name}`);
+    for (const name of namesIn(after, left)) said.push(`${name} left group ${group.name}`);
+  }
+  return said.length > 0 ? said.join('. ') : undefined;
+}
+
 /**
  * Where a new note goes for this selection: at the selected participant, after the selected message
  * or reference, or both. A message alone takes the note at its sender, a reference at the first of
@@ -102,7 +180,7 @@ export function notePlace(
   const after = messages[0]?.id;
   const on = participants[0]?.id ?? (messages[0] && participantsOf(messages[0])[0]);
   if (on === undefined || !diagram.participants.some(({ id }) => id === on)) return undefined;
-  return after === undefined ? { on } : { on, after };
+  return after === undefined ? { on: [on] } : { on: [on], after };
 }
 
 /** `addNote` of the core for the selection; the diagram itself without a place or a text. */
@@ -117,12 +195,45 @@ export function addNoteAt(
 
 /**
  * The diagram after nodes of the canvas were dropped: participants take the order of their places
- * across, a message the place among the messages that its height says.
+ * across, which also says in which group the dropped ones are, a message the place among the messages
+ * that its height says.
  */
 export function dropNodes(diagram: SequenceDiagram, moves: readonly CanvasMove[]): SequenceDiagram {
   const layout = layoutSequenceDiagram(diagram);
   const participants = reorderParticipants(diagram, layout, moves);
-  return dropMessages(participants, layout, moves);
+  return dropMessages(leaveBoxes(diagram, participants, layout, moves), layout, moves);
+}
+
+/**
+ * A participant dropped beyond the box of its group leaves it, also where it has passed nobody, so
+ * long as some of the group stayed where they were. `layout` is that of `before`.
+ */
+function leaveBoxes(
+  before: SequenceDiagram,
+  after: SequenceDiagram,
+  layout: SequenceDiagramLayout,
+  moves: readonly CanvasMove[],
+): SequenceDiagram {
+  const moved = new Map(
+    moves.flatMap(({ id, position }) => {
+      const box = layout.elements.get(id);
+      return box ? [[id, position.x + box.width / 2] as const] : [];
+    }),
+  );
+  return (before.groups ?? []).reduce((next, { id, participants }) => {
+    const box = layout.elements.get(id);
+    if (!box || participants.every((member) => moved.has(member))) return next;
+    // The outermost first: only the one at the edge can leave.
+    const out = participants
+      .flatMap((member) => {
+        const center = moved.get(member);
+        if (center === undefined) return [];
+        const beyond = Math.max(box.x - center, center - box.x - box.width);
+        return beyond > 0 ? [{ member, beyond }] : [];
+      })
+      .sort((a, b) => b.beyond - a.beyond);
+    return out.reduce((at, { member }) => leaveGroup(at, member), next);
+  }, after);
 }
 
 function reorderParticipants(
@@ -136,9 +247,12 @@ function reorderParticipants(
     const box = layout.elements.get(id)!;
     return { id, x: left === undefined ? box.x + box.width / 2 : left + box.width / 2 };
   });
-  return centers
-    .sort((a, b) => a.x - b.x)
-    .reduce((next, { id }, index) => moveParticipant(next, id, index), diagram);
+  const order = centers.sort((a, b) => a.x - b.x).map(({ id }) => id);
+  return orderParticipants(
+    diagram,
+    order,
+    order.filter((id) => moved.has(id)),
+  );
 }
 
 /**
@@ -319,13 +433,17 @@ export function createMessage(
 }
 
 /**
- * The name of a participant, the text of a message, reference or note, or the first condition of a
- * frame. A participant keeps its name and a reference its text rather than getting an empty one.
+ * The name of a participant or group, the text of a message, reference or note, or the first
+ * condition of a frame. A participant and a group keep their name and a reference its text rather
+ * than getting an empty one.
  */
 export function renameElement(diagram: SequenceDiagram, id: string, text: string): SequenceDiagram {
   const value = text.trim();
   if (diagram.participants.some((p) => p.id === id)) {
     return changeParticipant(diagram, id, { name: value });
+  }
+  if (diagram.groups?.some((g) => g.id === id)) {
+    return changeGroup(diagram, id, { name: value });
   }
   if (notesOf(diagram).some(({ elementId }) => elementId === id)) {
     return changeNote(diagram, id, { text: value });

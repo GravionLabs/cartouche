@@ -226,7 +226,6 @@ describe('readSequenceDiagramMermaid', () => {
 
   it('names what has no place, once per kind of thing, and keeps the content', async () => {
     const { model, notes } = await readValid(
-      'autonumber',
       'box rgb(0,0,0) Shop',
       'participant A',
       'participant B',
@@ -241,18 +240,19 @@ describe('readSequenceDiagramMermaid', () => {
       'note right of B: right',
       'note over A: over',
     );
+    expect(model.groups).toEqual([
+      { id: 'Shop', name: 'Shop', color: '#000000', participants: ['A', 'B'] },
+    ]);
     expect(model.messages).toHaveLength(1);
     expect(model.notes).toEqual([
-      { on: 'A', after: 'm1', text: 'left' },
-      { on: 'B', after: 'm1', text: 'right' },
-      { on: 'A', after: 'm1', text: 'over' },
+      { on: ['A', 'B'], after: 'm1', text: 'both' },
+      { on: ['A'], after: 'm1', text: 'left' },
+      { on: ['B'], after: 'm1', text: 'right' },
+      { on: ['A'], after: 'm1', text: 'over' },
     ]);
     expect(notes).toEqual([
-      'Boxes around participants are left out.',
       'Coloured backgrounds (rect) are left out.',
       'Links and other details of participants are left out.',
-      'The numbering of messages (autonumber) is left out.',
-      'Notes over several participants are left out.',
       'Notes left or right of a participant are read as notes on it.',
     ]);
   });
@@ -387,7 +387,7 @@ function withoutIds(diagram: SequenceDiagram): SequenceDiagram {
     ...(diagram.notes && {
       notes: diagram.notes.map((n) => ({
         ...n,
-        on: participants.get(n.on)!,
+        on: n.on.map((id) => participants.get(id)!),
         ...(n.after !== undefined && { after: messages.get(n.after)! }),
       })),
     }),
@@ -479,10 +479,10 @@ const diagrams: fc.Arbitrary<SequenceDiagram> = record(
   const seen = new Set<string>();
   const created: string[] = [];
   const destroyed = new Set<string>();
-  const notes: { on: string; after?: string; text: string }[] = [];
+  const notes: { on: string[]; after?: string; text: string }[] = [];
   let count = 0;
   if (first) {
-    notes.push({ on: of(first.on), text: first.text });
+    notes.push({ on: [of(first.on)], text: first.text });
     seen.add(of(first.on));
   }
   const items = (list: readonly Tree[]): SequenceItem[] =>
@@ -514,7 +514,7 @@ const diagrams: fc.Arbitrary<SequenceDiagram> = record(
       seen.add(from).add(to);
       const id = `m${count++}`;
       if (item.note) {
-        notes.push({ on: of(item.note.on), after: id, text: item.note.text });
+        notes.push({ on: [of(item.note.on)], after: id, text: item.note.text });
         seen.add(of(item.note.on));
       }
       return {

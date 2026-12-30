@@ -92,8 +92,8 @@ describe('parseStateDiagram', () => {
     ['a state without id', `${HEAD}states: [{name: S}]`, ['states', 0, 'id'], /not empty/],
     ['a state without name', `${HEAD}states: [{id: s}]`, ['states', 0, 'name'], /not empty/],
     [
-      'a history state',
-      `${HEAD}states: [{id: s, type: history}]`,
+      'a type that is none',
+      `${HEAD}states: [{id: s, type: junction}]`,
       ['states', 0, 'type'],
       /states\[0\]\.type must be one of state, initial, final/,
     ],

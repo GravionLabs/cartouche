@@ -3,6 +3,7 @@ import {
   type Branch,
   type Note,
   type Participant,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceItem,
   isFragment,
@@ -23,13 +24,15 @@ export function serializeSequenceDiagramJson(diagram: SequenceDiagram): string {
 }
 
 function documentEntry(diagram: SequenceDiagram): object {
-  const { kind, version, name, description } = diagram;
+  const { kind, version, name, description, numbered } = diagram;
   return omitUnset({
     kind,
     version,
     name,
     description,
+    numbered: numbered || undefined,
     participants: diagram.participants.map(participantEntry),
+    groups: diagram.groups?.map(groupEntry),
     messages: diagram.messages.map(itemEntry),
     notes: diagram.notes?.map(noteEntry),
   });
@@ -37,6 +40,10 @@ function documentEntry(diagram: SequenceDiagram): object {
 
 function participantEntry({ id, name, kind }: Participant): object {
   return { id, name, kind };
+}
+
+function groupEntry({ id, name, color, participants }: ParticipantGroup): object {
+  return omitUnset({ id, name, color, participants });
 }
 
 function itemEntry(item: SequenceItem): object {
@@ -61,5 +68,5 @@ function branchEntry({ label, messages }: Branch): object {
 }
 
 function noteEntry({ on, after, text }: Note): object {
-  return omitUnset({ on, after, text });
+  return omitUnset({ on: on.length === 1 ? on[0] : on, after, text });
 }

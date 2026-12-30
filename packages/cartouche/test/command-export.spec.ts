@@ -13,12 +13,25 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderPng } from '../src/png';
 import { call } from './command-run';
 
 // The renderer and its fonts are in the built package only; what is written is what these tests ask.
+// It reduces a picture asked for more than 4 to 4, as the limit of the side does for a large one.
 vi.mock('../src/png', () => ({
-  renderPng: () => Promise.resolve({ content: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) }),
+  renderPng: vi.fn<
+    (
+      svg: string,
+      scale?: number,
+    ) => Promise<{ content: Uint8Array; reduced?: { to: number; asked: number } }>
+  >((_svg, scale = 2) =>
+    Promise.resolve(
+      scale > 4
+        ? { content: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), reduced: { to: 4, asked: scale } }
+        : { content: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) },
+    ),
+  ),
 }));
 
 let project: string;
@@ -136,6 +149,47 @@ describe('cartouche export into a folder', () => {
     expect(read(`same/${to}/shop${ending}`)).toBe(await single('a/shop.uml.yaml', '--to', to));
   });
 
+  it('leaves the background out with --background none, also for --check', async () => {
+    const args = ['a/shop.uml.yaml', '--to', 'svg', '--background', 'none'];
+
+    expect(await run(...args, '--out-dir', 'clear')).toEqual(quiet);
+    expect(read('clear/shop.svg')).toBe((await run(...args)).stdout);
+    expect(read('clear/shop.svg')).not.toBe(await single('a/shop.uml.yaml', '--to', 'svg'));
+
+    expect(await run(...args, '--out-dir', 'clear', '--check')).toEqual(quiet);
+    expect(await run(...args, '--out', 'clear/shop.svg', '--check')).toEqual(quiet);
+    expect(
+      await run('a/shop.uml.yaml', '--to', 'svg', '--out-dir', 'clear', '--check'),
+    ).toMatchObject({ status: 1 });
+  });
+
+  it.each<[string, string[], string]>([
+    ['another value', ['--to', 'svg', '--background', 'white'], 'Unknown background "white"'],
+    ...['mermaid', 'plantuml', 'md', 'json'].map((to): [string, string[], string] => [
+      `--to ${to}`,
+      ['--to', to, '--background', 'none'],
+      '"--background" is for svg and png.',
+    ]),
+  ])('exits 2 for --background with %s, with --out and --out-dir', async (_, args, message) => {
+    for (const where of [
+      ['--out', 'wrong.out'],
+      ['--out-dir', 'wrong'],
+    ]) {
+      const { status, stdout, stderr } = await run('a/shop.uml.yaml', ...args, ...where);
+
+      expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+      expect(stderr).toContain(message);
+      expect(existsSync(join(cwd, where[1]!))).toBe(false);
+    }
+  });
+
+  it.each(['lint', 'convert', 'diff'])('has no --background for %s', async (command) => {
+    const { status, stderr } = await cartouche(command, 'x', '--background', 'none');
+
+    expect(status).toBe(2);
+    expect(stderr).toContain(`"${command}" has no option "--background".`);
+  });
+
   it('names the picture of a Markdown page after its diagram', async () => {
     expect(await run('a/shop.uml.yaml', '--to', 'md', '--out-dir', 'page')).toEqual(quiet);
     expect(read('page/shop.md')).toContain('(shop.svg)');
@@ -165,6 +219,30 @@ describe('cartouche export into a folder', () => {
     expect(read('themes/shop-dark.svg')).toBe(
       await single('a/shop.uml.yaml', '--to', 'svg', '--theme', 'dark'),
     );
+  });
+
+  it('names the one picture for both themes "auto", also for --check', async () => {
+    const args = ['a/shop.uml.yaml', '--theme', 'auto', '--name', '{name}-{theme}'];
+    const svg = [...args, '--to', 'svg', '--out-dir', 'both'];
+
+    expect(await run(...svg)).toEqual(quiet);
+    expect(await run(...args, '--to', 'md', '--out-dir', 'both')).toEqual(quiet);
+
+    expect(listed('both')).toEqual(['shop-auto.md', 'shop-auto.svg']);
+    expect(read('both/shop-auto.md')).toContain('(shop-auto.svg)');
+    expect(read('both/shop-auto.svg')).toContain('prefers-color-scheme');
+    expect(await run(...svg, '--check')).toEqual(quiet);
+  });
+
+  it('exits 2 for --theme auto with png, with --out and --out-dir', async () => {
+    for (const where of ['--out', '--out-dir']) {
+      const args = ['--to', 'png', '--theme', 'auto', where, 'wrong-theme'];
+      const { status, stdout, stderr } = await run('a/shop.uml.yaml', ...args);
+
+      expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+      expect(stderr).toContain('"--theme auto" is not for png, whose colors cannot follow');
+      expect(existsSync(join(cwd, 'wrong-theme'))).toBe(false);
+    }
   });
 
   it.each([
@@ -482,5 +560,104 @@ describe('cartouche and a PNG', () => {
 
     expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
     expect(stderr).toContain('A PNG is not text');
+  });
+});
+
+describe('cartouche export --scale', () => {
+  beforeEach(() => {
+    vi.mocked(renderPng).mockClear();
+  });
+
+  const scalesAsked = () => vi.mocked(renderPng).mock.calls.map(([, scale]) => scale);
+
+  it('draws the PNG at the scale asked for, and at two without it', async () => {
+    expect((await cartouche('export', 'valid.uml.yaml', '--to', 'png')).status).toBe(0);
+    expect(
+      (await cartouche('export', 'valid.uml.yaml', '--to', 'png', '--scale', '0.5')).status,
+    ).toBe(0);
+
+    expect(scalesAsked()).toEqual([2, 0.5]);
+  });
+
+  it('accepts the limits of the scale', async () => {
+    expect(
+      (await cartouche('export', 'valid.uml.yaml', '--to', 'png', '--scale', '8')).status,
+    ).toBe(0);
+    expect(
+      (await cartouche('export', 'valid.uml.yaml', '--to', 'png', '--scale', '0.5')).status,
+    ).toBe(0);
+
+    expect(scalesAsked()).toEqual([8, 0.5]);
+  });
+
+  it.each(['0.4', '8.5', '0', '-1', 'x', '', 'Infinity'])(
+    'exits 2 for the scale %j',
+    async (scale) => {
+      const { status, stdout, stderr } = await cartouche(
+        'export',
+        'valid.uml.yaml',
+        '--to',
+        'png',
+        `--scale=${scale}`,
+      );
+
+      expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+      expect(stderr).toContain(`"--scale ${scale}" is not a number from 0.5 to 8.`);
+      expect(scalesAsked()).toEqual([]);
+    },
+  );
+
+  it.each(['svg', 'mermaid', 'json'])('exits 2 with --to %s', async (to) => {
+    const { status, stdout, stderr } = await cartouche(
+      'export',
+      'valid.uml.yaml',
+      '--to',
+      to,
+      '--scale',
+      '2',
+    );
+
+    expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+    expect(stderr).toContain(`"--scale" does not go with --to ${to}; it is for png.`);
+  });
+
+  it('is an option of export only', async () => {
+    const { status, stderr } = await call(
+      ['diff', 'valid.uml.yaml', 'info.uml.yaml', '--to', 'svg', '--scale', '2'],
+      { cwd: project },
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toContain('"diff" has no option "--scale".');
+  });
+
+  it('reports a PNG reduced by the limit with the scale asked for', async () => {
+    const { status, stdout, stderr } = await cartouche(
+      'export',
+      'valid.uml.yaml',
+      '--to',
+      'png',
+      '--scale',
+      '8',
+    );
+
+    expect({ status, stdout }).toEqual({ status: 0, stdout: expect.any(String) });
+    expect(stderr).toBe(
+      'cartouche: The PNG is reduced to 4.00 times the size of the SVG instead of 8, to stay within 16384 px per side.\n',
+    );
+  });
+
+  it('writes a PNG at the scale asked for into a folder', async () => {
+    const cwd = mkdtempSync(join(project, 'scale-'));
+    writeFileSync(join(cwd, 'shop.uml.yaml'), VALID);
+
+    const { status } = await call(
+      ['export', 'shop.uml.yaml', '--to', 'png', '--out-dir', 'pics', '--scale', '3'],
+      { cwd },
+    );
+
+    expect(status).toBe(0);
+    expect(existsSync(join(cwd, 'pics', 'shop.png'))).toBe(true);
+    expect(scalesAsked()).toEqual([3]);
   });
 });

@@ -1,7 +1,10 @@
 // What the canvas shows of a sequence diagram: every place comes from the layout of the core.
 import {
+  covered,
   isFragment,
   layoutSequenceDiagram,
+  messageNumbers,
+  numberedText,
   participantsOf,
   type Fragment,
   PARTICIPANT_ICONS,
@@ -13,6 +16,7 @@ import {
 } from '@gravionlabs/cartouche-uml';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import type { CanvasConnection, CanvasGroup, CanvasNode } from '../../canvas/canvas-model';
+import { accentOf } from '../accent';
 import { entriesIn, fragmentsOf, messagesIn, notesOf, refsIn } from './edits';
 
 /** Room below the arrow of a message, so that the line lies inside its node. */
@@ -44,6 +48,8 @@ export interface ParticipantNode extends CanvasNode {
 export interface MessageNode extends CanvasNode {
   readonly type: 'message';
   readonly text: string;
+  /** The text as it is shown, with the number of a numbered diagram at its start. */
+  readonly shown: string;
   /** Text to the right of the loop of a message to oneself; otherwise centered above the arrow. */
   readonly textLeft?: number;
   readonly width: number;
@@ -69,6 +75,7 @@ export type SequenceNode = ParticipantNode | MessageNode | ReferenceNode | NoteN
 
 /** The frame of a fragment; it lies behind the lifelines, a nested one above the one around it. */
 export interface FrameGroup extends CanvasGroup {
+  readonly type: 'fragment';
   readonly operator: string;
   /** The condition of the first branch. */
   readonly condition?: string;
@@ -76,8 +83,16 @@ export interface FrameGroup extends CanvasGroup {
   readonly dividers: readonly { readonly y: number; readonly condition?: string }[];
 }
 
+/** The box of a group of participants, behind everything else; it is selected by its name. */
+export interface ParticipantBox extends CanvasGroup {
+  readonly type: 'participants';
+  readonly name: string;
+  /** The color of its border as a CSS value; absent for the usual one. */
+  readonly accent?: string;
+}
+
 export interface Scene {
-  readonly groups: readonly FrameGroup[];
+  readonly groups: readonly (ParticipantBox | FrameGroup)[];
   readonly nodes: readonly SequenceNode[];
   readonly connections: readonly CanvasConnection[];
 }
@@ -114,6 +129,7 @@ export interface Reached {
 export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
   const layout = layoutSequenceDiagram(diagram);
   const names = new Map(diagram.participants.map(({ id, name }) => [id, name]));
+  const numbers = messageNumbers(diagram);
   // What has no place, because it names something unknown, is not shown.
   const messages = messagesIn(diagram.messages).filter(({ id }) => layout.routes.has(id));
 
@@ -123,11 +139,12 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
   const later = (id: string) => !!reached && !reached.seen.has(id);
   const marked = (name: string, mark: string | false) => (mark ? `${name} ${mark}` : name);
   const frames = fragmentsOf(diagram);
-  const groups = frames.map(({ fragment, elementId }): FrameGroup => {
+  const fragments = frames.map(({ fragment, elementId }): FrameGroup => {
     const box = layout.elements.get(elementId)!;
     const branches = fragment.else ?? [];
     const conditions = [fragment, ...branches].flatMap(({ label }) => label ?? []);
     return {
+      type: 'fragment',
       id: elementId,
       // The innermost of those before it that hold it.
       parentId: frames.filter((other) => holds(other.fragment, fragment)).at(-1)?.elementId,
@@ -148,9 +165,27 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
       })),
     };
   });
+  const boxes = (diagram.groups ?? []).flatMap((group): ParticipantBox[] => {
+    const box = layout.elements.get(group.id);
+    if (!box) return [];
+    const members = covered(diagram.participants, group.participants).map(({ name }) => name);
+    return [
+      {
+        type: 'participants',
+        id: group.id,
+        position: { x: box.x, y: box.y },
+        size: { width: box.width, height: box.height },
+        label: `Group ${group.name}: ${members.join(', ')}`,
+        className: 'cx-seq-group',
+        draggable: false,
+        name: group.name,
+        accent: group.color && accentOf(group.color),
+      },
+    ];
+  });
   // Lifelines and activations are hidden behind the labels of frames and behind references.
   const labelBoxes = [
-    ...groups.flatMap(labelsOf),
+    ...fragments.flatMap(labelsOf),
     ...refs.map(({ id }) => layout.elements.get(id)!),
   ];
 
@@ -195,12 +230,13 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
     const start = route[0]!;
     const end = route.at(-1)!;
     const self = from === to;
+    const number = numbers.get(id);
     return {
       type: 'message',
       id,
       position: { x: box.x, y: box.y },
       label:
-        `Message ${index + 1} of ${messages.length}: ${text || 'no text'}, ${MESSAGE_WORDS[kind]} ` +
+        `Message ${index + 1} of ${messages.length}: ${numberedText(text || 'no text', number)}, ${MESSAGE_WORDS[kind]} ` +
         `from ${names.get(from)} to ${names.get(to)}`,
       className: marked(
         'cx-seq-message',
@@ -208,6 +244,7 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
       ),
       ...(reached && { draggable: false }),
       text,
+      shown: numberedText(text, number),
       textLeft: self ? Math.max(...route.map((point) => point.x)) + 8 - box.x : undefined,
       width: box.width,
       height: box.height + BELOW,
@@ -279,7 +316,7 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
         type: 'note',
         id: elementId,
         position: { x: box.x, y: box.y },
-        label: `Note at ${names.get(note.on)}: ${note.text}`,
+        label: `Note ${noteAt(note.on.flatMap((id) => names.get(id) ?? []))}: ${note.text}`,
         className: marked(
           'cx-seq-note',
           note.after !== undefined && later(note.after) && 'cx-walk-later',
@@ -294,7 +331,11 @@ export function buildScene(diagram: SequenceDiagram, reached?: Reached): Scene {
     ];
   });
 
-  return { groups, nodes: [...participants, ...references, ...nodes, ...notes], connections };
+  return {
+    groups: [...boxes, ...fragments],
+    nodes: [...participants, ...references, ...nodes, ...notes],
+    connections,
+  };
 }
 
 /** Whether a fragment holds another one, however deep. */
@@ -347,3 +388,7 @@ function maskAround(line: Rect, labels: readonly Rect[]): string | undefined {
   });
   return `linear-gradient(to bottom, ${stops.join(', ')})`;
 }
+
+/** `at A` for one participant, `over A, B` for several. */
+const noteAt = (names: readonly string[]): string =>
+  `${names.length > 1 ? 'over' : 'at'} ${names.join(', ')}`;

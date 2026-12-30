@@ -35,6 +35,7 @@ import type {
   CanvasLink,
   CanvasMove,
   CanvasNode,
+  CanvasOpenLine,
   CanvasRelink,
 } from '../../canvas/canvas-model';
 import { CanvasNodeTemplate, CanvasLineFieldTemplate } from '../../canvas/canvas-node-template';
@@ -54,6 +55,7 @@ import { copyText, duplicate, pasteText } from './er-clipboard';
 import { ADD_ATTRIBUTE, ADD_BESIDE, DUPLICATE, EDIT_LABEL, MOVE_SELECTION } from './er-shortcuts';
 import {
   addAttributeLine,
+  addEntityAt,
   addEntityBeside,
   addNewEntity,
   attributeLine,
@@ -284,10 +286,10 @@ export class ErCanvas {
     change: changeLabel,
   });
 
-  /** A line that was drawn and waits for its cardinalities. */
-  protected readonly drawn = signal<(CanvasLink & { from: string; to: string }) | undefined>(
-    undefined,
-  );
+  /** A line that was drawn, or let go on the empty canvas, and waits for its cardinalities. */
+  protected readonly drawn = signal<
+    ((CanvasLink | CanvasOpenLine) & { from: string; to: string }) | undefined
+  >(undefined);
 
   protected readonly empty = computed(() => this.store.model().entities.length === 0);
 
@@ -321,6 +323,7 @@ export class ErCanvas {
     rename: (id: string) => {
       if (!this.store.locked()) this.editName(id);
     },
+    nameAdded: (id: string) => this.openName(id),
   };
 
   protected onKey(event: KeyboardEvent): void {
@@ -354,14 +357,15 @@ export class ErCanvas {
       id = result.id;
       return result.diagram;
     });
-    if (id === undefined) return;
-    this.added = this.store.model();
+    if (id !== undefined) this.nameAdded(id, `added beside ${beside.name}`);
+  }
+
+  /** Selects, shows and tells of an entity that was just added, and names it in the same step. */
+  private nameAdded(id: string, told: string): void {
     this.selection.set([id]);
     this.canvas().revealWhenDrawn(this.layout().elements.get(id)!);
-    // Only then the field: the flow sorts a new card among the others, which takes its focus.
-    this.canvas().afterSorted(() => this.renaming.set(id));
-    const name = this.nameOf(id);
-    this.announce(`${name} added beside ${beside.name}. Type its name, then press Enter.`);
+    this.openName(id);
+    this.announce(`${this.nameOf(id)} ${told}. Type its name, then press Enter.`);
   }
 
   private startRename(event: KeyboardEvent): void {
@@ -645,6 +649,13 @@ export class ErCanvas {
     this.renaming.set(id);
   }
 
+  /** Shows the field of an element that was just added, so that naming it is part of adding it. */
+  private openName(id: string): void {
+    this.added = this.store.model();
+    // Only then the field: the flow sorts a new card among the others, which takes its focus.
+    this.canvas().afterSorted(() => this.renaming.set(id));
+  }
+
   private nameOf(id: string): string {
     return this.store.model().entities.find((e) => e.id === id)?.name ?? '';
   }
@@ -706,10 +717,24 @@ export class ErCanvas {
     if (from && to) this.drawn.set({ ...link, from, to });
   }
 
+  /** A relationship let go on the empty canvas: asks the cardinalities, then adds an entity there. */
+  protected onLineLetGo(line: CanvasOpenLine): void {
+    const from = this.nameOf(line.sourceId);
+    if (from && !this.unchangeable()) this.drawn.set({ ...line, from, to: 'the new entity' });
+  }
+
+  private unchangeable(): boolean {
+    return this.viewMode.on() || this.store.locked();
+  }
+
   protected onCardinality(cardinality: Cardinalities): void {
     const link = this.drawn();
     this.drawn.set(undefined);
     if (!link) return;
+    if ('at' in link) {
+      this.addAt(link, cardinality);
+      return;
+    }
     let added: string | undefined;
     this.store.apply((model) => {
       const result = relate(model, link, cardinality);
@@ -719,6 +744,19 @@ export class ErCanvas {
     if (added === undefined) return;
     this.selection.set([added]);
     this.announce(`Relationship from ${link.from} to ${link.to} added`);
+  }
+
+  private addAt(line: CanvasOpenLine & { from: string }, cardinality: Cardinalities): void {
+    // Also what has changed while the dialog was open.
+    if (this.unchangeable()) return;
+    const gap = this.grid.snap() ? this.grid.gap() : undefined;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addEntityAt(model, { ...line, cardinality, gap });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added !== undefined) this.nameAdded(added, `added after ${line.from}`);
   }
 
   protected onCancel(): void {

@@ -1,6 +1,6 @@
 // What the canvases of the kinds with elements inside others have in common: the clipboard, renaming,
-// the keys, moving the selection, dragging into another element, and the boxes to draw. A kind says
-// what only it knows, and makes the object with it.
+// the keys, moving the selection, dragging into another element, adding where a line is let go, and
+// the boxes to draw. A kind says what only it knows, and makes the object with it.
 import { computed, DOCUMENT, ElementRef, inject, type Signal, signal } from '@angular/core';
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { ancestorsOf, nestingOf } from '@gravionlabs/cartouche-uml';
@@ -20,6 +20,7 @@ import {
   type NestedElement,
   type NestedKind,
 } from './nested-changes';
+import { NextOnLine, type NextOnLineKind } from './next-on-line';
 import { RenameInPlace } from './rename-in-place';
 
 /** How a kind draws its elements; `C` is what its template shows of one. */
@@ -59,7 +60,10 @@ export function nestedBoxes<E extends NestedElement, C extends object>(
   elements: readonly E[],
   rects: ReadonlyMap<string, Rect>,
   drawing: NestedDrawing<E, C>,
-): { readonly nodes: readonly NestedNode<C>[]; readonly groups: readonly NestedGroup<C>[] } {
+): {
+  readonly nodes: readonly NestedNode<C>[];
+  readonly groups: readonly NestedGroup<C>[];
+} {
   const nesting = nestingOf(elements);
   const nodes: NestedNode<C>[] = [];
   const groups: { readonly group: NestedGroup<C>; readonly depth: number }[] = [];
@@ -117,6 +121,12 @@ export interface NestedCanvasOptions<D, E extends NestedElement, C extends objec
   /** Removes elements and relations. */
   remove(diagram: D, ids: readonly string[]): D;
   addBeside(diagram: D, beside: string): Added<D>;
+  /** What is told of the element that was added so; without it, that it was added beside. */
+  told?(name: string, other: string, beside: string): string;
+  /** A second key that adds, which asks for the type. */
+  readonly choose?: { readonly shortcut: Shortcut; run(): void };
+  /** What the key that adds does in an empty diagram, for a kind with a start. */
+  addStart?(): void;
 }
 
 /**
@@ -142,6 +152,7 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
     readonly clipboard: DiagramClipboard;
     readonly canRename: (id: string) => boolean;
     readonly rename: (id: string) => void;
+    readonly nameAdded: (id: string) => void;
   };
 
   private readonly boxes = computed(() =>
@@ -192,20 +203,46 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
       clipboard: this.clipboard,
       canRename: (id) => this.renaming.can(id),
       rename: (id) => this.renaming.start(id),
+      nameAdded: (id) => this.renaming.nameIfNamed(id),
     };
 
     onDiagramKeys(
-      [shortcuts.addBeside, shortcuts.moveSelection],
+      [shortcuts.addBeside, shortcuts.moveSelection, ...(of.choose ? [of.choose.shortcut] : [])],
       () => of.canvas().connecting(),
       (shortcut, event) => {
         if (shortcut === shortcuts.moveSelection) this.moveSelected(event.key);
-        else this.renaming.addBeside((diagram, beside) => of.addBeside(diagram, beside));
+        else if (shortcut === of.choose?.shortcut) of.choose.run();
+        else if (of.addStart && this.empty()) of.addStart();
+        else {
+          this.renaming.addBeside(
+            (diagram, beside) => of.addBeside(diagram, beside),
+            of.told && ((name, other, beside) => of.told!(name, other, beside)),
+          );
+        }
       },
     );
   }
 
   announce(message: string): void {
     this.spoken.announce(message);
+  }
+
+  /** For a field of the canvas component: what a line let go on the empty canvas adds. */
+  nextOnLine<T extends string, K extends string>(
+    next: NextOnLineKind<D, E, T, K>,
+  ): NextOnLine<D, E, T, K> {
+    const { store, selection } = this.of;
+    return new NextOnLine<D, E, T, K>({
+      ...next,
+      store,
+      selection,
+      canvas: () => this.of.canvas(),
+      announce: (message) => this.announce(message),
+      name: (id, _relationId, told) => {
+        this.renaming.nameAdded(id);
+        this.announce(`${told}. Type its name, then press Enter.`);
+      },
+    });
   }
 
   elementOf(id: string): E | undefined {
@@ -226,7 +263,9 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
       ids: selection.ids(),
       elements: kind.elements,
       rects: kind.rects,
-      move: (diagram, moves) => ({ diagram: movedInDiagram(kind, diagram, moves) }),
+      move: (diagram, moves) => ({
+        diagram: movedInDiagram(kind, diagram, moves),
+      }),
       nameOf: kind.nameOf,
       things: 'elements',
       reveal: (rect) => this.of.canvas().reveal(rect, false),
@@ -256,7 +295,7 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
     this.of.selection.clear();
   }
 
-  /** For the button of an empty diagram: adds an element, selects it and shows it. */
+  /** For a button or the key of an empty diagram: adds an element, selects it and shows it. */
   addFirst(add: (diagram: D) => Added<D>): void {
     let added: string | undefined;
     this.of.store.apply((diagram) => {

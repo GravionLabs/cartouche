@@ -2,7 +2,7 @@
 // app, and others for the display and the session bus, which only run what they are given.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -48,7 +48,7 @@ void test('the app has a home and settings of its own, which are removed', linux
      ${reports}`,
   );
   assert.equal(status, 0, written);
-  const home = spawnSync('cat', [join(folder, 'home')], { encoding: 'utf8' }).stdout.trim();
+  const home = readFileSync(join(folder, 'home'), 'utf8').trim();
   assert.notEqual(home, process.env.HOME);
   assert.equal(existsSync(home), false);
 });

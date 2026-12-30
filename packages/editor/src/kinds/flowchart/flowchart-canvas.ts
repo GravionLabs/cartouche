@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   viewChild,
   ViewEncapsulation,
@@ -11,8 +12,10 @@ import {
   type Flowchart,
   FLOWCHART_CARD,
   FLOWCHART_MARKERS,
+  FLOWCHART_SHAPES,
   type FlowchartNode,
   flowchartOutline,
+  type FlowchartShape,
   flowchartSize,
   layoutFlowchart,
   shapeOf,
@@ -24,6 +27,7 @@ import type {
   CanvasConnection,
   CanvasLink,
   CanvasMove,
+  CanvasOpenLine,
   CanvasRelink,
 } from '../../canvas/canvas-model';
 import {
@@ -31,26 +35,38 @@ import {
   CanvasLineFieldTemplate,
   CanvasNodeTemplate,
 } from '../../canvas/canvas-node-template';
+import { GridPreference } from '../../canvas/grid-preference';
+import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { accentOf } from '../accent';
 import { onDiagramKeys } from '../diagram-keys';
+import { LineInsert } from '../line-insert';
 import { LineTextInPlace } from '../line-text-in-place';
 import { NestedCanvas } from '../nested-canvas';
+import { lineAhead, nextFrom, toldNext } from '../next-element';
+import { NextElementButton } from '../next-element-button';
+import { type NextElement, NextElementMenu } from '../next-element-menu';
 import { RenameField } from '../rename-field';
 import {
   addNewNode,
-  addNodeBeside,
+  addNextNode,
+  addNodeAfter,
+  addStartNode,
   changeLineText,
   connect,
   FLOWCHART_NESTING,
+  insertNode,
+  isEnd,
   moveLineEnd,
+  nextNodeOffer,
   removeElements,
   renameNode,
 } from './flowchart-changes';
 import { FLOWCHART_CLIPBOARD } from './flowchart-clipboard';
 import {
-  ADD_BESIDE,
+  ADD_NEXT,
+  CHOOSE_NEXT,
   DUPLICATE,
   EDIT_TEXT,
   GROUP,
@@ -84,6 +100,8 @@ interface Content {
     CanvasLineFieldTemplate,
     CanvasNodeTemplate,
     HxButton,
+    NextElementButton,
+    NextElementMenu,
     NgTemplateOutlet,
     RenameField,
   ],
@@ -103,11 +121,16 @@ export class FlowchartCanvas {
   private readonly store = inject<DocumentStore<Flowchart>>(DocumentStore);
   private readonly selection = inject(Selection);
   private readonly canvas = viewChild.required(Canvas);
+  protected readonly chooseShortcut = CHOOSE_NEXT;
+  private readonly nextMenu = viewChild.required<NextElementMenu<FlowchartShape>>(NextElementMenu);
+  private readonly grid = inject(GridPreference);
+  private readonly viewMode = inject(ViewMode);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly speech = inject(FlowchartSpeech);
 
   protected readonly card = FLOWCHART_CARD;
 
-  private readonly layout = computed(() => layoutFlowchart(this.store.model()));
+  protected readonly layout = computed(() => layoutFlowchart(this.store.model()));
 
   protected readonly nested = new NestedCanvas<Flowchart, FlowchartNode, Content>({
     store: this.store,
@@ -123,10 +146,13 @@ export class FlowchartCanvas {
     },
     rects: () => this.layout().elements,
     clipboard: FLOWCHART_CLIPBOARD,
-    shortcuts: { addBeside: ADD_BESIDE, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
+    shortcuts: { addBeside: ADD_NEXT, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
     rename: renameNode,
     remove: removeElements,
-    addBeside: addNodeBeside,
+    addBeside: addNodeAfter,
+    told: (name, other, source) => toldNext(isEnd(this.store.model(), source))(name, other),
+    choose: { shortcut: CHOOSE_NEXT, run: () => this.chooseNext() },
+    addStart: () => this.addStart(),
   });
 
   protected readonly markers = FLOWCHART_MARKERS;
@@ -158,6 +184,7 @@ export class FlowchartCanvas {
             key: 'label',
             text: label.text,
             position: { x: label.x, y: label.y },
+            size: label.box,
           })),
       };
     });
@@ -179,6 +206,20 @@ export class FlowchartCanvas {
     lineOf: (id) => this.connections().find((connection) => connection.id === id),
     change: changeLineText,
   });
+
+  private readonly insertMenu = viewChild.required<NextElementMenu<FlowchartShape>>('insertMenu');
+
+  protected readonly inserting = new LineInsert<Flowchart, FlowchartShape>({
+    store: this.store,
+    selection: this.selection,
+    renaming: this.nested.renaming,
+    canvas: () => this.canvas(),
+    menu: () => this.insertMenu(),
+    lines: () => this.connections(),
+    insert: (model, id, { type, ...place }) => insertNode(model, id, { shape: type, ...place }),
+  });
+
+  protected readonly menu = { ...this.nested.menu, entries: this.inserting.entries };
 
   constructor() {
     onDiagramKeys(
@@ -226,6 +267,71 @@ export class FlowchartCanvas {
     this.speech.announce(`Line ${ends} added`);
   }
 
+  protected readonly nextNodes: readonly NextElement<FlowchartShape>[] = FLOWCHART_SHAPES.map(
+    (type) => ({ type, label: SHAPE_TEXTS[type] }),
+  );
+
+  /** A line let go on the empty canvas: asks which node to add there. */
+  protected onLineLetGo(line: CanvasOpenLine): void {
+    if (this.unchangeable() || !nextNodeOffer(this.store.model(), line).menu) return;
+    this.nextMenu().open(line, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  /** The node the "+" adds after; a flowchart has no end nothing may follow. */
+  protected readonly followed = computed(() =>
+    nextFrom(
+      this.selection.ids(),
+      this.store.model().direction,
+      (id) => (this.nested.elementOf(id) ? this.nameOf(id) : undefined),
+      'node',
+    ),
+  );
+
+  /** The line the menu was opened for by key or with the "+". */
+  private keyed: CanvasOpenLine | undefined;
+
+  /** Shift+N and the "+": asks which node comes after the selected one. */
+  protected chooseNext(): void {
+    const [id, ...more] = this.selection.ids();
+    if (id === undefined || more.length > 0 || !this.nested.elementOf(id)) return;
+    if (this.unchangeable()) return;
+    const direction = this.store.model().direction ?? 'top-bottom';
+    const rect = this.layout().elements.get(id)!;
+    this.keyed = lineAhead(this.canvas(), this.element, id, rect, direction);
+    this.nextMenu().open(this.keyed, this.element.querySelector<HTMLElement>('f-flow')!);
+  }
+
+  protected addNext(line: CanvasOpenLine, shape: FlowchartShape): void {
+    // Also what has changed while the menu was open.
+    if (this.unchangeable()) return;
+    const { sourceId, at } = line;
+    if (line === this.keyed) {
+      this.nested.renaming.addFrom(
+        sourceId,
+        (model) => addNodeAfter(model, sourceId, shape),
+        toldNext(isEnd(this.store.model(), sourceId)),
+      );
+      return;
+    }
+    const gap = this.grid.snap() ? this.grid.gap() : undefined;
+    let added: string | undefined;
+    this.store.apply((model) => {
+      const result = addNextNode(model, { sourceId, shape, at, gap });
+      added = result.id;
+      return result.diagram;
+    });
+    if (added === undefined) return;
+    this.selection.set([added]);
+    this.canvas().revealWhenDrawn(this.layout().elements.get(added)!);
+    this.nested.renaming.nameAdded(added);
+    const message = `${this.nameOf(added)} added after ${this.nameOf(sourceId)}`;
+    this.nested.announce(`${message}. Type its name, then press Enter.`);
+  }
+
+  private unchangeable(): boolean {
+    return this.viewMode.on() || this.store.locked();
+  }
+
   protected onRelinked(change: CanvasRelink): void {
     if (this.store.locked()) return;
     const before = this.store.model();
@@ -236,8 +342,16 @@ export class FlowchartCanvas {
     );
   }
 
+  protected addStart(): void {
+    this.addFirst(addStartNode);
+  }
+
   protected addProcess(): void {
-    this.nested.addFirst((diagram) => addNewNode(diagram));
+    this.addFirst((diagram) => addNewNode(diagram));
+  }
+
+  private addFirst(add: (diagram: Flowchart) => { diagram: Flowchart; id?: string }): void {
+    this.nested.addFirst(add);
     // The diagram was empty; it stays so when the document takes no change.
     const [node] = this.store.model().nodes;
     if (node) this.speech.announce(`${nodeName(node)} added`);

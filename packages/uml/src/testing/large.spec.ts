@@ -6,7 +6,12 @@ import { sequenceElements } from '../sequence/elements';
 import { sequenceDiagramKind } from '../sequence/kind';
 import { type SequenceDiagram, isFragment, type SequenceItem } from '../sequence/model';
 import { activityDiagramKind } from '../activity/kind';
-import { largeActivityDiagram, largeClassDiagram, largeSequenceDiagram } from './large';
+import {
+  largeActivityDiagram,
+  largeClassDiagram,
+  largeNestedClassDiagram,
+  largeSequenceDiagram,
+} from './large';
 
 /** What the kind makes of a generated diagram. */
 function use<T, L extends DiagramLayout>(kind: DiagramKind<T, L>, model: T) {
@@ -36,6 +41,27 @@ function depth(items: readonly SequenceItem[]): number {
     ),
   );
 }
+
+describe('largeNestedClassDiagram', () => {
+  const model = largeNestedClassDiagram(200);
+
+  it('has the classes of the flat one, in packages three levels deep', () => {
+    expect(model.classes).toEqual(largeClassDiagram(200).classes);
+    const parentOf = new Map(model.packages.map(({ id, parent }) => [id, parent]));
+    expect(['pkg-20', 'module-4', 'system-2'].map((id) => parentOf.get(id))).toEqual([
+      'module-4',
+      'system-2',
+      undefined,
+    ]);
+  });
+
+  it('is drawn and read again as it was written, without findings', () => {
+    const { findings, reread, svg } = use(classDiagramKind, model);
+    expect(findings).toEqual([]);
+    expect(reread).toEqual(model);
+    expect(svg).toContain('<svg');
+  });
+});
 
 describe.each([50, 200, 500])('largeClassDiagram(%i)', (size) => {
   const model: ClassDiagram = largeClassDiagram(size);

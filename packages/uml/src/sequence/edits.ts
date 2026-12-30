@@ -12,9 +12,11 @@ import {
   type Message,
   type Note,
   type Participant,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceEntry,
   type SequenceItem,
+  covered,
   isFragment,
   isMessage,
   isRef,
@@ -27,6 +29,7 @@ export type NewParticipant = Omit<Participant, 'id'>;
 export type NewMessage = Omit<Message, 'id'>;
 export type NewInteractionRef = Omit<InteractionRef, 'id'>;
 export type NewFragment = Pick<Fragment, 'fragment' | 'label'>;
+export type NewGroup = Omit<ParticipantGroup, 'id'>;
 
 /** Where an entry goes in the lists of messages. */
 export interface Place {
@@ -36,6 +39,13 @@ export interface Place {
   readonly branch?: number;
   /** The position in the list; absent for its end. */
   readonly index?: number;
+}
+
+/** Switches the numbers of the messages on or off. */
+export function setSequenceNumbered(diagram: SequenceDiagram, numbered: boolean): SequenceDiagram {
+  if ((diagram.numbered ?? false) === numbered) return diagram;
+  const { numbered: _, ...rest } = diagram;
+  return numbered ? { ...rest, numbered } : rest;
 }
 
 export function addParticipant(diagram: SequenceDiagram, fields: NewParticipant): SequenceDiagram {
@@ -57,8 +67,8 @@ export function changeParticipant(
 }
 
 /**
- * Removes the participant with its messages and notes. A reference stays over its other
- * participants, if it has any.
+ * Removes the participant with its messages. A reference, note or group keeps its other participants,
+ * if it has any.
  */
 export function removeParticipant(diagram: SequenceDiagram, id: string): SequenceDiagram {
   const participants = diagram.participants.filter((p) => p.id !== id);
@@ -73,11 +83,75 @@ export function removeParticipant(diagram: SequenceDiagram, id: string): Sequenc
     });
     return same(items, next) ? items : next;
   });
-  const notes = diagram.notes?.filter((note) => note.on !== id);
-  return reanchored(diagram, { ...diagram, participants, messages }, notes);
+  const notes = diagram.notes?.flatMap((note): Note[] => {
+    if (!note.on.includes(id)) return [note];
+    const on = note.on.filter((other) => other !== id);
+    return on.length > 0 ? [{ ...note, on }] : [];
+  });
+  const groups = diagram.groups?.flatMap((group): ParticipantGroup[] => {
+    if (!group.participants.includes(id)) return [group];
+    const left = group.participants.filter((other) => other !== id);
+    return left.length > 0 ? [{ ...group, participants: left }] : [];
+  });
+  return reanchored(diagram, withGroups({ ...diagram, participants, messages }, groups), notes);
 }
 
-/** Puts the participant at this position from the left. */
+/**
+ * Groups these participants. Nothing changes unless there is a name, all of them are participants
+ * that stand beside each other, and none is in a group already.
+ */
+export function addGroup(diagram: SequenceDiagram, fields: NewGroup): SequenceDiagram {
+  const { name, color } = fields;
+  const chosen = new Set(fields.participants);
+  const at = diagram.participants.flatMap(({ id }, i) => (chosen.has(id) ? [i] : []));
+  const beside =
+    at.length === chosen.size && at.length > 0 && at.at(-1)! - at[0]! === at.length - 1;
+  const grouped = diagram.groups?.some((g) => g.participants.some((id) => chosen.has(id)));
+  if (!name || !beside || grouped) return diagram;
+  const participants = at.map((i) => diagram.participants[i]!.id);
+  const added = { id: newId(diagram, 'group'), name, ...(color && { color }), participants };
+  return withGroups(diagram, [...(diagram.groups ?? []), added]);
+}
+
+/** A group keeps its name rather than getting an empty one. */
+export function changeGroup(
+  diagram: SequenceDiagram,
+  id: string,
+  changes: SequenceChanges<Omit<NewGroup, 'participants'>>,
+): SequenceDiagram {
+  const before = diagram.groups ?? [];
+  const groups = before.map((g) =>
+    g.id === id ? changed(g, changes, ['name', 'color'], ['name']) : g,
+  );
+  return same(groups, before) ? diagram : withGroups(diagram, groups);
+}
+
+/** Takes the group apart; its participants stay. */
+export function removeGroup(diagram: SequenceDiagram, id: string): SequenceDiagram {
+  const before = diagram.groups ?? [];
+  const groups = before.filter((g) => g.id !== id);
+  return groups.length === before.length ? diagram : withGroups(diagram, groups);
+}
+
+/**
+ * Takes a participant at the edge of its group out of it, so that the others still stand beside
+ * each other; one between others stays in. A group goes with its last participant.
+ */
+export function leaveGroup(diagram: SequenceDiagram, participantId: string): SequenceDiagram {
+  const group = diagram.groups?.find((g) => g.participants.includes(participantId));
+  if (!group) return diagram;
+  const members = covered(diagram.participants, group.participants).map(({ id }) => id);
+  if (members[0] !== participantId && members.at(-1) !== participantId) return diagram;
+  const left = group.participants.filter((id) => id !== participantId);
+  return withGroups(
+    diagram,
+    diagram.groups!.flatMap((g) =>
+      g !== group ? [g] : left.length > 0 ? [{ ...g, participants: left }] : [],
+    ),
+  );
+}
+
+/** Puts the participant at this position from the left; {@link orderParticipants} says in which group. */
 export function moveParticipant(
   diagram: SequenceDiagram,
   id: string,
@@ -85,12 +159,88 @@ export function moveParticipant(
 ): SequenceDiagram {
   const moved = diagram.participants.find((p) => p.id === id);
   if (!moved) return diagram;
-  const participants = insert(
-    diagram.participants.filter((p) => p !== moved),
-    moved,
-    index,
-  );
-  return same(participants, diagram.participants) ? diagram : { ...diagram, participants };
+  const others = diagram.participants.filter((p) => p !== moved);
+  const order = insert(others, moved, index).map((p) => p.id);
+  return orderParticipants(diagram, order, [id]);
+}
+
+/**
+ * Puts the participants in the order of these ids, which has to name each of them once. Those in
+ * `moved` were taken to another place, and that place says in which group they are now, so that the
+ * participants of a group always stand beside each other:
+ *
+ * - between two participants of a group that were not moved, in that group;
+ * - else in their own group, as long as they stand beside a participant of it, or all of it moved:
+ *   it is then where its first participant is;
+ * - else in none.
+ *
+ * A group that loses its last participant is removed.
+ */
+export function orderParticipants(
+  diagram: SequenceDiagram,
+  order: readonly string[],
+  moved: readonly string[],
+): SequenceDiagram {
+  const byId = new Map(diagram.participants.map((p) => [p.id, p]));
+  const participants = [...new Set(order)].flatMap((id) => byId.get(id) ?? []);
+  if (participants.length !== byId.size || same(participants, diagram.participants)) return diagram;
+  const next = { ...diagram, participants };
+  if (!diagram.groups) return next;
+
+  const ids = participants.map(({ id }) => id);
+  const groupOf = groupsAfterMove(diagram.groups, ids, new Set(moved));
+  const groups = diagram.groups.flatMap((group): ParticipantGroup[] => {
+    const { participants: before } = group;
+    const stay = before.filter((id) => !groupOf.has(id) || groupOf.get(id) === group.id);
+    const join = ids.filter((id) => groupOf.get(id) === group.id && !before.includes(id));
+    if (join.length === 0 && stay.length === before.length) return [group];
+    const after = [...stay, ...join];
+    return after.length > 0 ? [{ ...group, participants: after }] : [];
+  });
+  return withGroups(next, groups);
+}
+
+/** The id of the group each moved participant is in afterwards, `undefined` for none. */
+function groupsAfterMove(
+  groups: readonly ParticipantGroup[],
+  order: readonly string[],
+  moved: ReadonlySet<string>,
+): ReadonlyMap<string, string | undefined> {
+  const own = new Map<string, string>();
+  for (const { id, participants } of groups) {
+    for (const member of participants) if (!own.has(member)) own.set(member, id);
+  }
+  const settled = new Map<string, string | undefined>();
+  const stayed = order.filter((id) => !moved.has(id));
+  for (const id of stayed) settled.set(id, own.get(id));
+
+  let before = 0;
+  for (const id of order) {
+    if (!moved.has(id)) {
+      before += 1;
+      continue;
+    }
+    const [left, right] = [stayed[before - 1], stayed[before]];
+    const around = left === undefined ? undefined : own.get(left);
+    if (around !== undefined && right !== undefined && own.get(right) === around) {
+      settled.set(id, around);
+    }
+  }
+  const present = new Set(settled.values());
+  for (const id of order) {
+    const group = own.get(id);
+    if (settled.has(id) || group === undefined || present.has(group)) continue;
+    settled.set(id, group);
+    present.add(group);
+  }
+  for (const line of [order, [...order].reverse()]) {
+    line.forEach((id, i) => {
+      const group = own.get(id);
+      if (settled.has(id) || group === undefined || i === 0) return;
+      if (settled.get(line[i - 1]!) === group) settled.set(id, group);
+    });
+  }
+  return new Map([...moved].map((id) => [id, settled.get(id)]));
 }
 
 /** Both ends have to be participants of the diagram. */
@@ -155,13 +305,8 @@ export function changeInteractionRef(
       if (!isRef(item) || item.id !== id) return item;
       const { over, ...rest } = changes;
       const result = changed(item, rest, ['ref', 'file'], ['ref']);
-      const listed = over && [...new Set(over)];
-      const fine =
-        listed &&
-        listed.length > 0 &&
-        listed.every((end) => item.over.includes(end) || isParticipant(diagram, end)) &&
-        !same(listed, item.over);
-      return fine ? { ...result, over: listed } : result;
+      const listed = relisted(diagram, item.over, over);
+      return listed ? { ...result, over: listed } : result;
     });
     return same(items, next) ? items : next;
   });
@@ -303,14 +448,22 @@ export function removeBranch(
   return next === diagram ? diagram : reanchored(diagram, next, next.notes);
 }
 
-/** `on` has to be a participant of the diagram, and `after`, if given, a message. */
+/**
+ * Every participant of `on` has to be one of the diagram, there has to be one, and `after`, if given,
+ * has to be a message.
+ */
 export function addNote(diagram: SequenceDiagram, fields: Note): SequenceDiagram {
   const { on, after, text } = fields;
-  if (!text || !isParticipant(diagram, on) || !isAnchor(diagram, after)) return diagram;
-  const added: Note = after ? { on, after, text } : { on, text };
+  const known = on.length > 0 && on.every((id) => isParticipant(diagram, id));
+  if (!text || !known || !isAnchor(diagram, after)) return diagram;
+  const listed = [...new Set(on)];
+  const added: Note = after ? { on: listed, after, text } : { on: listed, text };
   return { ...diagram, notes: [...(diagram.notes ?? []), added] };
 }
 
+/**
+ * A participant that is new in `on` has to be one of the diagram; an empty `on` changes nothing.
+ */
 export function changeNote(
   diagram: SequenceDiagram,
   elementId: string,
@@ -318,12 +471,15 @@ export function changeNote(
 ): SequenceDiagram {
   const index = noteIndex(diagram, elementId);
   if (index === undefined) return diagram;
-  if (changes.on && !isParticipant(diagram, changes.on)) return diagram;
+  const { on, ...rest } = changes;
   if (!isAnchor(diagram, changes.after)) return diagram;
   const before = diagram.notes!;
-  const after = before.map((note, i) =>
-    i === index ? changed(note, changes, ['on', 'after', 'text'], ['on', 'text']) : note,
-  );
+  const after = before.map((note, i) => {
+    if (i !== index) return note;
+    const result = changed(note, rest, ['after', 'text'], ['text']);
+    const listed = relisted(diagram, note.on, on);
+    return listed ? { ...result, on: listed } : result;
+  });
   return same(before, after) ? diagram : { ...diagram, notes: after };
 }
 
@@ -334,6 +490,23 @@ export function removeNote(diagram: SequenceDiagram, elementId: string): Sequenc
     diagram,
     diagram.notes!.filter((_, i) => i !== index),
   );
+}
+
+/**
+ * The list of participants of a reference or note after a change: nothing when it stays as it is,
+ * would be empty, or gains one the diagram does not have.
+ */
+function relisted(
+  diagram: SequenceDiagram,
+  before: readonly string[],
+  given: readonly string[] | undefined,
+): readonly string[] | undefined {
+  const listed = [...new Set(given)];
+  const fine =
+    listed.length > 0 &&
+    listed.every((end) => before.includes(end) || isParticipant(diagram, end)) &&
+    !same(listed, before);
+  return fine ? listed : undefined;
 }
 
 const MESSAGE_FIELDS = ['from', 'to', 'text', 'kind', 'activate'];
@@ -399,6 +572,15 @@ export function rebuild(
   // `change` finds entries by identity; where an inner list changed, the fragment is a copy.
   const result = change(same(items, inner) ? items : inner, owner, branch);
   return same(items, result) ? items : result;
+}
+
+/** The diagram with these groups; absent rather than empty. */
+function withGroups(
+  diagram: SequenceDiagram,
+  groups: readonly ParticipantGroup[] | undefined,
+): SequenceDiagram {
+  const { groups: _, ...rest } = diagram;
+  return groups && groups.length > 0 ? { ...rest, groups } : rest;
 }
 
 /** The diagram with these notes; absent rather than empty. */
@@ -535,15 +717,16 @@ const isAnchor = (diagram: SequenceDiagram, id: string | undefined): boolean =>
   !id || allEntries(diagram.messages).some((entry) => entry.id === id);
 
 /**
- * The ids of all participants and messages. Ids that are only referred to are taken too, so that a
+ * The ids of all participants, groups and messages. Ids that are only referred to are taken too, so that a
  * new element does not silently repair a dangling reference.
  */
 export function takenIds(diagram: SequenceDiagram): Set<string> {
   return new Set(
     [
       ...diagram.participants.map(({ id }) => id),
+      ...(diagram.groups ?? []).flatMap(({ id, participants }) => [id, ...participants]),
       ...allEntries(diagram.messages).flatMap((entry) => [entry.id, ...participantsOf(entry)]),
-      ...(diagram.notes ?? []).flatMap(({ on, after }) => [on, after]),
+      ...(diagram.notes ?? []).flatMap(({ on, after }) => [...on, after]),
     ].filter((id) => id !== undefined),
   );
 }

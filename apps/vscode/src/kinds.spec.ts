@@ -1,5 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { fenceLanguages } from '@gravionlabs/cartouche-markdown';
 import { diagramEnding, kindRegistry, yamlEnding } from './kinds';
+
+describe('kindRegistry', () => {
+  it('gives the Markdown preview its fences', () => {
+    expect(fenceLanguages(kindRegistry)).toEqual(['uml', 'er', 'c4', 'mindmap', 'flow']);
+  });
+});
 
 describe('diagramEnding', () => {
   it.each([

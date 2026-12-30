@@ -19,14 +19,23 @@ import {
   moveFlowchartNode,
   removeFlowchartLine,
   removeFlowchartNode,
+  shapeOf,
   setFlowchartDirection,
   setFlowchartParent,
   setFlowchartSpacing,
   ungroupFlowchartNodes,
 } from '@gravionlabs/cartouche-flowchart';
-import type { Alignment, Axis, Direction, Spacing } from '@gravionlabs/cartouche-format';
+import type { Alignment, Axis, Direction, Point, Spacing } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasRelink } from '../../canvas/canvas-model';
-import { addedBeside, arrangeableIn, type NestedKind } from '../nested-changes';
+import {
+  addedAt,
+  addedBeside,
+  arrangeableIn,
+  insertedAt,
+  type NestedKind,
+  type NextOffer,
+  nextOfferOf,
+} from '../nested-changes';
 import { nodeName, SHAPE_TEXTS } from './flowchart-texts';
 
 const rects = (flowchart: Flowchart) => layoutFlowchart(flowchart).elements;
@@ -68,10 +77,38 @@ export function addNewNode(
   return next === flowchart ? { diagram: flowchart } : { diagram: next, id: next.nodes.at(-1)?.id };
 }
 
-/** A new process beside another node; see {@link addedBeside}. */
-export const addNodeBeside = (flowchart: Flowchart, beside: string): Added =>
-  addedBeside(FLOWCHART_NESTING, flowchart, beside, (next, parent) =>
-    addNewNode(next, 'process', parent),
+/** The start of an empty flowchart. */
+export function addStartNode(flowchart: Flowchart): Added {
+  const next = addFlowchartNode(flowchart, { text: 'Start', shape: 'terminator' });
+  return next === flowchart ? { diagram: flowchart } : { diagram: next, id: next.nodes.at(-1)?.id };
+}
+
+/** A terminator that the flow leads into and not out of. A start has no line into it. */
+export const isEnd = ({ nodes, lines }: Flowchart, id: string): boolean =>
+  nodes.some((n) => n.id === id && n.type !== 'group' && shapeOf(n) === 'terminator') &&
+  lines.some((line) => line.to === id) &&
+  !lines.some((line) => line.from === id);
+
+/**
+ * The next node after another one, in the same group, with the line to it; from an end without one.
+ * See {@link addedBeside}.
+ */
+export const addNodeAfter = (
+  flowchart: Flowchart,
+  sourceId: string,
+  shape: FlowchartShape = 'process',
+): Added =>
+  addedBeside(
+    FLOWCHART_NESTING,
+    flowchart,
+    sourceId,
+    (next, parent) => {
+      const { diagram: added, id } = addNewNode(next, shape, parent);
+      if (id === undefined) return { diagram: next };
+      if (isEnd(flowchart, sourceId)) return { diagram: added, id };
+      return { diagram: connect(added, { sourceId, targetId: id }).diagram, id };
+    },
+    flowchart.direction ?? 'top-bottom',
   );
 
 /** Nothing changes for an empty text. */
@@ -119,6 +156,66 @@ export const changeLines = (
 export function connect(flowchart: Flowchart, { sourceId, targetId }: CanvasLink): Added {
   const next = addFlowchartLine(flowchart, { from: sourceId, to: targetId });
   return next === flowchart ? { diagram: flowchart } : { diagram: next, id: next.lines.at(-1)?.id };
+}
+
+/** The node to add at the end of a line that was let go where nothing is. */
+export interface NextNode {
+  /** Where the line begins. */
+  readonly sourceId: string;
+  readonly shape: FlowchartShape;
+  /** Where the pointer let go: the middle of the node. */
+  readonly at: Point;
+  /** The gap of the grid the node goes on; unset without snapping. */
+  readonly gap?: number;
+}
+
+/** Whether a line let go there gets the menu; see {@link nextOfferOf}. */
+export const nextNodeOffer = (
+  flowchart: Flowchart,
+  line: Pick<NextNode, 'sourceId' | 'at'>,
+): NextOffer => nextOfferOf(FLOWCHART_NESTING, flowchart, line, ({ type }) => type === 'group');
+
+/** A new node where a line was let go, with the line to it; see {@link addedAt}. */
+export function addNextNode(flowchart: Flowchart, next: NextNode): Added {
+  if (!nextNodeOffer(flowchart, next).menu) return { diagram: flowchart };
+  return addedAt(FLOWCHART_NESTING, flowchart, next, (pinned) => {
+    const { diagram: added, id } = addNewNode(pinned, next.shape);
+    if (id === undefined) return { diagram: pinned };
+    const joined = connect(added, { sourceId: next.sourceId, targetId: id });
+    return joined.id === undefined ? { diagram: pinned } : { diagram: joined.diagram, id };
+  });
+}
+
+/** The node to insert into a line. */
+export interface InsertedNode {
+  readonly shape: FlowchartShape;
+  /** The middle of the line. */
+  readonly at: Point;
+  /** The gap of the grid the node goes on; unset without snapping. */
+  readonly gap?: number;
+}
+
+/**
+ * A new node in a line, in the group both ends lie in: the line leads to it, keeping all else, and a
+ * new one leads from it to the old target. See {@link insertedAt}.
+ */
+export function insertNode(
+  flowchart: Flowchart,
+  lineId: string,
+  { shape, at, gap }: InsertedNode,
+): Added {
+  const line = flowchart.lines.find((l) => l.id === lineId);
+  if (!line) return { diagram: flowchart };
+  const place = { ends: [line.from, line.to] as const, at, gap };
+  return insertedAt(FLOWCHART_NESTING, flowchart, place, (next, parent) => {
+    const { diagram: added, id } = addNewNode(next, shape, parent);
+    if (id === undefined) return { diagram: next };
+    const led = changeFlowchartLine(added, lineId, { to: id });
+    const joined = connect(led, { sourceId: id, targetId: line.to });
+    return led === added || joined.id === undefined
+      ? { diagram: next }
+      : { diagram: joined.diagram, id };
+  });
 }
 
 /** A line whose end was dragged to another node. */

@@ -1,5 +1,5 @@
-import { layoutNested } from '@gravionlabs/cartouche-drawing';
-import type { DiagramLayout, Point } from '@gravionlabs/cartouche-format';
+import { busiestSide, layoutNested } from '@gravionlabs/cartouche-drawing';
+import { type DiagramLayout, isHorizontal, type Point } from '@gravionlabs/cartouche-format';
 import { transitionText } from './labels';
 import type { StateDiagram } from './model';
 import { stateSize } from './size';
@@ -27,12 +27,14 @@ export interface StateDiagramLayout extends DiagramLayout {
  * the others go to the right of them, or else below.
  */
 export function layoutStateDiagram(diagram: StateDiagram): StateDiagramLayout {
+  const sideways = isHorizontal(diagram.direction ?? 'top-bottom');
+  const ways = busiestSide(diagram.transitions);
   return layoutNested({
     elements: diagram.states,
     links: diagram.transitions,
     direction: diagram.direction,
     spacing: diagram.spacing,
-    sizeOf: stateSize,
+    sizeOf: (state, holds) => stateSize(state, holds, sideways, ways.get(state.id)),
     labelOf: transitionText,
     padding: STATE_PADDING,
   });

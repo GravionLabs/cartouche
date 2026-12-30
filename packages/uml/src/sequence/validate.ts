@@ -1,25 +1,39 @@
-import { type DocumentPath, type Finding, formatPath } from '@gravionlabs/cartouche-format';
+import {
+  type DocumentPath,
+  type Finding,
+  type Severity,
+  formatPath,
+} from '@gravionlabs/cartouche-format';
 import { sequenceElements } from './elements';
 import {
   type InteractionRef,
   type Message,
+  type ParticipantGroup,
   type SequenceDiagram,
   type SequenceItem,
   isFragment,
   isRef,
 } from './model';
 
-export type SequenceFindingCode =
-  | 'unknown-participant'
-  | 'destroyed-participant'
-  | 'created-participant-exists'
-  | 'unknown-message'
-  | 'reply-without-call'
-  | 'empty-fragment'
-  | 'file-not-relative';
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const SEQUENCE_FINDING_SEVERITY = {
+  'unknown-participant': 'error',
+  'repeated-participant': 'warning',
+  'participant-in-two-groups': 'error',
+  'group-apart': 'error',
+  'empty-group': 'warning',
+  'destroyed-participant': 'error',
+  'created-participant-exists': 'error',
+  'unknown-message': 'error',
+  'reply-without-call': 'warning',
+  'empty-fragment': 'info',
+  'file-not-relative': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type SequenceFindingCode = keyof typeof SEQUENCE_FINDING_SEVERITY;
 
 export interface SequenceFinding extends Finding<SequenceFindingCode> {
-  /** The element id of the message, fragment or note the finding is about. */
+  /** The element id of the group, message, fragment or note the finding is about. */
   readonly elementId: string;
   /** The value in the document the finding is about. */
   readonly path: DocumentPath;
@@ -52,10 +66,10 @@ function add(state: State, other: State): void {
 
 /**
  * The mistakes of a sequence diagram that can be read; docs/specs/sequence-diagram-format.md lists
- * the rules. Messages and fragments come first, in the order of the file, then notes.
+ * the rules. Groups come first, then messages and fragments, in the order of the file, then notes.
  */
 export function validateSequenceDiagram(diagram: SequenceDiagram): readonly SequenceFinding[] {
-  const participants = new Set(diagram.participants.map(({ id }) => id));
+  const participants = new Map(diagram.participants.map(({ id }, i) => [id, i]));
   const elementIds = new Map(
     sequenceElements(diagram).map(({ elementId, path }) => [formatPath(path), elementId]),
   );
@@ -63,15 +77,48 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
   const findings: SequenceFinding[] = [];
 
   const report = (
-    severity: SequenceFinding['severity'],
     code: SequenceFindingCode,
     message: string,
     element: DocumentPath,
     path: DocumentPath = element,
   ): void => {
     const elementId = elementIds.get(formatPath(element))!;
-    findings.push({ severity, code, message, elementId, path });
+    findings.push({ severity: SEQUENCE_FINDING_SEVERITY[code], code, message, elementId, path });
   };
+
+  /** The group each participant is in, the first of several. */
+  const groupOf = new Map<string, string>();
+  const checkGroup = ({ id, participants: members }: ParticipantGroup, at: DocumentPath): void => {
+    if (members.length === 0) {
+      report('empty-group', `The group "${id}" has no participants`, at);
+    }
+    members.forEach((member, i) => {
+      const path = [...at, 'participants', i];
+      const other = groupOf.get(member);
+      if (members.indexOf(member) < i) {
+        const message = `The group "${id}" names the participant "${member}" more than once`;
+        report('repeated-participant', message, at, path);
+      } else if (!participants.has(member)) {
+        const message = `The group "${id}" refers to the unknown participant "${member}"`;
+        report('unknown-participant', message, at, path);
+      } else if (other !== undefined) {
+        const message = `The participant "${member}" is in the group "${other}" and in "${id}"`;
+        report('participant-in-two-groups', message, at, path);
+      } else {
+        groupOf.set(member, id);
+      }
+    });
+    const places = [...new Set(members)].flatMap((member) => participants.get(member) ?? []);
+    if (places.length > 0 && Math.max(...places) - Math.min(...places) >= places.length) {
+      report(
+        'group-apart',
+        `The participants of the group "${id}" do not stand beside each other`,
+        at,
+        [...at, 'participants'],
+      );
+    }
+  };
+  diagram.groups?.forEach((group, i) => checkGroup(group, ['groups', i]));
 
   const checkMessage = (message: Message, at: DocumentPath, state: State): void => {
     const { id, from, to, kind } = message;
@@ -79,7 +126,6 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
     for (const end of ['from', 'to'] as const) {
       if (participants.has(message[end])) continue;
       report(
-        'error',
         'unknown-participant',
         `The message "${id}" refers to the unknown participant "${message[end]}" in "${end}"`,
         at,
@@ -88,7 +134,6 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
     }
     if (state.destroyed.has(to)) {
       report(
-        'error',
         'destroyed-participant',
         `The message "${id}" goes to "${to}" after it was destroyed`,
         at,
@@ -97,7 +142,6 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
     }
     if (kind === 'create' && state.tookPart.has(to)) {
       report(
-        'error',
         'created-participant-exists',
         `The message "${id}" creates "${to}", which already took part`,
         at,
@@ -107,7 +151,6 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
     const known = participants.has(from) && participants.has(to);
     if (kind === 'reply' && known && !state.calls.has(callKey(to, from))) {
       report(
-        'warning',
         'reply-without-call',
         `The reply "${id}" has no earlier "sync" message from "${to}" to "${from}"`,
         at,
@@ -128,7 +171,6 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
         return;
       }
       report(
-        'error',
         'unknown-participant',
         `The reference "${id}" refers to the unknown participant "${end}" in "over"`,
         at,
@@ -137,7 +179,6 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
     });
     if (file !== undefined && NOT_RELATIVE.test(file)) {
       report(
-        'warning',
         'file-not-relative',
         `The file "${file}" of the reference "${id}" is not a relative path`,
         at,
@@ -162,7 +203,7 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
         })),
       ];
       if (branches.every(({ messages }) => messages.length === 0)) {
-        report('info', 'empty-fragment', `The "${item.fragment}" fragment has no messages`, path);
+        report('empty-fragment', `The "${item.fragment}" fragment has no messages`, path);
       }
       // The branches of a `par` all run, one after the other as far as these rules go.
       if (item.fragment === 'par') {
@@ -195,14 +236,19 @@ export function validateSequenceDiagram(diagram: SequenceDiagram): readonly Sequ
 
   diagram.notes?.forEach(({ on, after }, i) => {
     const at = ['notes', i];
-    if (!participants.has(on)) {
-      report('error', 'unknown-participant', `A note is on the unknown participant "${on}"`, at, [
-        ...at,
-        'on',
-      ]);
-    }
+    on.forEach((end, j) => {
+      // The file has no list for a single participant.
+      const path = on.length === 1 ? [...at, 'on'] : [...at, 'on', j];
+      if (on.indexOf(end) < j) {
+        const message = `A note names the participant "${end}" more than once`;
+        report('repeated-participant', message, at, path);
+      } else if (!participants.has(end)) {
+        const message = `A note is on the unknown participant "${end}"`;
+        report('unknown-participant', message, at, path);
+      }
+    });
     if (after !== undefined && !messageIds.has(after)) {
-      report('error', 'unknown-message', `A note follows the unknown message "${after}"`, at, [
+      report('unknown-message', `A note follows the unknown message "${after}"`, at, [
         ...at,
         'after',
       ]);

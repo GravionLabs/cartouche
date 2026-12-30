@@ -1,17 +1,21 @@
-import type { DocumentPath, Finding } from '@gravionlabs/cartouche-format';
+import type { DocumentPath, Finding, Severity } from '@gravionlabs/cartouche-format';
 import type { DeploymentDiagram, DeploymentElement } from './model';
 import { fitsRelationEnd, mayLieIn } from './rules';
 
-export type DeploymentFindingCode =
-  | 'unknown-element'
-  | 'unknown-parent'
-  | 'parent-cycle'
-  | 'artifact-parent'
-  | 'communication-path-with-artifact'
-  | 'depends-on-node'
-  | 'self-relation'
-  | 'duplicate-element-name'
-  | 'duplicate-relation';
+/** The severity of each code; docs/guide/lint-rules.md lists them. */
+export const DEPLOYMENT_FINDING_SEVERITY = {
+  'unknown-element': 'error',
+  'unknown-parent': 'error',
+  'parent-cycle': 'error',
+  'artifact-parent': 'error',
+  'communication-path-with-artifact': 'error',
+  'depends-on-node': 'error',
+  'self-relation': 'error',
+  'duplicate-element-name': 'warning',
+  'duplicate-relation': 'warning',
+} as const satisfies Record<string, Severity>;
+
+export type DeploymentFindingCode = keyof typeof DEPLOYMENT_FINDING_SEVERITY;
 
 export interface DeploymentFinding extends Finding<DeploymentFindingCode> {
   /** The value in the document the finding is about. */
@@ -28,13 +32,12 @@ export function validateDeploymentDiagram(
   const elements = new Map(diagram.elements.map((e) => [e.id, e]));
   const findings: DeploymentFinding[] = [];
   const report = (
-    severity: 'error' | 'warning',
     code: DeploymentFindingCode,
     message: string,
     path: DocumentPath,
     elementId: string,
   ) => {
-    findings.push({ severity, code, message, path, elementId });
+    findings.push({ severity: DEPLOYMENT_FINDING_SEVERITY[code], code, message, path, elementId });
   };
 
   /** The kinds and ends of the relations seen so far. */
@@ -44,7 +47,6 @@ export function validateDeploymentDiagram(
       const element = elements.get(r[end]);
       if (!element) {
         report(
-          'error',
           'unknown-element',
           `The relation "${r.id}" refers to the unknown element "${r[end]}" in "${end}"`,
           ['relations', i, end],
@@ -52,7 +54,6 @@ export function validateDeploymentDiagram(
         );
       } else if (!fitsRelationEnd(r.kind, element.type)) {
         report(
-          'error',
           r.kind === 'depends-on' ? 'depends-on-node' : 'communication-path-with-artifact',
           `The ${r.kind} "${r.id}" has the ${element.type} "${element.name}" in "${end}"; it connects ${r.kind === 'depends-on' ? 'artifacts' : 'nodes'}`,
           ['relations', i, end],
@@ -62,7 +63,6 @@ export function validateDeploymentDiagram(
     }
     if (r.from === r.to) {
       report(
-        'error',
         'self-relation',
         `The relation "${r.id}" leads from an element to itself`,
         ['relations', i],
@@ -74,7 +74,6 @@ export function validateDeploymentDiagram(
     const key = JSON.stringify([r.kind, ...ends]);
     if (between.has(key)) {
       report(
-        'warning',
         'duplicate-relation',
         `The relation "${r.id}" has the same kind and elements as another one`,
         ['relations', i],
@@ -91,7 +90,6 @@ export function validateDeploymentDiagram(
       const parent = elements.get(e.parent);
       if (!parent) {
         report(
-          'error',
           'unknown-parent',
           `The ${e.type} "${e.name}" lies in the unknown element "${e.parent}"`,
           ['elements', i, 'parent'],
@@ -99,7 +97,6 @@ export function validateDeploymentDiagram(
         );
       } else if (!mayLieIn(e.type, parent.type)) {
         report(
-          'error',
           'artifact-parent',
           `The ${e.type} "${e.name}" lies in the ${parent.type} "${parent.name}"`,
           ['elements', i, 'parent'],
@@ -110,7 +107,6 @@ export function validateDeploymentDiagram(
     const cycle = cycles.get(e.id);
     if (cycle) {
       report(
-        'error',
         'parent-cycle',
         `Elements lie in each other in a circle: ${cycle.join(' → ')}`,
         ['elements', i, 'parent'],
@@ -120,7 +116,6 @@ export function validateDeploymentDiagram(
     const key = JSON.stringify([e.parent ?? null, e.name]);
     if (names.has(key)) {
       report(
-        'warning',
         'duplicate-element-name',
         `More than one element with the same parent is named "${e.name}"`,
         ['elements', i, 'name'],

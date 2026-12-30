@@ -47,6 +47,7 @@ export {
   addAttribute,
   addValue,
   addClass,
+  allowedPackageParents,
   addMethod,
   addPackage,
   addRelation,
@@ -75,6 +76,7 @@ export {
 } from './class/edits';
 export {
   layoutClassDiagram,
+  outerPackagesFirst,
   PACKAGE_HEAD,
   PACKAGE_PADDING,
   type ClassDiagramLayout,
@@ -107,6 +109,7 @@ export {
   PARTICIPANT_KINDS,
   SEQUENCE_DIAGRAM_KIND,
   SEQUENCE_DIAGRAM_VERSION,
+  covered,
   isFragment,
   isMessage,
   isRef,
@@ -119,6 +122,7 @@ export {
   type MessageKind,
   type Note,
   type Participant,
+  type ParticipantGroup,
   type ParticipantKind,
   type SequenceDiagram,
   type SequenceItem,
@@ -137,6 +141,10 @@ export {
   type SequenceDiagramLayout,
 } from './sequence/layout';
 export {
+  addGroup,
+  changeGroup,
+  leaveGroup,
+  removeGroup,
   addBranch,
   addFragment,
   addInteractionRef,
@@ -146,6 +154,7 @@ export {
   addMessage,
   addNote,
   addParticipant,
+  setSequenceNumbered,
   changeBranch,
   changeFragment,
   changeMessage,
@@ -154,6 +163,7 @@ export {
   dissolveFragment,
   moveMessage,
   moveParticipant,
+  orderParticipants,
   removeBranch,
   removeFragment,
   removeMessage,
@@ -162,10 +172,12 @@ export {
   wrapInFragment,
   type NewFragment,
   type NewMessage,
+  type NewGroup,
   type NewParticipant,
   type Place,
   type SequenceChanges,
 } from './sequence/edits';
+export { messageNumbers, numberedText } from './sequence/numbers';
 export {
   walkSequenceDiagram,
   type Walk,
@@ -211,9 +223,11 @@ export {
   addState,
   addTransition,
   allowedStateParents,
+  allowedStateTypes,
   changeState,
   changeTransition,
   clearStatePositions,
+  mayHoldHistory,
   moveState,
   moveTransition,
   removeState,

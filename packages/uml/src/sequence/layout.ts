@@ -17,9 +17,11 @@ import {
   type Participant,
   type SequenceDiagram,
   type SequenceItem,
+  covered,
   isFragment,
   isRef,
 } from './model';
+import { messageNumbers, numberedText } from './numbers';
 
 // All in whole pixels; nothing is measured, so the same diagram gives the same layout everywhere.
 /** Between the border of a head, note or frame label and its text. */
@@ -33,12 +35,17 @@ const PARTICIPANT_GAP = 40;
 const ROW_GAP = 16;
 /** Between a message text and its arrow. */
 const ARROW_GAP = 4;
+/** How far the box of a group reaches beyond the heads of its participants, and the next one from it. */
+const GROUP_PADDING = 12;
+const GROUP_GAP = 16;
+/** How much further the box of a group reaches than one that it crosses. */
+const GROUP_STEP = 4;
 /** How far a message to oneself reaches out, and how high its loop is. */
 const LOOP_WIDTH = 32;
 const LOOP_HEIGHT = 24;
 const BAR = 10;
-/** How far the frame of a reference reaches beyond the outer lifelines it is over. */
-const REF_OVERHANG = 24;
+/** How far a reference or note reaches beyond the outer lifelines it is over. */
+const OVERHANG = 24;
 /** The least width of a reference over one participant. */
 const MIN_REF_WIDTH = 80;
 /** The height of the tab with `ref` in the corner of a reference. */
@@ -61,8 +68,8 @@ export interface Activation {
 
 /**
  * The places by element id (`sequence/elements.ts`): the head of each participant, each message with
- * its text, the frame of each reference and fragment and each note. What names something unknown has
- * none; a reference has one over those of its participants that there are.
+ * its text, the frame of each reference and fragment, each note and the box of each group. What names something unknown has
+ * none; a reference or group has one over those of its participants that there are.
  */
 export interface SequenceDiagramLayout extends DiagramLayout {
   /** By participant id. */
@@ -91,6 +98,8 @@ type Row =
       readonly top: number;
       readonly y: number;
       readonly text: Size;
+      /** Whether there is a text to draw: that of the message or its number. */
+      readonly labelled: boolean;
       /** Where the arrow starts and ends, relative to its lifelines. */
       readonly start: number;
       readonly end: number;
@@ -110,9 +119,13 @@ type Row =
   | {
       readonly type: 'note';
       readonly elementId: string;
-      readonly on: string;
+      /** The participants at the left and right end; the same one for a note at one. */
+      readonly left: string;
+      readonly right: string;
       readonly top: number;
+      /** Over several participants, the width is the least one. */
       readonly size: Size;
+      /** From the lifeline, for a note at one participant. */
       readonly offset: number;
     }
   | {
@@ -136,7 +149,9 @@ export function layoutSequenceDiagram(
 ): SequenceDiagramLayout {
   const participants = new Map(diagram.participants.map((p, i) => [p.id, i]));
   const heads = diagram.participants.map(headSize);
-  const headHeight = Math.max(0, ...heads.map(({ height }) => height));
+  const { boxes, height: groupHeight } = groupBoxes(diagram, participants);
+  /** The lower border of the heads, which stand below the names of the groups. */
+  const headBottom = groupHeight + Math.max(0, ...heads.map(({ height }) => height));
 
   // Participants and messages are named by their id, fragments and notes by their path.
   const names = new Map(
@@ -145,10 +160,11 @@ export function layoutSequenceDiagram(
   const nameOf = (path: DocumentPath) => names.get(formatPath(path))!;
 
   const messageIds = new Set<string>();
+  const numbers = messageNumbers(diagram, ghosts);
   const creating = creations(diagram.messages, participants, messageIds, ghosts);
   const notes = new Map<string | undefined, { note: Note; elementId: string }[]>();
   diagram.notes?.forEach((note, i) => {
-    if (!participants.has(note.on)) return;
+    if (!note.on.some((id) => participants.has(id))) return;
     if (note.after !== undefined && !messageIds.has(note.after)) return;
     const entry = { note, elementId: nameOf(['notes', i]) };
     const list = notes.get(note.after);
@@ -162,6 +178,24 @@ export function layoutSequenceDiagram(
       ? []
       : [{ from: i - 1, by: (heads[i - 1]!.width + heads[i]!.width) / 2 + PARTICIPANT_GAP }],
   );
+  /** How far a participant reaches from its lifeline, with the box of a group that ends there. */
+  const reach = (index: number, side: 'left' | 'right') =>
+    Math.max(
+      heads[index]!.width / 2,
+      ...boxes.filter((box) => box[side] === index).map((box) => reachOf(box, heads, side)),
+    );
+  if (boxes.length > 0) {
+    apart.forEach((constraints, i) => {
+      if (i === 0) return;
+      const by = reach(i - 1, 'right') + GROUP_GAP + reach(i, 'left');
+      constraints.push({ from: i - 1, by });
+    });
+    for (const box of boxes) {
+      const { left, right, width } = box;
+      const by = width - reachOf(box, heads, 'left') - reachOf(box, heads, 'right');
+      if (left < right) apart[right]!.push({ from: left, by });
+    }
+  }
   /** Room to the right of a lifeline, up to the next one. */
   const roomRight = (index: number, width: number) =>
     apart[index + 1]?.push({ from: index, by: width + PADDING });
@@ -169,7 +203,7 @@ export function layoutSequenceDiagram(
   const bars: Bar[] = [];
   const stacks = new Map<string, readonly Bar[]>(diagram.participants.map((p) => [p.id, []]));
   const destroyed = new Map<string, number>();
-  let y = headHeight + ROW_GAP;
+  let y = headBottom + ROW_GAP;
 
   const open = (participant: string, start: number) => {
     const stack = stacks.get(participant)!;
@@ -186,13 +220,24 @@ export function layoutSequenceDiagram(
     return depth === 0 ? 0 : ((depth - 1) * BAR) / 2 + (side * BAR) / 2;
   };
 
+  /** Room for a box over the lifelines from `left` to `right`, when these are two. */
+  const roomAcross = (left: number, right: number, width: number) =>
+    apart[right]!.push({ from: left, by: width - 2 * OVERHANG });
+
   const placeNotes = (after: string | undefined, rows: Row[]) => {
     for (const { note, elementId } of notes.get(after) ?? []) {
       const text = textSize(note.text);
       const size = { width: text.width + 2 * PADDING, height: text.height + 2 * PADDING };
-      const offset = border(note.on, 1) + PADDING;
-      roomRight(participants.get(note.on)!, offset + size.width);
-      rows.push({ type: 'note', elementId, on: note.on, top: y, size, offset });
+      const at = covered(diagram.participants, note.on);
+      const [left, right] = [at[0]!.id, at.at(-1)!.id];
+      let offset = 0;
+      if (left === right) {
+        offset = border(left, 1) + PADDING;
+        roomRight(participants.get(left)!, offset + size.width);
+      } else {
+        roomAcross(participants.get(left)!, participants.get(right)!, size.width);
+      }
+      rows.push({ type: 'note', elementId, left, right, top: y, size, offset });
       y += size.height + ROW_GAP;
     }
   };
@@ -202,7 +247,8 @@ export function layoutSequenceDiagram(
     const source = participants.get(from);
     const target = participants.get(to);
     if (source === undefined || target === undefined) return;
-    const text = textSize(message.text ?? '');
+    const label = numberedText(message.text ?? '', numbers.get(id));
+    const text = textSize(label);
     const textRoom = text.height + ARROW_GAP;
     const top = y;
     const self = from === to;
@@ -245,14 +291,15 @@ export function layoutSequenceDiagram(
       y = arrow + half;
     }
     y += ROW_GAP;
-    rows.push({ type: 'message', message, top, y: arrow, text, start, end, creates });
+    const labelled = label !== '';
+    rows.push({ type: 'message', message, top, y: arrow, text, labelled, start, end, creates });
   };
 
   const placeRef = ({ id, ref, over }: InteractionRef, rows: Row[]) => {
-    const covered = diagram.participants.filter((p) => over.includes(p.id));
-    const [first] = covered;
+    const at = covered(diagram.participants, over);
+    const [first] = at;
     if (!first) return;
-    const last = covered.at(-1)!;
+    const last = at.at(-1)!;
     const text = textSize(ref);
     const width = Math.max(MIN_REF_WIDTH, text.width + 2 * PADDING);
     const height = REF_TAB + text.height + PADDING;
@@ -262,7 +309,7 @@ export function layoutSequenceDiagram(
       if (left > 0) apart[left]!.push({ from: left - 1, by: width / 2 + PADDING });
       roomRight(left, width / 2);
     } else {
-      apart[right]!.push({ from: left, by: width - 2 * REF_OVERHANG });
+      roomAcross(left, right, width);
     }
     rows.push({ type: 'ref', id, left: first.id, right: last.id, top: y, height, width });
     y += height + ROW_GAP;
@@ -394,26 +441,34 @@ export function layoutSequenceDiagram(
   const dividers = new Map<string, readonly number[]>();
   /** The head of each participant; a `create` message moves it down to its arrow. */
   const headTops = new Map(
-    diagram.participants.map((p, i) => [p.id, headHeight - heads[i]!.height]),
+    diagram.participants.map((p, i) => [p.id, headBottom - heads[i]!.height]),
   );
   const head = (id: string): Rect => {
     const size = heads[participants.get(id)!]!;
     return { x: xOf(id) - size.width / 2, y: headTops.get(id)!, ...size };
   };
 
+  /** A box centered over its lifelines, at least `width` wide. */
+  const across = (from: string, to: string, width: number) => {
+    const [left, right] = [xOf(from), xOf(to)];
+    const span = right - left + (from === to ? 0 : 2 * OVERHANG);
+    const taken = Math.max(span, width);
+    return { x: (left + right - taken) / 2, width: taken };
+  };
+
   /** Draws a row and returns the room it takes, for the frame around it. */
   const settle = (row: Row): Rect => {
     if (row.type === 'note') {
-      const rect = { x: xOf(row.on) + row.offset, y: row.top, ...row.size };
+      const at =
+        row.left === row.right
+          ? { x: xOf(row.left) + row.offset, width: row.size.width }
+          : across(row.left, row.right, row.size.width);
+      const rect = { ...at, y: row.top, height: row.size.height };
       elements.set(row.elementId, rect);
       return rect;
     }
     if (row.type === 'ref') {
-      const [left, right] = [xOf(row.left), xOf(row.right)];
-      const span = right - left + (row.left === row.right ? 0 : 2 * REF_OVERHANG);
-      const width = Math.max(span, row.width);
-      const x = (left + right - width) / 2;
-      const rect = { x, y: row.top, width, height: row.height };
+      const rect = { ...across(row.left, row.right, row.width), y: row.top, height: row.height };
       elements.set(row.id, rect);
       return rect;
     }
@@ -455,7 +510,7 @@ export function layoutSequenceDiagram(
       rect = {
         x,
         y: row.top,
-        width: out + (row.message.text ? PADDING + row.text.width : 0) - x,
+        width: out + (row.labelled ? PADDING + row.text.width : 0) - x,
         height: Math.max(LOOP_HEIGHT, row.text.height),
       };
     } else {
@@ -485,6 +540,12 @@ export function layoutSequenceDiagram(
       return [id, { x: xOf(id), top, bottom: Math.max(top, destroyed.get(id) ?? bottomLine) }];
     }),
   );
+  for (const box of boxes) {
+    const x = xs[box.left]! - reachOf(box, heads, 'left');
+    const right = xs[box.right]! + reachOf(box, heads, 'right');
+    const bottom = bottomLine + PADDING + box.level * GROUP_STEP;
+    elements.set(box.id, { x, y: box.top, width: right - x, height: bottom - box.top });
+  }
   const activations = bars.map(({ participant, depth, start, end }) => ({
     participant,
     rect: {
@@ -522,6 +583,60 @@ export function layoutSequenceDiagram(
     activations: activations.map(({ participant, rect }) => ({ participant, rect: move(rect) })),
     dividers,
   };
+}
+
+/** The box of a group before its place across is known. */
+interface GroupBox {
+  readonly id: string;
+  /** The places of its first and last participant. */
+  readonly left: number;
+  readonly right: number;
+  /** The least width, for its name. */
+  readonly width: number;
+  /** How many boxes that it crosses are inside of it. */
+  readonly level: number;
+  readonly top: number;
+}
+
+/**
+ * The boxes of the groups that have a known participant, and the height their names take above the
+ * heads. Boxes cross only where the groups have a mistake, or in a comparison: each then lies around
+ * the earlier ones, so that every name can be read.
+ */
+function groupBoxes(
+  { participants, groups = [] }: SequenceDiagram,
+  places: ReadonlyMap<string, number>,
+): { boxes: readonly GroupBox[]; height: number } {
+  const spans: (Omit<GroupBox, 'top'> & { readonly height: number })[] = [];
+  for (const { id, name, participants: members } of groups) {
+    const at = covered(participants, members);
+    if (at.length === 0) continue;
+    const [left, right] = [places.get(at[0]!.id)!, places.get(at.at(-1)!.id)!];
+    const crossed = spans.filter((other) => left <= other.right && other.left <= right);
+    const level = Math.max(-1, ...crossed.map((other) => other.level)) + 1;
+    const text = textSize(name);
+    const width = text.width + 2 * PADDING;
+    spans.push({ id, left, right, width, level, height: text.height + PADDING });
+  }
+  if (spans.length === 0) return { boxes: [], height: 0 };
+  // One row of names for each level, the outermost at the top.
+  const tops: number[] = [];
+  let height = 0;
+  for (let level = Math.max(...spans.map((span) => span.level)); level >= 0; level--) {
+    tops[level] = height;
+    height += Math.max(...spans.filter((s) => s.level === level).map((s) => s.height));
+  }
+  return {
+    boxes: spans.map((span) => ({ ...span, top: tops[span.level]! })),
+    height: height + PADDING / 2,
+  };
+}
+
+/** How far the box of a group reaches beyond the lifeline of its first or last participant. */
+function reachOf(box: GroupBox, heads: readonly Size[], side: 'left' | 'right'): number {
+  const beyond = heads[box[side]]!.width / 2 + GROUP_PADDING + box.level * GROUP_STEP;
+  // Over one participant, the name alone may need more.
+  return box.left === box.right ? Math.max(beyond, box.width / 2) : beyond;
 }
 
 /**

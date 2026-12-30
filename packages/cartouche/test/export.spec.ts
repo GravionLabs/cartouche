@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import { openDocument } from '@gravionlabs/cartouche-format';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -53,6 +54,47 @@ const written = (name: string) => readFileSync(join(out, name));
 /** Width and height, from the header of a PNG. */
 const pngSize = (png: Buffer) => [png.readUInt32BE(16), png.readUInt32BE(20)];
 
+/** The alpha of the first pixel of an RGBA PNG, which no filter of its row changes. */
+function cornerAlpha(png: Buffer): number {
+  expect([...png.subarray(24, 26)]).toEqual([8, 6]);
+  const data: Buffer[] = [];
+  for (let at = 8; at < png.length; at += png.readUInt32BE(at) + 12) {
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT') {
+      data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+    }
+  }
+  return inflateSync(Buffer.concat(data))[4]!;
+}
+
+type Theme = 'light' | 'dark' | 'auto';
+
+/** An SVG of the theme `auto` with the colors its style gives it, without the style and its classes. */
+function shownIn(scheme: 'light' | 'dark', svg: string): string {
+  const [style, rules] = /<style>@media \(prefers-color-scheme:dark\)\{(.*)\}<\/style>\n/.exec(
+    svg,
+  )!;
+  const dark = new Map(
+    Array.from(rules!.matchAll(/\.([\w-]+)\{(\w+):(#\w+)\}/g), ([, name, property, color]) => [
+      name!,
+      { property: property!, color: color! },
+    ]),
+  );
+  return svg.replace(style!, '').replace(/<[^<>]* class="[^<>]*>/g, (tag) => {
+    const names = / class="([^"]*)"/.exec(tag)![1]!.split(' ');
+    const own = names.filter((name) => !dark.has(name)).join(' ');
+    const plain = tag.replace(/ class="[^"]*"/, own && ` class="${own}"`);
+    return names.reduce((result, name) => {
+      const rule = scheme === 'dark' && dark.get(name);
+      return rule
+        ? result.replace(
+            new RegExp(` ${rule.property}="[^"]*"`),
+            ` ${rule.property}="${rule.color}"`,
+          )
+        : result;
+    }, plain);
+  });
+}
+
 beforeAll(() => {
   out = mkdtempSync(join(tmpdir(), 'cartouche-export-'));
 });
@@ -75,6 +117,43 @@ describe.each(samples)('cartouche export of $name', ({ name, json, file, kind, m
 
     expect(result).toMatchObject({ status: 0, stderr: '' });
     expect(written(target).toString()).toBe(kind.svg(model, { theme }));
+  });
+
+  it('writes one SVG with the colors of both themes with --theme auto', () => {
+    // Also of the picture of a comparison, here with everything of the sample added.
+    const drawings = [
+      (theme: Theme) => kind.svg(model, { theme }),
+      (theme: Theme) => kind.diffSvg!(kind.create(name), model, { theme }),
+    ];
+    for (const draw of drawings) {
+      expect(shownIn('light', draw('auto'))).toBe(draw('light'));
+      expect(shownIn('dark', draw('auto'))).toBe(draw('dark'));
+    }
+
+    const result = cartouche('export', file, '--to', 'svg', '--theme', 'auto');
+    expect(result).toMatchObject({ status: 0, stderr: '' });
+    expect(result.stdout.toString()).toBe(drawings[0]!('auto'));
+  });
+
+  it.each(['light', 'dark'] as const)('leaves only the background out, %s', (theme) => {
+    // Also of the picture of a comparison, here with everything of the sample added.
+    const drawings = [
+      (background?: 'none') => kind.svg(model, { theme, background }),
+      (background?: 'none') => kind.diffSvg!(kind.create(name), model, { theme, background }),
+    ];
+    for (const draw of drawings) {
+      const whole = draw();
+      const [, x, y, width, height] = /viewBox="(\S+) (\S+) (\S+) (\S+)"/.exec(whole)!;
+      const canvas = new RegExp(
+        `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#\\w+"/>\n`,
+      );
+
+      expect(whole).toMatch(canvas);
+      expect(draw('none')).toBe(whole.replace(canvas, ''));
+    }
+
+    const args = [file, '--to', 'svg', '--theme', theme, '--background', 'none'];
+    expect(cartouche('export', ...args).stdout.toString()).toBe(drawings[0]!('none'));
   });
 
   it('writes a PNG of twice the size of the SVG, with its text, the same each time', () => {
@@ -288,6 +367,28 @@ describe('cartouche export', () => {
     cartouche('export', file, '--to', 'md', '--out', 'page.md');
 
     expect(written('page.md').toString()).toContain('page.svg');
+  });
+
+  it('is the light picture with --theme auto where a program does not know the media query', async () => {
+    await initWasm(
+      readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')),
+    ).catch(() => undefined); // Another test has started it; it starts once.
+    const pixels = (theme: Theme) =>
+      Buffer.from(new Resvg(sample!.kind.svg(sample!.model, { theme })).render().pixels);
+
+    expect(pixels('auto').equals(pixels('light'))).toBe(true);
+    expect(pixels('auto').equals(pixels('dark'))).toBe(false);
+  });
+
+  it('writes a PNG with a transparent corner with --background none', () => {
+    const alphaOfCorner = (...args: string[]) => {
+      const { status, stdout } = cartouche('export', file, '--to', 'png', ...args);
+      expect(status).toBe(0);
+      return cornerAlpha(stdout);
+    };
+
+    expect(alphaOfCorner('--background', 'none')).toBe(0);
+    expect(alphaOfCorner()).toBe(255);
   });
 
   it('replaces an existing file only with --force', () => {
