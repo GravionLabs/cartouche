@@ -128,8 +128,10 @@ cartouche convert compose.yaml --to yaml --out docs/services.uml.yaml
 ```
 
 Each service is a node with its `image` as an artifact in it, each entry of `depends_on` a `communication-path`; the
-description of a service says what it depends on. Ports, networks, volumes and all other settings are left out, so no
-value of `environment` or `secrets` gets out. `include` and `extends` are not followed.
+description of a service says what it depends on and names its networks, its named volumes (with their paths in the
+container) and its published ports (`ports`, as written). Left out are paths of the host, `tmpfs` and anonymous volumes,
+`network_mode`, `expose`, the settings of networks and volumes, networks and volumes that no service uses and all other
+settings, so no value of `environment` or `secrets` gets out. `include` and `extends` are not followed.
 
 `convert` also reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and `@enduml`
 (`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`). `skinparam`, `hide`, `show`, styles, themes,
