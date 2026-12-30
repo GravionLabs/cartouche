@@ -14,7 +14,7 @@ cartouche export - --to svg --out shop.svg < shop.uml.yaml
 cartouche convert - --to yaml < shop.uml.json
 ```
 
-- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid), [PlantUML](#plantuml) or [SQL](#sql) text or a [Compose file](#docker-compose) needs a file name.
+- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid), [PlantUML](#plantuml), [SQL](#sql) or [DBML](#dbml) text or a [Compose file](#docker-compose) needs a file name.
 - A finding names it `<stdin>`; the exit codes are those of a file.
 - `export - --to md` needs `--out`, which names the picture of the page.
 - A file that is named `-` is given as `./-`.
@@ -205,6 +205,16 @@ cartouche convert schema.sql --to yaml --out shop.er.yaml
 ```
 
 What is left out is named on standard error; [the guide of entity-relationship diagrams](er-diagrams.md#from-sql) lists what is read and what is left out. A file without a table that can be read, or a `CREATE TABLE` or a change of a table that cannot be followed, is reported with its line and column and ends with `1`.
+
+### DBML
+
+`convert` reads the tables and references of a `*.dbml` file, in the language of dbdiagram.io, into an entity-relationship diagram. It loads no other file.
+
+```sh
+cartouche convert schema.dbml --to yaml --out shop.er.yaml
+```
+
+What is left out is named on standard error; [the guide of entity-relationship diagrams](er-diagrams.md#from-dbml) lists what is read and what is left out. A file without a table, a reference to a table or column that does not exist, or text that cannot be followed is reported with its line and column and ends with `1`.
 
 ## Import code
 

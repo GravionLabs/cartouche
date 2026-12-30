@@ -42,12 +42,13 @@ deployment diagram (*.uml.yaml, *.uml.json), an entity-relationship diagram (*.e
 context or container diagram (*.c4.yaml, *.c4.json), a mind map (*.mindmap.yaml, *.mindmap.json), a
 flowchart (*.flow.yaml, *.flow.json) or a data flow diagram (*.dfd.yaml, *.dfd.json).
 "-" as the file of lint, export or convert reads the diagram from standard input, as YAML or JSON only; a
-Mermaid, PlantUML or SQL text or a Compose file needs a file name. Findings name it <stdin>. "export - --to md"
+Mermaid, PlantUML, SQL or DBML text or a Compose file needs a file name. Findings name it <stdin>. "export - --to md"
 needs --out, which names the picture of the page. A file that is named "-" is given as ./-.
 convert also reads a Mermaid class, sequence, state or entity-relationship diagram, mind map or
 flowchart (*.mmd, *.mermaid, or the one Mermaid block of a *.md file), and a PlantUML class or
 sequence diagram (*.puml, *.plantuml), and the CREATE TABLE statements of an SQL file of PostgreSQL or
-SQLite (*.sql) as an entity-relationship diagram; what it leaves out is named on standard error. It reads a Docker Compose
+SQLite (*.sql) and a DBML file (*.dbml) as an entity-relationship diagram; what it leaves out is named on
+standard error. It reads a Docker Compose
 file (a name that ends in compose.yaml or compose.yml, without a field "kind" at its top) into a deployment
 diagram: services, images, dependencies, networks, named volumes with their paths in the container and
 published ports, no other values.
