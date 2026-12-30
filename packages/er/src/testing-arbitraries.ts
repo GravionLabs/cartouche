@@ -160,6 +160,9 @@ const color: fc.Arbitrary<NodeColor> = fc.oneof(
 const coordinate = fc.oneof(fc.integer({ min: -2000, max: 2000 }), fc.maxSafeInteger());
 const point = record({ x: coordinate, y: coordinate }, ['x', 'y']);
 
+/** The bends of a line, at least one. */
+export const bends = fc.array(point, { minLength: 1, maxLength: 3 });
+
 /** Notes and frames, at least one, of a diagram whose elements have the ids `targets`. */
 export function annotations(targets: readonly string[]): fc.Arbitrary<Annotation[]> {
   const note = record(

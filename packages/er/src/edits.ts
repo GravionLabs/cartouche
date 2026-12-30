@@ -6,6 +6,7 @@
 import {
   annotationIds,
   alignedPlaces,
+  bendsAfterMove,
   type Alignment,
   type Axis,
   type Direction,
@@ -115,7 +116,7 @@ export function addRelationship(diagram: ErDiagram, fields: NewRelationship): Er
   return { ...diagram, relationships: [...diagram.relationships, added] };
 }
 
-/** A new end has to be an entity of the diagram. */
+/** A new end has to be an entity of the diagram. Another end removes the bends. */
 export function changeRelationship(
   diagram: ErDiagram,
   id: string,
@@ -125,7 +126,36 @@ export function changeRelationship(
     (end) => end && !diagram.entities.some((e) => e.id === end),
   );
   if (unknown) return diagram;
-  return update(diagram, 'relationships', id, (r) => changed(r, changes));
+  return update(diagram, 'relationships', id, (r) => {
+    // They were placed for the old route.
+    const relinked =
+      (changes.from && changes.from !== r.from) || (changes.to && changes.to !== r.to);
+    return changed(r, relinked ? { bends: undefined, ...changes } : changes);
+  });
+}
+
+/**
+ * `after`, which is `before` with entities moved, with the bends that move along: those of a
+ * relationship whose two ends are drawn elsewhere by the same offset. One call covers all that one
+ * change moved.
+ */
+export function moveBendsAlong(before: ErDiagram, after: ErDiagram): ErDiagram {
+  if (after === before || !before.relationships.some((r) => r.bends)) return after;
+  const was = layoutErDiagram(before).elements;
+  const now = layoutErDiagram(after).elements;
+  const offset = (id: string): Point | undefined => {
+    const [a, b] = [was.get(id), now.get(id)];
+    return a && b && { x: b.x - a.x, y: b.y - a.y };
+  };
+  const old = new Map(before.relationships.map((r) => [r.id, r]));
+  const relationships = after.relationships.map((r) => {
+    const source = old.get(r.id);
+    if (!source?.bends || source.from !== r.from || source.to !== r.to) return r;
+    const [from, to] = [offset(r.from), offset(r.to)];
+    if (!from || !to) return r;
+    return changed(r, { bends: bendsAfterMove(source.bends, from, to) });
+  });
+  return same(relationships, after.relationships) ? after : { ...after, relationships };
 }
 
 /** Puts the relationship to the place `to` of the list. */
@@ -142,10 +172,13 @@ export function removeRelationship(diagram: ErDiagram, id: string): ErDiagram {
     : { ...diagram, relationships };
 }
 
-/** Leaves the place of every entity to the automatic layout. */
+/** Leaves everything to the automatic layout: the places of entities and the bends of relationships. */
 export function clearPositions(diagram: ErDiagram): ErDiagram {
   const entities = diagram.entities.map((e) => changed(e, { position: undefined }));
-  return same(entities, diagram.entities) ? diagram : { ...diagram, entities };
+  const relationships = diagram.relationships.map((r) => changed(r, { bends: undefined }));
+  return same(entities, diagram.entities) && same(relationships, diagram.relationships)
+    ? diagram
+    : { ...diagram, entities, relationships };
 }
 
 /** `undefined` unsets the direction. */
@@ -181,11 +214,12 @@ function arrange(
     return x === rects[i]!.x && y === rects[i]!.y;
   });
   if (still) return diagram;
-  return diagram.entities.reduce((next, e) => {
+  const moved = diagram.entities.reduce((next, e) => {
     if (e.position && !targets.has(e.id)) return next;
     const { x, y } = targets.get(e.id) ?? elements.get(e.id)!;
     return moveEntity(next, e.id, { x, y });
   }, diagram);
+  return moveBendsAlong(diagram, moved);
 }
 
 /** Without these an element cannot be read again. */
@@ -215,6 +249,10 @@ function normalized(key: string, value: unknown): unknown {
   if (key === 'type') return value ?? '';
   if (value === undefined || value === '' || value === false) return undefined;
   if (key === 'position') return roundPoint(value as Point);
+  if (key === 'bends') {
+    const bends = (value as readonly Point[]).map(roundPoint);
+    return bends.length > 0 ? bends : undefined;
+  }
   if (key === 'attributes') {
     return (value as readonly Attribute[]).filter((a) => a.name).map(normalizedAttribute);
   }

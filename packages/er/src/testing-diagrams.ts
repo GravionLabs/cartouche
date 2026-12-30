@@ -3,7 +3,7 @@
 import { DIRECTIONS, NODE_COLORS, type NodeColor, SPACINGS } from '@gravionlabs/cartouche-format';
 import * as fc from 'fast-check';
 import { CARDINALITIES, ER_DIAGRAM_KIND, ER_DIAGRAM_VERSION, type ErDiagram } from './model';
-import { nonEmpty, record, reference, text, uniquely } from './testing-arbitraries';
+import { bends, nonEmpty, record, reference, text, uniquely } from './testing-arbitraries';
 
 export const color: fc.Arbitrary<NodeColor> = fc.oneof(
   fc.constantFrom(...NODE_COLORS),
@@ -40,6 +40,7 @@ const relationship = (entities: readonly string[]) =>
       label: nonEmpty,
       identifying: set,
       cardinality: record({ from: cardinality, to: cardinality }, ['from', 'to']),
+      bends,
     },
     ['id', 'from', 'to', 'cardinality'],
   );

@@ -1,5 +1,6 @@
 // The shortcuts of class diagrams. The class canvas and the drawing area listen for them.
 import { ARROWS, shortcut } from '../../shortcuts/shortcuts';
+import { bendShortcuts } from '../bend-shortcuts';
 
 export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add a class beside the selected one', [
   'N',
@@ -39,23 +40,12 @@ export const DUPLICATE = shortcut(
   ['Mod+D'],
 );
 
-/** The handles on the bends of a relation listen for these themselves. */
-const BEND_SHORTCUTS = [
-  shortcut('add-bend', 'Edit', 'Add a bend, on a middle handle of the selected relation', [
-    'Enter',
-  ]),
-  shortcut('move-bend', 'Edit', 'Move the bend with the focus by one grid step', ARROWS, {
-    repeats: true,
-  }),
-  shortcut('remove-bend', 'Edit', 'Remove the bend with the focus', ['Delete', 'Backspace']),
-];
-
 export const CLASS_SHORTCUTS = [
   ADD_BESIDE,
   ADD_ATTRIBUTE,
   ADD_METHOD,
   EDIT_LABEL,
-  ...BEND_SHORTCUTS,
+  ...bendShortcuts('relation'),
   // The drawing area listens for this one and the next, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a relation from the selected class', ['C']),
   shortcut(

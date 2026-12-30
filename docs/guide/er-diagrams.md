@@ -104,6 +104,7 @@ A file without a table, a reference to a table or column that does not exist, a 
 - **Add the next entity** by letting go of a relationship on the empty canvas: the dialog asks for the cardinalities, and the entity is added there with the relationship to it, on the grid while **Snap to grid** is on and beside an entity it would cover; no other entity moves. Type its name right away. One undo takes back entity, relationship and name. **Cancel** or `Escape` in the dialog adds neither.
 - **Edit the label of a relationship** with a double click on it, or with `Enter` or `F2` while only the relationship is selected; so a relationship without a label gets one. `Enter` or leaving the field keeps what you type, `Shift+Enter` starts a new line, which the diagram shows as a space, `Escape` keeps the old label, and an empty field removes it. Each change is one step to undo. In view mode and while the document is locked nothing opens. The cardinalities at the ends are chosen in the inspector.
 - **Move** an entity by dragging it. Drag an end of a selected relationship to another entity to move that end. `Alt` with an arrow key moves the selected entities by one step of the grid.
+- **Lead a relationship by hand** with the handles it shows while only it is selected: one on each bend and a smaller one in the middle of each piece. They work as [on a relation of a class diagram](class-diagrams.md#draw): drag the middle of a piece to add a bend, drag a bend to move it, and double-click a bend to remove it. A relationship of an entity to itself has no handles, and there are none in view mode or while the document is locked.
 - **Delete** the selection with `Delete`. `Ctrl+Z` brings it back.
 
 <picture>
@@ -119,6 +120,7 @@ It is drawn with the keyboard like a [class diagram](class-diagrams.md#drawing-w
 - `A` adds an attribute to the selected entity: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
 - `Tab` goes from the diagram to the attributes of the selected entity and the button below it. The up and down arrow keys move between the attributes, `Enter` or `F2` edits the one with the focus as one line, `Esc` goes back to the diagram.
 - With one relationship selected, `Enter` or `F2` edits its label on the line; a relationship without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
+- With one relationship selected, `Tab` goes from the diagram to the handles on its line. `Enter` on a middle handle adds a bend there, the arrow keys move a bend by one step of the grid, `Delete` removes it, and `Esc` goes back to the diagram.
 - `C` starts a relationship from the selected entity. The arrow keys choose the target, `Enter` opens the choice of the cardinalities, `Esc` ends without a change.
 - A relationship dragged from the dot of an entity and let go on the empty canvas opens the choice of the cardinalities, then adds an entity there with the relationship. The name of the entity can be typed right away. `Esc` in the choice adds neither, `Esc` while dragging gives the relationship up.
 - `Home` and `End` select the first and the last element.
@@ -165,13 +167,13 @@ Select a relationship to change its ends, cardinalities and label. An **Identify
 
 ## Arrange and check
 
-Entities without a position are placed by the automatic layout; the **layout** menu of the toolbar sets the direction and the spacing and has **Lay out anew**, as for [class diagrams](class-diagrams.md#arrange); aligning and distributing are only in class diagrams. **Problems** lists what is wrong, such as an entity without a key; the rules are in [the format](../specs/er-diagram-format.md#validation). **Source** and **Save** work as for [class diagrams](class-diagrams.md#the-text-saving-and-exporting).
+Entities without a position are placed by the automatic layout; the **layout** menu of the toolbar sets the direction and the spacing and has **Lay out anew**, which removes all positions and the [bends](../specs/er-diagram-format.md#relationship) of relationships, as for [class diagrams](class-diagrams.md#arrange); aligning and distributing are only in class diagrams. **Problems** lists what is wrong, such as an entity without a key; the rules are in [the format](../specs/er-diagram-format.md#validation). **Source** and **Save** work as for [class diagrams](class-diagrams.md#the-text-saving-and-exporting).
 
 ## Export
 
-**Export**, after **Save as** in the top bar, makes SVG and PNG pictures, a Mermaid `erDiagram`, PlantUML text, a Markdown page with a table of each entity, and JSON. Mermaid cannot say that an attribute is optional, and it leaves out positions and colors.
+**Export**, after **Save as** in the top bar, makes SVG and PNG pictures, a Mermaid `erDiagram`, PlantUML text, a Markdown page with a table of each entity, and JSON. Mermaid cannot say that an attribute is optional, and it leaves out positions, the bends of relationships and colors.
 
-**PlantUML** text is a `.puml` file. It leaves out positions, spacing and colors, and writes what it cannot show, such as the description of the diagram or of an entity, as a comment (`'`). See [the format](../specs/er-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
+**PlantUML** text is a `.puml` file. It leaves out positions, the bends of relationships, spacing and colors, and writes what it cannot show, such as the description of the diagram or of an entity, as a comment (`'`). See [the format](../specs/er-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
 With entities selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected entities and the relationships between them. The notes and frames that a [copy](class-diagrams.md#copy-and-paste) would take are drawn too. Everything is where it is in the diagram, and the file is named with `-selection` added; the other files always have the whole diagram. **Copy picture** takes the selection too, where [copying a picture](class-diagrams.md#the-text-saving-and-exporting) is offered.
 

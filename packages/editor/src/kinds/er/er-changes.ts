@@ -11,6 +11,7 @@ import {
   changeRelationship,
   type ErDiagram,
   layoutErDiagram,
+  moveBendsAlong,
   moveEntity,
   oneLine,
   parseAttributeLine,
@@ -27,12 +28,13 @@ import {
   type Rect,
   type Spacing,
 } from '@gravionlabs/cartouche-format';
-import type { CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
+import type { CanvasBends, CanvasLink, CanvasMove, CanvasRelink } from '../../canvas/canvas-model';
 import { nextPlaces } from '../next-place';
 
 /**
  * Stores where entities were moved to. The automatic layout would arrange the rest anew around what
- * has a position, so the first move also stores where everything else is.
+ * has a position, so the first move also stores where everything else is. The bends of a relationship
+ * move along when both its ends do.
  */
 export function moveElements(diagram: ErDiagram, moves: readonly CanvasMove[]): ErDiagram {
   const { elements } = layoutErDiagram(diagram);
@@ -45,10 +47,12 @@ export function moveElements(diagram: ErDiagram, moves: readonly CanvasMove[]): 
     );
   });
   if (moved.length === 0) return diagram;
-  return moved.reduce(
+  const next = moved.reduce(
     (result, { id, position }) => moveEntity(result, id, position),
     pinned(diagram, elements),
   );
+  // Once for all that moved, as only then both ends of a relationship show how far they went.
+  return moveBendsAlong(diagram, next);
 }
 
 /** The diagram with the position each entity is drawn at. */
@@ -85,6 +89,15 @@ export function moveRelationshipEnd(
   { id, sourceId, targetId }: CanvasRelink,
 ): ErDiagram {
   return changeRelationship(diagram, id, { from: sourceId, to: targetId });
+}
+
+/** The relationship with these bends. The first one also stores where the entities are drawn. */
+export function changeBends(diagram: ErDiagram, { id, bends }: CanvasBends): ErDiagram {
+  const relationship = diagram.relationships.find((r) => r.id === id);
+  if (!relationship || relationship.from === relationship.to) return diagram;
+  const first = bends.length > 0 && !relationship.bends?.length;
+  const placed = first ? pinned(diagram, layoutErDiagram(diagram).elements) : diagram;
+  return changeRelationship(placed, id, { bends });
 }
 
 /** A first entity, or another one, with a name no entity has. */
@@ -281,8 +294,9 @@ export function setSpacing(diagram: ErDiagram, spacing: Spacing): ErDiagram {
   return storeSpacing(diagram, spacing === 'normal' ? undefined : spacing);
 }
 
-/** Whether an entity has a given position. */
-export const isArranged = ({ entities }: ErDiagram): boolean => entities.some((e) => e.position);
+/** Whether an entity has a given position, or a relationship has bends. */
+export const isArranged = ({ entities, relationships }: ErDiagram): boolean =>
+  entities.some((e) => e.position) || relationships.some((r) => r.bends);
 
 /**
  * The relationship under another label, without the space around it; an empty one removes it. The label
