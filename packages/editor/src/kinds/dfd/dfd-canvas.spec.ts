@@ -414,7 +414,9 @@ describe('data flow diagram editor', () => {
 
       canvas().connectRequested.emit({ sourceId: 'web', targetId: 'customer' });
       await settle();
-      expect(said()).toBe('Flow from Web to Customer added. Type its text, then press Enter.');
+      expect(said()).toBe(
+        'Flow from Web to Customer across the trust boundary Cloud added. Type its text, then press Enter.',
+      );
       await type(textField, 'receipt');
 
       expect(model(document).flows.at(-1)).toMatchObject({

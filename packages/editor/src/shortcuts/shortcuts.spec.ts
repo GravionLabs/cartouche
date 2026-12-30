@@ -11,6 +11,7 @@ import {
 } from './shortcuts';
 import { ACTIVITY_SHORTCUTS } from '../kinds/activity/activity-shortcuts';
 import { C4_SHORTCUTS } from '../kinds/c4/c4-shortcuts';
+import { DFD_SHORTCUTS } from '../kinds/dfd/dfd-shortcuts';
 import { COMPONENT_SHORTCUTS } from '../kinds/component/component-shortcuts';
 import { DEPLOYMENT_SHORTCUTS } from '../kinds/deployment/deployment-shortcuts';
 import { USE_CASE_SHORTCUTS } from '../kinds/use-case/use-case-shortcuts';
@@ -203,6 +204,7 @@ describe('the list of shortcuts', () => {
       ['Deployment', DEPLOYMENT_SHORTCUTS],
       ['Use case', USE_CASE_SHORTCUTS],
       ['C4', C4_SHORTCUTS],
+      ['Data flow', DFD_SHORTCUTS],
       ['Mind map', MINDMAP_SHORTCUTS],
       ['Flowchart', FLOWCHART_SHORTCUTS],
     ] as const;
