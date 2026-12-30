@@ -3,6 +3,7 @@ import {
   c4DiagramEditor,
   classDiagramEditor,
   componentDiagramEditor,
+  dataFlowDiagramEditor,
   deploymentDiagramEditor,
   type DiagramEditorKind,
   erDiagramEditor,
@@ -34,6 +35,7 @@ export const kinds = [
   withCanvasStyles(useCaseDiagramEditor),
   withCanvasStyles(deploymentDiagramEditor),
   withCanvasStyles(c4DiagramEditor),
+  withCanvasStyles(dataFlowDiagramEditor),
   withCanvasStyles(mindMapEditor),
   withCanvasStyles(flowchartEditor),
 ];

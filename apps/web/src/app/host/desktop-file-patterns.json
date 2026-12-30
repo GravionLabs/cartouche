@@ -1,6 +1,8 @@
 [
   "*.c4.json",
   "*.c4.yaml",
+  "*.dfd.json",
+  "*.dfd.yaml",
   "*.er.json",
   "*.er.yaml",
   "*.flow.json",

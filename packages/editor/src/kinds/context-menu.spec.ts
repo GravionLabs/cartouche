@@ -18,6 +18,7 @@ import { classDiagramEditor } from './class/class-diagram-editor';
 import { COMPONENT_SAMPLES } from './component/samples';
 import { componentDiagramEditor } from './component/component-diagram-editor';
 import { deploymentDiagramEditor } from './deployment/deployment-diagram-editor';
+import { dataFlowDiagramEditor } from './dfd/dfd-diagram-editor';
 import { mindMapEditor } from './mindmap/mindmap-editor';
 import { ER_SAMPLES } from './er/samples';
 import { erDiagramEditor } from './er/er-diagram-editor';
@@ -85,6 +86,15 @@ const KINDS: readonly (readonly [
     {
       load: async () =>
         'kind: deployment-diagram\nversion: 1\nname: a\nelements:\n  - { id: a, name: A }\n',
+    },
+    '.f-node',
+    [],
+  ],
+  [
+    dataFlowDiagramEditor,
+    {
+      load: async () =>
+        'kind: data-flow-diagram\nversion: 1\nname: a\nelements:\n  - { id: a, name: A }\n',
     },
     '.f-node',
     [],

@@ -6,7 +6,8 @@ import type { DocumentStore } from '../documents/document-store';
 import { isTextEntry, mayRun, OPEN_MODAL, type Shortcut, shortcutOf } from '../shortcuts/shortcuts';
 
 /** The text a diagram of Cartouche starts its top level with, in YAML or in JSON. */
-const OF_CARTOUCHE = /^(?:\{\s*)?["']?kind["']?\s*:\s*["']?(?:[a-z]+-diagram|mindmap|flowchart)\b/m;
+const OF_CARTOUCHE =
+  /^(?:\{\s*)?["']?kind["']?\s*:\s*["']?(?:(?:[a-z]+-)+diagram|mindmap|flowchart)\b/m;
 
 /** How the notice of a rejected paste starts; the next paste that works takes it away. */
 const NOT_PASTED = 'Nothing was pasted.';

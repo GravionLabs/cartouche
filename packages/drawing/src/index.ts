@@ -39,6 +39,7 @@ export {
   escapeXml,
   num,
   rectElement,
+  rectPath,
   roundedPath,
   textElement,
   textLines,

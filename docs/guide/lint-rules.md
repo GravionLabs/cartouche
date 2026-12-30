@@ -156,7 +156,7 @@ Every rule that `cartouche lint` and the **Problems** list of the editor report,
 
 ## Data flow diagrams
 
-No program opens these diagrams yet, so neither `cartouche lint` nor the editor reports these rules today. They find mistakes of the diagram, not threats.
+The **Problems** list of the web app and the desktop app reports these rules; `cartouche lint` does not read these diagrams yet. They find mistakes of the diagram, not threats.
 
 | Code | Severity | Rule |
 | :-- | :-- | :-- |
