@@ -32,6 +32,8 @@ export interface ImportCodeOptions {
   readonly publicOnly?: boolean;
   /** Leaves out attributes and methods, but not the values of an enumeration. */
   readonly withoutMembers?: boolean;
+  /** Adds a dependency to each type that only the methods of a class use. */
+  readonly dependencies?: boolean;
 }
 
 export interface ImportedCode {

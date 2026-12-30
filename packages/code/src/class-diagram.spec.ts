@@ -10,6 +10,8 @@ function type(name: string, rest: Partial<CodeType> = {}): CodeType {
     abstract: false,
     partial: false,
     values: [],
+    bases: [],
+    imports: [],
     public: false,
     members: [],
     unread: [],
