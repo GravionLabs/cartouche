@@ -10,7 +10,7 @@ An entity-relationship diagram has `C` and `Ctrl` with the arrow keys for its re
 
 In every kind of diagram the arrow keys select the nearest element, `Space` picks it up, the arrows move it (`Shift` for larger steps) and `Space` drops it; that reorders participants and messages of a sequence diagram. A mind map is different: the arrow keys move through its tree, `Space` picks up nothing, `Alt` with an arrow moves a topic with its branch, and `Enter` and `Tab` [add nodes](mind-maps.md#drawing-with-the-keyboard). The **+** between two rows is a button reached with `Tab`, and so are the fields and buttons for fragments and notes. A group of participants is reached with `Tab`, which selects it.
 
-The arrow keys also reach [notes and frames](class-diagrams.md#notes-and-frames): a frame at its name, or at its upper border without one, and `Tab` reaches frames too. In a mind map an arrow goes to them where no topic follows. A screen reader hears a note with the name of its element, and a frame with the names of what it holds.
+The arrow keys also reach [notes and frames](class-diagrams.md#notes-and-frames): a frame at its name, or at its upper border without one, and `Tab` reaches frames too. In a mind map an arrow goes to them where no topic follows. They are moved with the same keys as elements, except in sequence diagrams and mind maps. A screen reader hears a note with the name of its element, and a frame with the names of what it holds.
 
 ## Themes and motion
 

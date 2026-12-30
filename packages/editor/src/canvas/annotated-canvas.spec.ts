@@ -1,12 +1,22 @@
 import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import type { Annotation, AnnotationLayout, Rect } from '@gravionlabs/cartouche-format';
+import { By } from '@angular/platform-browser';
+import { FDraggableDirective, FMoveNodesEvent, FNodeDirective } from '@foblex/flow';
+import {
+  type Annotated,
+  type Annotation,
+  type AnnotationLayout,
+  annotationSupport,
+  type Rect,
+} from '@gravionlabs/cartouche-format';
 import { DocumentStore } from '../documents/document-store';
 import { DocumentFindings } from '../documents/findings';
 import { Selection, SHOWN_ELEMENTS } from '../documents/view-state';
 import { provideMemoryStorage } from '../testing/memory-storage';
 import { Canvas } from './canvas';
 import { CanvasControls } from './canvas-controls';
+import type { CanvasDrag, CanvasMove } from './canvas-model';
+import { GridPreference } from './grid-preference';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -46,6 +56,9 @@ const ELEMENTS = new Map<string, Rect>([
   ['why', LAYOUT.notes.get('why')!],
   ['phase', LAYOUT.frames.get('phase')!.box],
 ]);
+const model = signal<Annotated>({ annotations: ANNOTATIONS });
+const support = { ...annotationSupport<Annotated>(() => ['a', 'b']), linkedNotesOnly: false };
+const change = (edit: (before: Annotated) => Annotated) => model.update(edit);
 const shown = signal<ReadonlyMap<string, Rect>>(ELEMENTS);
 
 @Component({
@@ -69,11 +82,10 @@ const shown = signal<ReadonlyMap<string, Rect>>(ELEMENTS);
     {
       provide: DocumentStore,
       useValue: {
-        model: signal({}),
-        kind: {
-          layout: () => ({ elements: ELEMENTS }),
-          annotations: { list: () => ANNOTATIONS, targets: () => ['a', 'b'] },
-        },
+        model,
+        apply: change,
+        amend: change,
+        kind: { layout: () => ({ elements: ELEMENTS }), annotations: support },
       },
     },
   ],
@@ -106,6 +118,8 @@ describe('Canvas with notes and frames', () => {
 
   beforeEach(async () => {
     shown.set(ELEMENTS);
+    model.set({ annotations: ANNOTATIONS });
+    support.linkedNotesOnly = false;
     TestBed.configureTestingModule({ providers: [provideMemoryStorage()] });
     fixture = TestBed.createComponent(TestHost);
     element = fixture.nativeElement;
@@ -248,5 +262,115 @@ describe('Canvas with notes and frames', () => {
 
     expect(element.querySelectorAll('.cx-note, .cx-frame')).toHaveLength(0);
     expect(element.querySelectorAll('.f-node')).toHaveLength(2);
+  });
+
+  describe('when they are dragged', () => {
+    const pointer = (type: string, at: number, init: PointerEventInit = {}) =>
+      new PointerEvent(type, { bubbles: true, clientX: at, clientY: at, ...init });
+    /** Presses and moves the pointer, without letting go. */
+    const press = (part: string) => {
+      find(part).dispatchEvent(pointer('pointerdown', 100));
+      document.dispatchEvent(pointer('pointermove', 150));
+    };
+    /** Lets go, after which f-flow reports where it has put things. */
+    const drop = async (moves: readonly CanvasMove[], init: PointerEventInit = {}) => {
+      document.dispatchEvent(pointer('pointerup', 150, init));
+      fixture.debugElement
+        .query(By.directive(FDraggableDirective))
+        .injector.get(FDraggableDirective)
+        .fMoveNodes.emit(new FMoveNodesEvent([...moves]));
+      await settle();
+    };
+    const reported = () => {
+      const moved = vi.fn<(moves: readonly CanvasMove[]) => void>();
+      fixture.componentInstance.canvas().moved.subscribe(moved);
+      return moved;
+    };
+    const noted = () => model().annotations![0];
+
+    beforeEach(() => {
+      TestBed.inject(GridPreference).setSize('normal');
+      TestBed.inject(GridPreference).setSnap(true);
+    });
+
+    it.each([
+      ['on the grid', {}, { x: 10, y: 110 }],
+      ['as it is with Alt', { altKey: true }, { x: 13, y: 118 }],
+    ])('keeps the place of a note, %s', async (_, init, position) => {
+      const moved = reported();
+      press('.cx-note');
+      await drop([{ id: 'why', position: { x: 13, y: 118 } }], init);
+
+      expect(noted()).toStrictEqual({ ...ANNOTATIONS[0], position });
+      expect(moved).not.toHaveBeenCalled();
+    });
+
+    it('gives the drag of a note up with Escape', async () => {
+      press('.cx-note');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await drop([{ id: 'why', position: { x: 13, y: 118 } }]);
+
+      expect(model()).toStrictEqual({ annotations: ANNOTATIONS });
+      expect(find('.cx-note').style.transform.replaceAll(' ', '')).toContain('0px,100px');
+    });
+
+    it('reports the elements of a frame, the first on the grid, and drops them into nothing', async () => {
+      const moved = reported();
+      const over = vi.fn<(drag: CanvasDrag | undefined) => void>();
+      fixture.componentInstance.canvas().draggedOver.subscribe(over);
+      const parentOfA = () =>
+        fixture.debugElement
+          .query(By.css('.f-node[data-cx-id=a]'))
+          .injector.get(FNodeDirective)
+          .fParentId();
+
+      press('.cx-frame-edge.top');
+      expect(parentOfA()).toBe('phase');
+      await drop([{ id: 'phase', position: { x: 13, y: -16 } }]);
+
+      // The frame went by 23 and 12.
+      expect(moved.mock.calls).toEqual([
+        [
+          [
+            { id: 'a', position: { x: 30, y: 10 } },
+            { id: 'b', position: { x: 230, y: 10 } },
+          ],
+        ],
+      ]);
+      expect(parentOfA()).toBeFalsy();
+      expect(over.mock.calls).toEqual([[undefined]]);
+      expect(model()).toStrictEqual({ annotations: ANNOTATIONS });
+    });
+
+    it('moves a note with the element it is selected with', async () => {
+      const moved = reported();
+      selection().set(['a', 'why']);
+      await settle();
+      press('.f-node[data-cx-id=a]');
+      await drop([
+        { id: 'a', position: { x: 20, y: 0 } },
+        { id: 'why', position: { x: 20, y: 100 } },
+      ]);
+
+      expect(moved.mock.calls[0]![0]).toMatchObject([{ id: 'a', position: { x: 30, y: 10 } }]);
+      expect(moved.mock.calls[0]![0][0]!.at).toBeDefined();
+      expect(noted()).toMatchObject({ position: { x: 30, y: 110 } });
+    });
+
+    it('gives no place to a note that is put down where it was', async () => {
+      await drop([{ id: 'why', position: { x: 0, y: 100 } }]);
+      expect(model()).toStrictEqual({ annotations: ANNOTATIONS });
+    });
+  });
+
+  it('keeps both in place in a kind that places notes itself', async () => {
+    support.linkedNotesOnly = true;
+    fixture.componentInstance.annotations.set({ ...LAYOUT });
+    await settle();
+
+    expect(find('.cx-note').classList).toContain('f-node-dragging-disabled');
+    expect(find('.cx-frame').classList).toContain('f-group-dragging-disabled');
+    selection().set(['why', 'phase']);
+    expect(fixture.componentInstance.canvas().moveAnnotated('ArrowUp')).toBe(false);
   });
 });

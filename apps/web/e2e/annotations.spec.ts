@@ -119,3 +119,87 @@ classes:
   await expect(page.locator('.cx-frame, .cx-note')).toHaveCount(0);
   await expect(classes).toHaveCount(2);
 });
+
+test('a dragged frame takes its classes along, a note stays where it is dropped, and undo brings all back', async ({
+  page,
+}) => {
+  await openFile(
+    page,
+    'move.uml.yaml',
+    `kind: class-diagram
+version: 1
+name: Move
+classes:
+  - { id: order, name: Order, position: { x: 0, y: 0 } }
+  - { id: line, name: Line, position: { x: 300, y: 0 } }
+  - { id: other, name: Other, position: { x: 0, y: 300 } }
+annotations:
+  - { id: why, type: note, text: Kept for ten years, position: { x: 300, y: 300 } }
+  - { id: phase, type: frame, name: Phase 1, around: [order, line] }
+`,
+  );
+  const at = (id: string) => canvas(page).locator(`[data-cx-id="${id}"]`);
+  const undo = page.locator('[data-action="undo"]');
+  const boxOf = async (id: string) => (await at(id).boundingBox())!;
+  const places = async () => {
+    const ids = ['order', 'line', 'other', 'why', 'phase'];
+    const boxes = await Promise.all(ids.map(boxOf));
+    return Object.fromEntries(
+      ids.map((id, i) => [id, [Math.round(boxes[i]!.x), Math.round(boxes[i]!.y)]]),
+    );
+  };
+  /** Drags from the point and holds. */
+  const dragBy = async (from: { x: number; y: number }, x: number, y: number) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + x, from.y + y, { steps: 10 });
+  };
+  await at('order').click({ trial: true });
+  const before = await places();
+  const moved = (by: number, ...ids: string[]) =>
+    Object.fromEntries(
+      Object.entries(before).map(([id, [x, y]]) => [id, ids.includes(id) ? [x! + by, y] : [x, y]]),
+    );
+
+  // By the left border. The classes go along while the pointer is still down.
+  const border = async () => {
+    const box = await boxOf('phase');
+    return { x: box.x + 1, y: box.y + box.height / 2 };
+  };
+  await dragBy(await border(), 60, 0);
+  await expect.poll(places).toEqual(moved(60, 'order', 'line', 'phase'));
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect.poll(places).toEqual(before);
+  await expect(undo).toHaveAttribute('aria-disabled', 'true');
+
+  await dragBy(await border(), 60, 0);
+  await page.mouse.up();
+  await expect(undo).not.toHaveAttribute('aria-disabled', 'true');
+  // f-flow may align the end with another element, so all have only gone equally far.
+  const after = await places();
+  const way = (id: string) => [after[id]![0]! - before[id]![0]!, after[id]![1]! - before[id]![1]!];
+  expect(Math.abs(way('phase')[0]! - 60)).toBeLessThanOrEqual(20);
+  for (const id of ['order', 'line']) expect(way(id)).toEqual(way('phase'));
+  for (const id of ['other', 'why']) expect(way(id)).toEqual([0, 0]);
+  await undo.click();
+  await expect.poll(places).toEqual(before);
+
+  const note = await boxOf('why');
+  await dragBy({ x: note.x + 10, y: note.y + 10 }, 60, 0);
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.abs((await places())['why']![0]! - before['why']![0]! - 60))
+    .toBeLessThanOrEqual(20);
+  await undo.click();
+  await expect.poll(places).toEqual(before);
+
+  // Out of the frame, which grows and keeps the class.
+  const width = (await boxOf('phase')).width;
+  const line = await boxOf('line');
+  await dragBy({ x: line.x + line.width / 2, y: line.y + 10 }, 100, 0);
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.round((await boxOf('phase')).width - width))
+    .toBeGreaterThan(70);
+});

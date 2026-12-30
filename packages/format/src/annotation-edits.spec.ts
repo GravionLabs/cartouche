@@ -4,7 +4,9 @@ import {
   addNote,
   annotationIds,
   changeAnnotation,
-  placeNote,
+  clearNotePositions,
+  hasPlacedNotes,
+  moveNotes,
   removeAnnotations,
   withoutDangling,
 } from './annotation-edits';
@@ -27,6 +29,13 @@ const note = (id: string, to?: string): Annotation => ({
   text: 'Why',
   ...(to !== undefined && { to }),
 });
+const placed: Annotation = {
+  id: 'n',
+  type: 'note',
+  text: 'Why',
+  to: 'a',
+  position: { x: 3, y: 4 },
+};
 const frame = (id: string, around: string): Annotation => ({
   id,
   type: 'frame',
@@ -84,20 +93,39 @@ describe('addFrame', () => {
   });
 });
 
-describe('placeNote', () => {
-  it('moves the note alone', () => {
-    const model = boxes('a', note('n', 'a'), note('m'));
-    expect(placeNote(free, model, 'n', { x: 3, y: 4 }).annotations).toStrictEqual([
-      { ...note('n', 'a'), position: { x: 3, y: 4 } },
+describe('moveNotes', () => {
+  it('moves the named notes alone, to whole pixels', () => {
+    const model = boxes('a', note('n', 'a'), note('m'), note('o'));
+    const moves = [
+      { id: 'n', position: { x: 3.4, y: -0.2 } },
+      { id: 'o', position: { x: 5, y: 6 } },
+    ];
+    expect(moveNotes(free, model, moves).annotations).toStrictEqual([
+      { ...note('n', 'a'), position: { x: 3, y: 0 } },
       note('m'),
+      { ...note('o'), position: { x: 5, y: 6 } },
     ]);
   });
 
-  it('leaves the model for a frame, an unknown id and a kind that places notes itself', () => {
-    const model = boxes('a', note('n', 'a'), frame('f', 'a'));
-    expect(placeNote(free, model, 'f', { x: 0, y: 0 })).toBe(model);
-    expect(placeNote(free, model, 'x', { x: 0, y: 0 })).toBe(model);
-    expect(placeNote(linked, model, 'n', { x: 0, y: 0 })).toBe(model);
+  it('leaves the model for a frame, an unknown id, the same place and a kind that places notes itself', () => {
+    const model = boxes('a', placed, frame('f', 'a'));
+    const to = (id: string, x = 0) => [{ id, position: { x, y: 4 } }];
+    expect(moveNotes(free, model, [])).toBe(model);
+    expect(moveNotes(free, model, to('f'))).toBe(model);
+    expect(moveNotes(free, model, to('x'))).toBe(model);
+    expect(moveNotes(free, model, to('n', 3.3))).toBe(model);
+    expect(moveNotes(linked, model, to('n'))).toBe(model);
+  });
+});
+
+describe('clearNotePositions', () => {
+  it('leaves every note to the layout', () => {
+    const model = boxes('a', placed, frame('f', 'a'));
+    expect(hasPlacedNotes(free, model)).toBe(true);
+    const cleared = clearNotePositions(free, model);
+    expect(cleared).toStrictEqual(boxes('a', note('n', 'a'), frame('f', 'a')));
+    expect(hasPlacedNotes(free, cleared)).toBe(false);
+    expect(clearNotePositions(free, cleared)).toBe(cleared);
   });
 });
 
