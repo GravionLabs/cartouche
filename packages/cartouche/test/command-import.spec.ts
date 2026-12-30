@@ -160,6 +160,19 @@ describe('cartouche import', () => {
     expect(classesOf(bare.stdout)).toEqual(['A', 'B']);
   });
 
+  it('writes relations, a dependency only with --dependencies, and they pass lint', async () => {
+    put('A.cs', 'class B {} class C {} class A { B one; void Run(C c) {} }');
+
+    const plain = await run('A.cs');
+    const more = await run('A.cs', '--dependencies', '--out', 'a.uml.yaml');
+
+    expect(plain.stdout).toContain('id: A/association/B/one');
+    expect(plain.stdout).not.toContain('dependency');
+    expect(more).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(readFileSync(join(folder, 'a.uml.yaml'), 'utf8')).toContain('id: A/dependency/C');
+    expect((await call(['lint', 'a.uml.yaml'], { cwd: folder })).stdout).toBe('');
+  });
+
   it('says that no public type was found with --public-only', async () => {
     put('A.cs', 'class A { }');
 

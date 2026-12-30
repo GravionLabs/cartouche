@@ -194,16 +194,20 @@ What is left out is named on standard error; the guides of [class diagrams](clas
 
 ```sh
 cartouche import <files or folders> [--out <path>] [--name <text>] [--max-types <n>]
-                 [--public-only] [--without-members] [--force]
+                 [--public-only] [--without-members] [--dependencies] [--force]
 cartouche import src/ --out domain.uml.yaml
 ```
 
 Reads C# files and writes one [class diagram](../specs/class-diagram-format.md) in YAML, to `--out` or to standard output. The code is only read, as text: it is not run or built, needs no installed compiler and does not leave the machine.
 
-- The diagram has the classes, interfaces, structs, records and enums of the files, with namespaces as packages, enumerations with their values, and abstract classes. It has no relations.
+- The diagram has the classes, interfaces, structs, records and enums of the files, with namespaces as packages, enumerations with their values, and abstract classes.
+- A base class is an `inheritance`, an interface of a class, record or struct a `realization`, an interface that extends another an `inheritance`; what the base is follows from the given files, not from its name.
+- A field or property whose type is in the diagram is an `association` to it, navigable to it, with the name of the member as label; it is then no attribute. A collection (an array, a collection type of .NET, of a dictionary the values) has the multiplicity `0..*`, a nullable type `0..1`. No relation is a composition or an aggregation.
+- `--dependencies` adds one `dependency` from a class to each other type of the diagram that only the parameters and return types of its methods use.
+- A name is looked up in the enclosing types, the namespace and its parents, then the `using` lines and aliases of the file (and the `global using` lines of all files). A name that fits several types gives no relation and a warning, and so does a base outside of the given files or one that would close a circle of base classes.
 - Fields, constants, properties and events are attributes with name and type, and so are the positional parameters of a record. Methods and constructors have their parameters as `name: Type` and what they return; the parameters of a class or struct itself are its constructor. Types are written as in the code. Operators, indexers and finalizers are left out, with one warning per type that counts them. Attributes of the code (`[Obsolete]`), documentation comments and default values are not read.
 - Visibility: `public` is `+`, `private` is `-`, `protected`, `protected internal` and `private protected` are `#`, `internal` is `~`. Without a modifier a member of a class or struct is private, one of an interface public. `static` and `const` members are static; `abstract` methods, and methods of an interface without a body, are abstract.
-- `--public-only` leaves out the types that are not public, with all inside them, and the members that are not public. `--without-members` leaves out attributes and methods, but not the values of an enumeration. Both keep a large diagram readable.
+- `--public-only` leaves out the types that are not public, with all inside them, and the members that are not public. `--without-members` leaves out attributes and methods, but not the values of an enumeration or the relations. Both keep a large diagram readable.
 - A folder is read with everything below it, without `bin/`, `obj/`, `node_modules/`, folders with a leading dot, `*.g.cs` and `*.Designer.cs`. Symbolic links are not followed. A file that is named is always read. After 2,000 files of folders the walk stops with a warning.
 - `--name` sets the name of the diagram; without it, it is the name of the first folder or file that is given.
 - A diagram takes at most 200 types; `--max-types <n>` raises the limit.
