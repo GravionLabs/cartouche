@@ -143,10 +143,47 @@ describe('orthogonalThrough', () => {
       start,
       { x: 350, y: 30 },
       { x: 350, y: 100 },
-      { x: 370, y: 100 },
+      { x: 369, y: 100 },
+      { x: 369, y: 30 },
+      end,
+    ]);
+  });
+
+  const block = () => new RectIndex([{ x: 200, y: 0, width: 60, height: 60 }]);
+  const marker = { start: 30, end: 30 };
+
+  it('runs on past a point near the start before it goes around an obstacle', () => {
+    const points = [{ x: 101, y: 30 }];
+    expect(orthogonalThrough(start, end, points, from, to, block(), 0, marker)).toEqual([
+      start,
+      { x: 130, y: 30 },
+      { x: 130, y: -12 },
+      { x: 370, y: -12 },
       { x: 370, y: 30 },
       end,
     ]);
+  });
+
+  it('comes from far enough to a point near the end after it went around an obstacle', () => {
+    const points = [{ x: 399, y: 30 }];
+    expect(orthogonalThrough(start, end, points, from, to, block(), 0, marker)).toEqual([
+      start,
+      { x: 130, y: 30 },
+      { x: 130, y: -12 },
+      { x: 370, y: -12 },
+      { x: 370, y: 30 },
+      end,
+    ]);
+  });
+
+  it('keeps the start marker room when the line turns back behind a point near the start', () => {
+    const points = [
+      { x: 101, y: 30 },
+      { x: -50, y: 30 },
+    ];
+    const way = orthogonalThrough(start, end, points, from, to, new RectIndex(), 0, marker);
+    expect(way[1]).toEqual({ x: 130, y: 30 });
+    expect(passes(way, points)).toBe(true);
   });
 
   it('goes around its own element to a point behind it', () => {

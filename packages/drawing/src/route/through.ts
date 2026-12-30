@@ -135,11 +135,22 @@ export function orthogonalThrough(
 
   /** The ways from one stop to the next that are worth comparing. */
   function stretches(a: Point, b: Point): (readonly Point[])[] {
-    // From an end, also with a piece straight out of its side first.
+    // From an end, or a point on the straight line out of its side, also with a piece that runs
+    // straight on away from that side first.
     const froms = [[a]];
-    if (a === start) froms.push(...margins.map((by) => [a, out(a, from, leaves, by)]));
+    if (a === start || equal(direction(start, a), first)) {
+      for (const by of margins) {
+        const on = out(start, from, leaves, by);
+        if (equal(direction(a, on), first)) froms.push([a, on]);
+      }
+    }
     const tos = [[b]];
-    if (b === end) tos.push(...margins.map((by) => [out(b, to, enters, by), b]));
+    if (b === end || equal(direction(b, end), last)) {
+      for (const by of margins) {
+        const on = out(end, to, enters, by);
+        if (equal(direction(on, b), last)) tos.push([on, b]);
+      }
+    }
 
     const found: (readonly Point[])[] = [];
     for (const head of froms) {
