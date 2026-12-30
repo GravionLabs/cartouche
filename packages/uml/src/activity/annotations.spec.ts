@@ -101,14 +101,71 @@ describe('notes and frames of an activity diagram', () => {
     }
   });
 
-  it('cover no node or name of a lane with a note', () => {
-    const layout = kind.layout(read(ANNOTATED));
-    const texts = layout.lanes!.map(({ heading }) => heading);
-    const nodes = ['start', 'order', 'charge'].map((id) => layout.elements.get(id)!);
+  it('cover no name of a lane with a note', () => {
+    // More notes than there is room for beside the decision, so one looks for a place at the heading.
+    const layout = kind.layout(
+      read(`kind: activity-diagram
+version: 1
+name: Order
+lanes:
+  - id: shop
+    name: Shop
+  - id: bank
+    name: Bank
+nodes:
+  - id: check
+    type: decision
+    lane: shop
+annotations:
+  - id: first
+    type: note
+    text: No.
+    to: check
+  - id: second
+    type: note
+    text: No.
+    to: check
+  - id: third
+    type: note
+    text: No.
+    to: check
+  - id: fourth
+    type: note
+    text: No.
+    to: check
+`),
+    );
 
-    expect(layout.annotations!.notes.size).toBe(2);
+    expect(layout.annotations!.notes.size).toBe(4);
     for (const note of layout.annotations!.notes.values()) {
-      for (const rect of [...texts, ...nodes]) expect(overlap(note, rect)).toBe(false);
+      for (const { heading } of layout.lanes!) expect(overlap(note, heading)).toBe(false);
+    }
+  });
+
+  it('cover no node with a note', () => {
+    // The second action stands where the note of the first one would go.
+    const layout = kind.layout(
+      read(`kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - id: order
+    name: Take order
+    position: { x: 0, y: 0 }
+  - id: charge
+    name: Charge card
+    position: { x: 180, y: 0 }
+annotations:
+  - id: how
+    type: note
+    text: No.
+    to: order
+`),
+    );
+    const note = layout.annotations!.notes.get('how')!;
+
+    for (const id of ['order', 'charge']) {
+      expect(overlap(note, layout.elements.get(id)!)).toBe(false);
     }
   });
 
