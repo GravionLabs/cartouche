@@ -151,7 +151,7 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-app-version` | read the version of the app |
 | `allow-report-shown` | say that a file is drawn; heeded only by the [check of the start](#the-check-of-the-start) |
 
-The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json)): scripts, styles, pictures and fonts come from the app only, and nothing is loaded from the network. Inline styles are allowed, as Angular and f-flow set them at run time.
+The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json)): scripts, styles, pictures and fonts come from the app only, and nothing is loaded from the network. Inline styles are allowed, as Angular and f-flow set them at run time. `'wasm-unsafe-eval'` in `script-src` allows WebAssembly to be compiled, and `'self'` in `connect-src` lets the page fetch files of the app: both are for the parser that reads [C# files](guide/class-diagrams.md#from-c), which is part of the app and loaded only when such a file is opened. JavaScript from text (`'unsafe-eval'`) stays forbidden. [A test](../apps/desktop/scripts/content-policy.test.mjs) compares this policy and that of the [container](self-hosting.md#behind-a-proxy-with-another-path) with the expected text.
 
 ## Closing
 

@@ -43,7 +43,7 @@ header() { grep -i "^$1:" "$work/headers" | cut -d' ' -f2- | tr -d '\r' || true;
 expect_header() { [[ "$(header "$1")" == *"$2"* ]] || fail "$3: header $1 is '$(header "$1")', expected '$2'"; }
 expect_body() { grep -qF -- "$1" "$work/body" || fail "$2: the body lacks '$1'"; }
 security_headers() {
-  expect_header Content-Security-Policy "default-src 'self'; script-src 'self';" "$1"
+  expect_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src" "$1"
   expect_header Content-Security-Policy "object-src 'none'" "$1"
   expect_header X-Content-Type-Options nosniff "$1"
   expect_header Referrer-Policy no-referrer "$1"
@@ -79,6 +79,13 @@ security_headers "hashed script"
 get /theme-boot.js
 expect_status 200 "script without a hash"
 expect_header Cache-Control no-cache "script without a hash"
+
+for wasm in tree-sitter-c_sharp web-tree-sitter; do
+  get "/wasm/$wasm.wasm" -H 'Accept-Encoding: gzip'
+  expect_status 200 "$wasm.wasm"
+  expect_header Content-Type application/wasm "$wasm.wasm"
+  expect_header Content-Encoding gzip "$wasm.wasm"
+done
 
 get /main-MISSING0.js
 expect_status 404 "missing file"
