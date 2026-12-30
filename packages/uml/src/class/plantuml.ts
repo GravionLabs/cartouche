@@ -1,5 +1,13 @@
-import { code, comment, frame, stereotype, text } from '@gravionlabs/cartouche-drawing/plantuml';
-import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import {
+  code,
+  comment,
+  frame,
+  stereotype,
+  text,
+  plantUmlAnnotations,
+} from '@gravionlabs/cartouche-drawing/plantuml';
+import { type Annotation, type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import { classDiagramNameOf } from './annotations';
 import type {
   Attribute,
   Class,
@@ -47,6 +55,9 @@ const DIRECTIONS: Record<Direction, string> = {
  * - a `parent` that names no package, or that leads in a circle back to the package itself; the
  *   package lies outside every other
  * - a relation whose `from` or `to` names no class, which would otherwise invent one
+ *
+ * A note of `annotations` to a class is a `note bottom of`; every other one and every frame is a
+ * comment.
  *
  * The values of a class without the stereotype `enumeration` or `enum` are not shown apart from its
  * attributes.
@@ -113,6 +124,14 @@ export function renderClassDiagramPlantUml(diagram: ClassDiagram): string {
       lines.push(`note bottom of ${aliases.get(c.id)} : ${text(note)}`);
     }
   }
+  const commented: Annotation[] = [];
+  for (const annotation of diagram.annotations ?? []) {
+    const alias = annotation.type === 'note' ? aliases.get(annotation.to ?? '') : undefined;
+    if (annotation.type === 'note' && alias) {
+      lines.push(`note bottom of ${alias} : ${text(annotation.text)}`);
+    } else commented.push(annotation);
+  }
+  lines.push(...plantUmlAnnotations(commented, classDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }
 

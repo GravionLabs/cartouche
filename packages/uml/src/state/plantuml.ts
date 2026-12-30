@@ -1,5 +1,6 @@
-import { comment, frame, text } from '@gravionlabs/cartouche-drawing/plantuml';
-import type { Direction } from '@gravionlabs/cartouche-format';
+import { comment, frame, text, plantUmlAnnotations } from '@gravionlabs/cartouche-drawing/plantuml';
+import type { Annotation, Direction } from '@gravionlabs/cartouche-format';
+import { stateDiagramNameOf } from './annotations';
 import { stateTexts, transitionLabel } from './labels';
 import type { State, StateDiagram } from './model';
 import { parentsShown } from './nesting';
@@ -19,6 +20,9 @@ const DIRECTIONS: Record<Direction, string> = {
  * block around them. Pseudostates are states of their own with `<<start>>`, `<<end>>`,
  * `<<choice>>`, `<<fork>>` or `<<join>>`, not `[*]`, so that a transition can lead to or from one across the border
  * of a block. A history is `[H]` of the block it lies in, `s0[H]`, and has no statement of its own.
+ *
+ * A note of `annotations` to a state is a `note right of`; every other one and every frame is a
+ * comment, as is a note to a history.
  *
  * PlantUML cannot show the following, which is written as a comment:
  *
@@ -108,5 +112,14 @@ export function renderStateDiagramPlantUml(diagram: StateDiagram): string {
     }
     lines.push(`${from} --> ${to}${label && ` : ${label}`}`);
   }
+  const commented: Annotation[] = [];
+  for (const annotation of diagram.annotations ?? []) {
+    // A history has no statement of its own, so a note has nothing to stand beside.
+    const state = states.find(({ id }) => annotation.type === 'note' && id === annotation.to);
+    if (annotation.type === 'note' && state && state.type !== 'history') {
+      lines.push(`note right of ${aliases.get(state.id)!} : ${text(annotation.text)}`);
+    } else commented.push(annotation);
+  }
+  lines.push(...plantUmlAnnotations(commented, stateDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }

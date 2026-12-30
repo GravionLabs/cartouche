@@ -1,11 +1,12 @@
 import { alternativeText } from '@gravionlabs/cartouche-drawing';
-import { accessibility, text } from '@gravionlabs/cartouche-drawing/mermaid';
+import { accessibility, text, mermaidAnnotations } from '@gravionlabs/cartouche-drawing/mermaid';
 import {
   ancestorsOf,
   type Direction,
   type Nesting,
   nestingOf,
 } from '@gravionlabs/cartouche-format';
+import { dataFlowDiagramNameOf } from './annotations';
 import { crossingsOf } from './crossings';
 import { describeDataFlowDiagram } from './describe';
 import type { DataFlowDiagram, DataFlowElement, DataFlowElementType } from './model';
@@ -88,6 +89,7 @@ export function renderDataFlowDiagramMermaid(diagram: DataFlowDiagram): string {
     lines.push(`  ${aliases.get(from)!} ${arrow}${label && `|"${label}"|`} ${aliases.get(to)!}`);
   }
 
+  comments.push(...mermaidAnnotations(diagram.annotations, dataFlowDiagramNameOf(diagram)));
   return `${[...lines, ...comments].join('\n')}\n`;
 }
 
