@@ -19,6 +19,7 @@
     "Visualization"
   ],
   "main": "./dist/extension.js",
+  "browser": "./dist/extension.browser.js",
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": true
@@ -296,6 +297,7 @@
     "@types/node": "^26.6.12",
     "@types/vscode": "~1.100.0",
     "@vscode/test-electron": "^3.1.0",
+    "@vscode/test-web": "^0.0.81",
     "@vscode/vsce": "^4.1.1",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",

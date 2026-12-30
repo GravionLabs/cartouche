@@ -77,7 +77,7 @@ export function drawUseCaseDiagram(
   // The systems first, then the lines, so that what a line passes is on top.
   const { annotations } = layout;
   const { behind = [], front = [] } = annotations
-    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint)
     : {};
 
   const drawn: Drawn[] = [
@@ -126,7 +126,7 @@ export function drawUseCaseDiagram(
       alternative: [
         comparison?.summary,
         alternative,
-        annotations && annotationSentence(annotations),
+        annotations && annotationSentence(diagram.annotations ?? [], annotations, paint),
       ]
         .filter(Boolean)
         .join(' '),

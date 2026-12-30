@@ -21,6 +21,8 @@ import { fileURLToPath } from 'node:url';
  * raises it in a pull request, where these tests run in the new version (`.github/renovate.json5`).
  */
 const VSCODE_VERSION = '1.150.0';
+// Apart from the line above, which scripts/cache-keys.sh and Renovate read.
+export { VSCODE_VERSION };
 
 const extension = fileURLToPath(new URL('..', import.meta.url));
 
@@ -184,7 +186,7 @@ function install(
 }
 
 /** Waits until the command palette offers a command, which it does once its extension is known. */
-async function offered(window: Page, title: string): Promise<void> {
+export async function offered(window: Page, title: string): Promise<void> {
   await window.locator('.explorer-viewlet').waitFor();
   await expect(async () => {
     await window.keyboard.press('Escape');
@@ -219,7 +221,7 @@ export async function scrollTo(window: Page, entry: Locator): Promise<void> {
  * Opens a file as a diagram. VS Code can know an extension before it knows its editor, and the file
  * then opens as plain text and stays so. It is closed and opened again.
  */
-async function openAsDiagram(window: Page, entry: Locator): Promise<void> {
+export async function openAsDiagram(window: Page, entry: Locator): Promise<void> {
   const webview = window.locator('iframe.webview');
   const text = window.locator('.editor-instance .monaco-editor');
   await expect(async () => {

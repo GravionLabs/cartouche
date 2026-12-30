@@ -18,7 +18,7 @@ export function renderDeploymentDiagramDiffSvg(
   if (diff.changes.length === 0 && diff.positionsChanged === 0) {
     return renderDeploymentDiagramSvg(to, options);
   }
-  const { elements, links, marks } = together(
+  const { elements, links, annotations, marks } = together(
     DEPLOYMENT_PARTS,
     {
       layout: layoutDeploymentDiagram,
@@ -31,7 +31,7 @@ export function renderDeploymentDiagramDiffSvg(
     to,
     diff.changes,
   );
-  return drawDeploymentDiagram({ ...to, elements, relations: links }, options, {
+  return drawDeploymentDiagram({ ...to, elements, relations: links, annotations }, options, {
     marks,
     now: to,
     summary: changeSummary(diff),
