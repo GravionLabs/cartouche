@@ -1,5 +1,6 @@
 // The shortcuts of class diagrams. The class canvas and the drawing area listen for them.
 import { ARROWS, shortcut } from '../../shortcuts/shortcuts';
+import { bendShortcuts } from '../bend-shortcuts';
 
 export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add a class beside the selected one', [
   'N',
@@ -44,6 +45,7 @@ export const CLASS_SHORTCUTS = [
   ADD_ATTRIBUTE,
   ADD_METHOD,
   EDIT_LABEL,
+  ...bendShortcuts('relation'),
   // The drawing area listens for this one and the next, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a relation from the selected class', ['C']),
   shortcut(

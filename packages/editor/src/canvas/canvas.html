@@ -225,6 +225,15 @@
         }
       </div>
     }
+    <!-- With `fNodes` it goes into the layer of the nodes; first there, f-flow never moves it. -->
+    <cx-line-bend-handles
+      fNodes
+      [lines]="connections()"
+      [canvas]="this"
+      [off]="!!editedText()"
+      (dragged)="bendsDragged.emit($event)"
+      (changed)="bendsChanged.emit($event)"
+    />
     <!-- One loop each: f-canvas only takes a node that is the only root of its block. -->
     @for (node of portNodes(); track node.id) {
       <div

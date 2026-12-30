@@ -52,6 +52,18 @@ relationships:
 `);
   });
 
+  it('writes bends last in whole numbers, and leaves out an empty list', () => {
+    const [relationship] = model.relationships;
+    const written = (bends: readonly { x: number; y: number }[]) =>
+      erDiagramKind.serialize({ ...model, relationships: [{ ...relationship!, bends }] });
+
+    expect(written([{ x: 1.6, y: -0.4 }])).toBe(`${erDiagramKind.serialize(model)}    bends:
+      - x: 2
+        y: 0
+`);
+    expect(written([])).toBe(erDiagramKind.serialize(model));
+  });
+
   it('gives the same bytes for the sample after a round trip', () => {
     expect(erDiagramKind.serialize(parseErDiagram(sample))).toBe(sample);
   });

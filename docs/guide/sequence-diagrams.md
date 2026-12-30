@@ -166,6 +166,8 @@ To add a note, select one participant or message, type the text and press **Add 
   <img src="../images/guide/sequence-fragment-light.png" alt="A sequence diagram with loop, alt and opt fragments">
 </picture>
 
+These notes are part of the sequence: they are in the list `notes`, stand on or over participants at their place between the messages, and Mermaid and PlantUML have them as notes. The **linked notes** of [notes and frames](notes-and-frames.md), added with **Add linked note** or `T`, are another thing: they explain a participant, group, message or reference with a line to it, and are comments in Mermaid and PlantUML.
+
 ## Copy and paste
 
 `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` (on macOS with Cmd) copy, cut, paste and duplicate the selected messages and fragments, within a diagram and into another one. Notes on a copied message come along, as do the [notes and frames](class-diagrams.md#copy-and-paste) of the list `annotations` that go with what is copied; those of a participant that the other diagram has already are not added again. They are pasted behind the selected message or fragment, else at the end, and `Ctrl+D` puts the copies behind the originals. What was added is selected, and one undo takes it away.
@@ -180,7 +182,7 @@ In another diagram a participant of a copied message is the one with the same id
 
 **PlantUML** text is a `.puml` file. What it cannot show, such as the description of the diagram or the file of a reference, is written as a comment (`'`). See [the format](../specs/sequence-diagram-format.md#plantuml), and [the command line](command-line.md#plantuml-in-gitlab) on showing it in GitLab.
 
-**Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages, the participants that take part and the groups around these; a selected participant is drawn too. The [notes and frames](class-diagrams.md#notes-and-frames) that a copy would take come with them.
+**Selection only** in the export menu draws the selected messages and fragments, with the notes on their messages, the participants that take part and the groups around these; a selected participant is drawn too. The [notes and frames](notes-and-frames.md) that a copy would take come with them.
 
 ## Write it by hand
 

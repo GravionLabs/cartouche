@@ -6,6 +6,7 @@ import {
   addNewEntity,
   attributeLine,
   changeAttributeLine,
+  changeBends,
   isArranged,
   moveElements,
   moveRelationshipEnd,
@@ -193,5 +194,46 @@ describe('changes of an entity-relationship diagram', () => {
     const change = changeAttributeLine(before, 'order', 0, original, line);
 
     expect('diagram' in change && change.diagram.entities[1]!.attributes).toEqual([expected]);
+  });
+});
+
+describe('the bends of relationships in the editor', () => {
+  const bends = [{ x: 500, y: 200 }];
+  const [relationship] = diagram.relationships;
+  const bent = { ...diagram, relationships: [{ ...relationship!, bends }] };
+  const by = (id: string, dx: number) => {
+    const { x, y } = layoutErDiagram(bent).elements.get(id)!;
+    return { id, position: { x: x + dx, y } };
+  };
+
+  it('move with both ends, and stay when one end is moved', () => {
+    const both = moveElements(bent, [by('customer', 30), by('order', 30)]);
+
+    expect(both.relationships[0]!.bends).toEqual([{ x: 530, y: 200 }]);
+    expect(moveElements(bent, [by('order', 30)]).relationships[0]!.bends).toEqual(bends);
+  });
+
+  it('keep the entities where they are drawn when the first one is set', () => {
+    const before = layoutErDiagram(diagram).elements;
+
+    const next = changeBends(diagram, { id: 'places', bends });
+
+    expect(next.relationships[0]!.bends).toEqual(bends);
+    for (const { id, position } of next.entities) {
+      const { x, y } = before.get(id)!;
+      expect(position).toEqual({ x, y });
+    }
+  });
+
+  it('change nothing for an unknown relationship or one of an entity to itself', () => {
+    const own = { ...diagram, relationships: [{ ...relationship!, to: relationship!.from }] };
+
+    expect(changeBends(diagram, { id: 'gone', bends })).toBe(diagram);
+    expect(changeBends(own, { id: 'places', bends })).toBe(own);
+    expect(changeBends(diagram, { id: 'places', bends: [] })).toBe(diagram);
+  });
+
+  it('are reason enough to lay out anew, without any position', () => {
+    expect(isArranged(bent)).toBe(true);
   });
 });

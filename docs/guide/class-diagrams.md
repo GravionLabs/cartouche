@@ -90,6 +90,7 @@ PlantUML has no word for the kind of a diagram. A component, use case, state, ac
 - **Edit a line on the card** with a double click on an attribute, a method, a note, the stereotype or a value of an enumeration. A member is edited as one line, such as `+total: Money` or `+pay(amount: Money): void`. `Enter` or leaving the field keeps what you type, `Escape` keeps the old text; in a note, `Shift+Enter` starts a new line. An attribute typed as a method moves to the methods, and the other way round. An empty text removes the line, and `Ctrl+Z` brings it back. When a member cannot be read, `Enter` leaves the field open and says why; leaving the field then keeps the old member. Nothing opens while the document is locked.
 - **Move** a class by dragging it, or with `Alt` and an arrow key. A class that is moved into or out of a package changes its package. A package takes everything in it along, and dragged over another package it goes into that one (see [Packages in packages](#packages-in-packages)).
 - **Relate** two classes by dragging from the dot of one to the other, or with `C` and the arrow keys. The editor then asks for the kind.
+- **Lead a relation by hand** with the handles it shows while only it is selected: one on each bend and a smaller one in the middle of each piece. Drag the middle of a piece to add a bend there, drag a bend to move it, and double-click a bend to remove it. The line follows while you drag, and each change is one step to undo; `Esc` while dragging changes nothing. With **Snap to grid** on, a bend goes to the grid, unless `Alt` is held. A relation of a class to itself has no handles, and there are none in view mode or while the document is locked.
 - **Delete** the selection with `Delete`. What lies in a deleted package stays, in the package around it if there is one. `Ctrl+Z` brings it back.
 
 <picture>
@@ -107,25 +108,9 @@ An association can say which class knows the other: choose **Navigable** in the 
 
 ## Notes and frames
 
-A diagram can have notes and colored frames around elements, in the list [`annotations`](../specs/class-diagram-format.md#notes-and-frames) of its [source](#the-text-saving-and-exporting). The canvas shows them where the exported picture has them: a note as a small card with a line to its element, a frame as a border around its elements.
+A diagram can have notes and colored frames around elements: **Add note** (`T`) and **Add frame** (`Shift+F`). [Notes and frames](notes-and-frames.md) says how to add, change and move them.
 
-A click on a note, or on the border or name of a frame, selects it; a press inside a frame goes to what lies there. The arrow keys reach both, the search finds a note by its text and a frame by its name, and a problem of one is marked on it.
-
-- **Add note** in the toolbar, in the context menu or with `T` adds a note with a line to the selected element. Without one selected element the note is free: it lies where the menu was opened, or in the middle of the view.
-- **Add frame**, also in the menu of an element or with `Shift+F`, adds a frame around the selected elements and needs at least one.
-- **Add to frame**, with one frame and elements outside it selected, adds these to the frame; it is also in the menu of an element.
-- **Move** a note by dragging it; it then stays at its place in the file. A frame is dragged by its border or name and takes its elements along; one around relations only stays. An element dragged out of a frame remains in it, and the frame grows. Notes, frames and elements that are selected together move together, also with the [keyboard](shortcuts.md#moving-with-the-keyboard).
-- `Delete` or **Delete** removes the selected notes and frames, alone or together with elements; the elements of a deleted frame stay.
-- Copying, cutting and pasting take notes and frames along, see [Copy and paste](#copy-and-paste).
-- When an element is deleted, its note stays without a line, a frame loses the element, and a frame without elements goes.
-
-Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way. In sequence diagrams and mind maps they cannot be moved, as they are placed automatically. The exported Markdown page of every kind lists them in a section **Notes and frames**.
-
-The inspector changes a selected note or frame; `Enter` or a double click on a note goes to its text, on a frame to its name.
-
-- A note has its text over several lines, its color and the element it leads to, chosen by name; a note need not lead to one, except in sequence diagrams and mind maps. A text that was emptied comes back.
-- A frame has its name, its color and the list of its elements, each with a button that takes it out, and **Add element**. The last element cannot be taken out; delete the frame instead.
-- Several notes and frames, selected without elements, get one color at once.
+A class also has notes of its own, the field `notes` of the class. Such a note is a line of text inside the card of its class, added with **More** in the bar below the class, and it goes, moves and is copied with the class. A note of `annotations` is a card beside the diagram with a line to a class, package or relation, or to nothing, with a color and a place of its own. Take a note of the class for what is part of the class, and the other one to explain the diagram.
 
 ## Packages in packages
 
@@ -166,9 +151,10 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 - `A` adds an attribute and `M` a method to the selected class: an empty field opens on the card. `Enter` adds the line and opens the next one, `Enter` on an empty field or `Esc` ends.
 - `Tab` goes from the diagram to the bar below the selected class, and from its last button on to the packages.
 - With one relation selected, `Enter` or `F2` edits its label on the line; a relation without a label gets one. `Enter` keeps what you type, `Escape` keeps the old label, and an empty field removes it.
+- With one relation selected, `Tab` goes from the diagram to the handles on its line, and from the last one on to the packages. `Enter` on a middle handle adds a bend there, the arrow keys move a bend by one step of the grid, `Delete` removes it, and `Esc` goes back to the diagram.
 - `C` starts a relation from the selected class. The arrow keys choose the target, `Enter` opens the choice of the kind, `Esc` ends without a change.
 - A relation dragged from the dot of a class and let go on the empty canvas opens the choice of the kind, then adds a class there with the relation, in the package under the pointer. The name of the class can be typed right away. `Esc` in the choice adds neither, `Esc` while dragging gives the relation up.
-- `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar).
+- `Home` and `End` select the first and the last element, `Tab` reaches the packages (with a class selected, after its bar; with a relation, after its handles).
 
 ## Copy and paste
 

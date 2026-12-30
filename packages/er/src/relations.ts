@@ -3,7 +3,7 @@
 import {
   byPair,
   labelPlace,
-  orthogonal,
+  orthogonalThrough,
   pairOf,
   PARALLEL_GAP,
   RectIndex,
@@ -55,9 +55,11 @@ export function drawErRelationships(
     const points =
       relationship.from === relationship.to
         ? route
-        : orthogonal(
+        : orthogonalThrough(
             route[0]!,
             route[route.length - 1]!,
+            // The bends; without any it is the automatic line.
+            route.slice(1, -1),
             rect(relationship.from),
             rect(relationship.to),
             obstacles,

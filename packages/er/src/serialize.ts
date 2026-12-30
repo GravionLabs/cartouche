@@ -65,6 +65,7 @@ function relationshipEntry({
   label,
   identifying,
   cardinality,
+  bends,
 }: Relationship): object {
   return omitUnset({
     id,
@@ -73,6 +74,7 @@ function relationshipEntry({
     label,
     identifying: identifying || undefined,
     cardinality: { from: cardinality.from, to: cardinality.to },
+    bends: bends?.length ? bends.map(pointEntry) : undefined,
   });
 }
 

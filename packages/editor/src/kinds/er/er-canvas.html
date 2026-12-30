@@ -10,6 +10,8 @@
   (connectRequested)="onConnect($event)"
   (lineLetGo)="onLineLetGo($event)"
   (relinked)="onRelinked($event)"
+  (bendsDragged)="bending.set($event)"
+  (bendsChanged)="onBendsChanged($event)"
   (moved)="onMoved($event)"
   (deleteRequested)="onDelete($event)"
   [editedText]="labeling.edited()"

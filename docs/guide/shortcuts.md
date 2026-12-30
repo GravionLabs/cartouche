@@ -16,7 +16,7 @@ The keys used most:
 
 How a kind of diagram is drawn with the keyboard stands on its page: [class](class-diagrams.md#drawing-with-the-keyboard), [entity-relationship](er-diagrams.md#drawing-with-the-keyboard), [state](state-diagrams.md#drawing-with-the-keyboard), [activity](activity-diagrams.md#drawing-with-the-keyboard), [component](component-diagrams.md#drawing-with-the-keyboard), [deployment](deployment-diagrams.md#drawing-with-the-keyboard), [C4](c4-diagrams.md#drawing-with-the-keyboard), [use case](use-case-diagrams.md#drawing-with-the-keyboard) and [data flow](data-flow-diagrams.md#drawing-with-the-keyboard) diagrams, [mind maps](mind-maps.md#drawing-with-the-keyboard) and [flowcharts](flowcharts.md#drawing-with-the-keyboard).
 
-The column Diagram says where a shortcut works: in every kind of diagram, in those that can have [notes and frames](class-diagrams.md#notes-and-frames), or only in class, entity-relationship, sequence, state, activity, component, deployment, use case, C4 or data flow diagrams, in mind maps or in flowcharts. The dialog lists those of the open diagram.
+The column Diagram says where a shortcut works: in every kind of diagram, in those that can have [notes and frames](notes-and-frames.md), or only in class, entity-relationship, sequence, state, activity, component, deployment, use case, C4 or data flow diagrams, in mind maps or in flowcharts. The dialog lists those of the open diagram.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/shortcuts-dark.png">
@@ -31,11 +31,11 @@ A field you type in keeps its own keys: only Open, Save, Save as, Print and the 
 
 ## Moving with the keyboard
 
-In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment, use case, C4 and data flow diagrams and in flowcharts they move all selected elements, with what lies inside them. Both ways also move selected [notes and frames](class-diagrams.md#notes-and-frames), a frame with its elements, and in class diagrams `Alt` then moves all that is selected; in sequence diagrams and mind maps notes and frames stay. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
+In every kind of diagram but a mind map `Space` picks up the selected element, the arrow keys move it (`Shift` for larger steps) and `Space` drops it. In class diagrams `Alt` and an arrow key move the selected class by one step of the grid; in entity-relationship, state, activity, component, deployment, use case, C4 and data flow diagrams and in flowcharts they move all selected elements, with what lies inside them. Both ways also move selected [notes and frames](notes-and-frames.md), a frame with its elements, and in class diagrams `Alt` then moves all that is selected; in sequence diagrams and mind maps notes and frames stay. Each key press is its own step of undo. While you type a new message, `Enter` adds it and `Esc` ends without one.
 
 ## View mode
 
-`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, and the bars that appear for a selection. [Notes and frames](class-diagrams.md#notes-and-frames) are neither added nor deleted, nor is a selection that has one. Nothing else changes: you can still select, move, use the inspector and the keyboard; only the inspector of a data flow diagram shows its values without changing them. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls. A [read-only document in VS Code](vscode.md#edit-beside-the-text) is always in view mode and cannot be changed at all.
+`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, the handles on the bends of a relation or relationship, and the bars that appear for a selection. [Notes and frames](notes-and-frames.md) are neither added nor deleted, nor is a selection that has one. Nothing else changes: you can still select, move, use the inspector and the keyboard; only the inspector of a data flow diagram shows its values without changing them. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls. A [read-only document in VS Code](vscode.md#edit-beside-the-text) is always in view mode and cannot be changed at all.
 
 ## Walking through a sequence diagram
 
@@ -94,6 +94,9 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `A` | Add an attribute to the selected class | Outside fields | Class |
 | `M` | Add a method to the selected class | Outside fields | Class |
 | `Enter` | Edit the label of the selected relation | Outside fields | Class |
+| `Enter` | Add a bend, on a middle handle of the selected relation | Outside fields | Class |
+| `↑`, `↓`, `←`, `→` | Move the bend with the focus by one grid step | Outside fields | Class |
+| `Delete`, `Backspace` | Remove the bend with the focus | Outside fields | Class |
 | `C` | Draw a relation from the selected class | Outside fields | Class |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relation | Outside fields | Class |
 | `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected class by one grid step | Outside fields | Class |
@@ -104,6 +107,9 @@ A right click on an element or on the empty canvas opens a menu; so do `Shift+F1
 | `N` | Add an entity beside the selected one | Outside fields | Entity-relationship |
 | `A` | Add an attribute to the selected entity | Outside fields | Entity-relationship |
 | `Enter` | Edit the label of the selected relationship | Outside fields | Entity-relationship |
+| `Enter` | Add a bend, on a middle handle of the selected relationship | Outside fields | Entity-relationship |
+| `↑`, `↓`, `←`, `→` | Move the bend with the focus by one grid step | Outside fields | Entity-relationship |
+| `Delete`, `Backspace` | Remove the bend with the focus | Outside fields | Entity-relationship |
 | `C` | Draw a relationship from the selected entity | Outside fields | Entity-relationship |
 | `Ctrl+↑`, `Ctrl+↓`, `Ctrl+←`, `Ctrl+→` | Follow a relationship | Outside fields | Entity-relationship |
 | `Alt+↑`, `Alt+↓`, `Alt+←`, `Alt+→` | Move the selected entities by one grid step | Outside fields | Entity-relationship |

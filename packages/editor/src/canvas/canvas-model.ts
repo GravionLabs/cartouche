@@ -98,6 +98,11 @@ export interface CanvasConnection {
    * while one is dragged, a simple line of right angles follows it.
    */
   readonly path?: readonly CanvasPoint[];
+  /**
+   * The points a line with a `path` is led through by hand, from the source to the target. With them,
+   * also with none yet, the line has handles to change them while only it is selected.
+   */
+  readonly bends?: readonly CanvasPoint[];
   /** The name of the line for screen readers. */
   readonly label?: string;
   /** Names of `markers` of the canvas, at the source and at the target. */
@@ -111,7 +116,10 @@ export interface CanvasText {
   readonly key: string;
   readonly text: string;
   readonly position: CanvasPoint;
-  /** The room the layout gives it. An `insertable` line needs it, so that its "+" keeps off the text. */
+  /**
+   * The room the layout gives it. An `insertable` line and one with `bends` need it, so
+   * that the "+" and the handles keep off the text.
+   */
   readonly size?: { readonly width: number; readonly height: number };
 }
 
@@ -157,6 +165,12 @@ export interface CanvasLineInsert {
   readonly lineId: string;
   /** Where the button is, in the window. */
   readonly point: CanvasPoint;
+}
+
+/** A line and the bends it is to have, all of them. */
+export interface CanvasBends {
+  readonly id: string;
+  readonly bends: readonly CanvasPoint[];
 }
 
 /** An end of a connection was dragged to another node. */

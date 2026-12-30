@@ -202,6 +202,96 @@ Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` er
 - The Cartouche editor keeps no comment of a file it saves, except a `# yaml-language-server: $schema=…` first line. Put
   text that must stay into `description` or `notes`.
 
+## Notes and frames
+
+Every kind has the optional list `annotations`, always last: notes and colored frames that explain the diagram and mean
+nothing for the model. The fields of each kind are in its section below.
+
+- A note is a card with a `text`. With `to` it has a line to an element, without it is free. A frame is a border `around`
+  elements, with an optional `name`. Both may have a `color`.
+- In sequence diagrams and mind maps a note needs `to` and has no `position`.
+- Use a frame to point something out; use a package, system, boundary or group when the elements belong together in the
+  model.
+- Delete or rename an element and fix `to` and `around` too: `lint` reports an id that does not exist.
+- The `notes` of a class and of a sequence diagram are something else: text of the class, or a step of the sequence.
+
+A free note, a note to a class and two frames:
+
+```yaml
+kind: class-diagram
+version: 1
+name: Payment with notes and frames
+description: A checkout pays through a provider that can be exchanged, with notes and frames that explain it.
+classes:
+  - id: cart
+    name: Cart
+    methods:
+      - visibility: +
+        name: total
+        returns: Money
+  - id: checkout
+    name: Checkout
+    methods:
+      - visibility: +
+        name: pay
+        params: "amount: Money"
+        returns: Receipt
+  - id: payment-provider
+    name: PaymentProvider
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: charge
+        params: "amount: Money"
+        returns: Receipt
+  - id: card-provider
+    name: CardProvider
+  - id: invoice-provider
+    name: InvoiceProvider
+relations:
+  - id: cart-checkout
+    kind: association
+    from: cart
+    to: checkout
+    navigable: to
+  - id: checkout-provider
+    kind: association
+    from: checkout
+    to: payment-provider
+    navigable: to
+  - id: card-realizes-provider
+    kind: realization
+    from: card-provider
+    to: payment-provider
+  - id: invoice-realizes-provider
+    kind: realization
+    from: invoice-provider
+    to: payment-provider
+annotations:
+  - id: open-question
+    type: note
+    text: Refunds are not drawn yet.
+  - id: why-interface
+    type: note
+    text: The checkout does not know who takes the money.
+    to: payment-provider
+  - id: ordering
+    type: frame
+    name: Ordering
+    color: blue
+    around:
+      - cart
+      - checkout
+  - id: providers
+    type: frame
+    name: Providers
+    color: teal
+    around:
+      - payment-provider
+      - card-provider
+      - invoice-provider
+```
+
 ## Class diagrams
 
 Lists: `packages`, `classes`, `relations` and `annotations`, all optional.
@@ -225,7 +315,8 @@ Lists: `packages`, `classes`, `relations` and `annotations`, all optional.
   `from` knows `to`. Leave it out when the direction is not meant to be said.
 - `bends` is a list of points (`x`, `y`, whole numbers in the coordinates of the diagram) that the line of a relation
   passes, in the order from `from` to `to`, without its ends. Leave it out unless the user asks for a certain way: the
-  line finds its own. Keep the ones a file already has; Mermaid and PlantUML export leave them out.
+  line finds its own. Keep the ones a file already has: they may be placed by hand in the editor. Mermaid and PlantUML
+  export leave them out.
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the package,
   class or relation it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of a
   package, class or relation), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and
@@ -743,9 +834,12 @@ A logical model in crow's foot notation, without indexes and SQL. Lists: `entiti
 
 - An entity has `id`, `name`, and may have `description`, `attributes` and `color`.
 - An attribute has `name`, and may have `type`, `key`, `foreign`, `unique` and `optional` (each `true` or `false`).
-- A relationship has `id`, `from`, `to`, `cardinality` (`from`, `to`; both required), and may have `label` and
-  `identifying`. A cardinality is `one`, `zero-or-one`, `many` (at least one) or `zero-or-many`; it says how many of
+- A relationship has `id`, `from`, `to`, `cardinality` (`from`, `to`; both required), and may have `label`,
+  `identifying` and `bends`. A cardinality is `one`, `zero-or-one`, `many` (at least one) or `zero-or-many`; it says how many of
   the entity at that end belong to one of the other.
+- `bends` is a list of points (`x`, `y`) that the line of a relationship passes, as for a relation of a class diagram.
+  Leave it out unless the user asks for a certain way, and keep the ones a file already has. Mermaid and PlantUML export
+  leave them out.
 - `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the entity or
   relationship it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such
   elements), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around`

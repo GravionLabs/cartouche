@@ -106,6 +106,8 @@ export function relationConnections(
       sourceId: from,
       targetId: to,
       path: points,
+      // The loop of a class to itself has none (ADR 1011).
+      bends: from === to ? undefined : (relation.bends ?? []),
       dashed,
       startMarker: start,
       endMarker: end,
@@ -118,6 +120,7 @@ export function relationConnections(
         key: role,
         text,
         position: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+        size: { width: box.width, height: box.height },
       })),
     };
   });

@@ -3,6 +3,7 @@ import {
   addAttribute,
   addEntity,
   addRelationship,
+  alignEntities,
   changeAttribute,
   changeEntity,
   changeRelationship,
@@ -10,6 +11,7 @@ import {
   type ErDiagram,
   erDiagramKind,
   moveAttribute,
+  moveBendsAlong,
   moveEntity,
   moveRelationship,
   removeAttribute,
@@ -182,5 +184,74 @@ describe('edits of entity-relationship diagrams', () => {
       cardinality,
     });
     expect(erDiagramKind.parse(erDiagramKind.serialize(edited)).model).toStrictEqual(edited);
+  });
+});
+
+describe('the bends of relationships', () => {
+  const BENDS = [
+    { x: 300, y: 100 },
+    { x: 300, y: 250 },
+  ];
+  const moved = (by: number) => BENDS.map(({ x, y }) => ({ x: x + by, y }));
+  const bent: ErDiagram = freeze({
+    kind: 'er-diagram',
+    version: 1,
+    name: 'Bent',
+    entities: ['a', 'b', 'c'].map((id, i) => ({
+      id,
+      name: id,
+      attributes: [],
+      position: { x: 0, y: i * 300 },
+    })),
+    relationships: [{ id: 'r', from: 'a', to: 'b', cardinality, bends: BENDS }],
+  });
+  const shifted = (by: Record<string, number>) =>
+    Object.entries(by).reduce((next, [id, dx]) => {
+      const { x, y } = next.entities.find((e) => e.id === id)!.position!;
+      return moveEntity(next, id, { x: x + dx, y });
+    }, bent);
+  const bendsOf = (of: ErDiagram) => of.relationships[0]!.bends;
+
+  it('move along when both ends move by the same distance', () => {
+    expect(bendsOf(moveBendsAlong(bent, shifted({ a: 40, b: 40 })))).toEqual(moved(40));
+  });
+
+  it.each([
+    ['only one end moves', { a: 40 }],
+    ['the ends move by different distances', { a: 40, b: 41 }],
+    ['another entity moves', { c: 40 }],
+  ])('stay when %s', (_, by) => {
+    expect(bendsOf(moveBendsAlong(bent, shifted(by)))).toEqual(BENDS);
+  });
+
+  it('move along when both ends are aligned by the same distance', () => {
+    const offset = moveEntity(bent, 'c', { x: 40, y: 600 });
+
+    expect(bendsOf(alignEntities(offset, ['a', 'b', 'c'], 'right'))).toEqual(moved(40));
+  });
+
+  it('go when an end is put on another entity', () => {
+    expect(changeRelationship(bent, 'r', { to: 'c' }).relationships[0]).not.toHaveProperty('bends');
+    expect(changeRelationship(bent, 'r', { from: 'c' }).relationships[0]).not.toHaveProperty(
+      'bends',
+    );
+  });
+
+  it.each([
+    ['the label', { label: 'has' }],
+    ['a cardinality', { cardinality: { from: 'many', to: 'many' } as const }],
+    ['whether it identifies', { identifying: true }],
+    ['the ends to what they are', { from: 'a', to: 'b' }],
+  ])('stay when %s changes', (_, changes) => {
+    expect(bendsOf(changeRelationship(bent, 'r', changes))).toEqual(BENDS);
+  });
+
+  it('are removed by laying out anew, also without any position', () => {
+    const unplaced = {
+      ...bent,
+      entities: bent.entities.map(({ id, name, attributes }) => ({ id, name, attributes })),
+    };
+
+    expect(clearPositions(unplaced).relationships[0]).not.toHaveProperty('bends');
   });
 });

@@ -63,6 +63,12 @@ export interface Relationship {
   /** Drawn as a solid line, without it dashed. Absent rather than `false`. */
   readonly identifying?: boolean;
   readonly cardinality: Cardinalities;
+  /**
+   * The points the line passes, in the order from `from` to `to`, in the coordinates of the diagram;
+   * without the two ends. A relationship of an entity to itself is drawn without them. Absent rather
+   * than empty.
+   */
+  readonly bends?: readonly Point[];
 }
 
 /** The mark at each end of the line: how many of the entity at that end. */

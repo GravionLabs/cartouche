@@ -248,6 +248,12 @@ export function drawnSize(element: Element, scale: number): Size {
   };
 }
 
+/** Whether the canvas itself is at this point of the window: no node and no panel over it. */
+export function isFreeAt(canvas: Element, x: number, y: number): boolean {
+  const hit = canvas.ownerDocument.elementFromPoint(x, y);
+  return !!hit && canvas.contains(hit) && !hit.closest('.f-node, .cx-minimap');
+}
+
 /** Panels in the coordinates of the window, relative to the canvas. */
 function panelsAt(area: DOMRect, panels: readonly DOMRect[]): Rect[] {
   return panels.map((panel) => ({

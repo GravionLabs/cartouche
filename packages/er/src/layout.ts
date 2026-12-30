@@ -23,8 +23,8 @@ import { entitySize } from './size';
 
 export interface ErDiagramLayout extends DiagramLayout {
   /**
-   * The line of each relationship by its id, from the border of `from` to the border of `to`. A
-   * relationship to an unknown entity has none.
+   * The line of each relationship by its id, from the border of `from` over its bends to the border
+   * of `to`, not yet at right angles. A relationship to an unknown entity has none.
    */
   readonly routes: ReadonlyMap<string, readonly Point[]>;
 }

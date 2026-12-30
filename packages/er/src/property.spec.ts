@@ -29,6 +29,7 @@ import { FIELDS } from './fields';
 import {
   RUNS,
   annotated,
+  bends,
   itRefusesBadInput,
   itRoundTrips,
   record,
@@ -127,6 +128,11 @@ const edit: fc.Arbitrary<Edit> = fc.oneof(
           identifying,
           cardinality,
         }),
+  ),
+  fc.tuple(index, orUndefined(fc.oneof(bends, fc.constant([])))).map(
+    ([n, bends]): Edit =>
+      (d) =>
+        changeRelationship(d, pick(d.relationships, n), { bends }),
   ),
   fc.tuple(index, index).map(
     ([n, to]): Edit =>

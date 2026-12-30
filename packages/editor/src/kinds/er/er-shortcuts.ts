@@ -1,5 +1,6 @@
 // The shortcuts of entity-relationship diagrams. The drawing area listens for them.
 import { ARROWS, shortcut } from '../../shortcuts/shortcuts';
+import { bendShortcuts } from '../bend-shortcuts';
 
 export const ADD_BESIDE = shortcut('add-beside', 'Edit', 'Add an entity beside the selected one', [
   'N',
@@ -36,6 +37,7 @@ export const ER_SHORTCUTS = [
   ADD_BESIDE,
   ADD_ATTRIBUTE,
   EDIT_LABEL,
+  ...bendShortcuts('relationship'),
   // The drawing area listens for this one and the next, where it is `connectable`.
   shortcut('relate', 'Edit', 'Draw a relationship from the selected entity', ['C']),
   shortcut(

@@ -173,6 +173,7 @@ describe('entity-relationship diagram editor', () => {
         key: 'label',
         text: 'places',
         position: { x: svg.texts[0]!.x, y: svg.texts[0]!.y },
+        size: { width: 48, height: 18 },
       },
     ]);
     expect(contains).toMatchObject({ dashed: false, texts: [] });
