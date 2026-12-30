@@ -1,6 +1,8 @@
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { describe, expect, it } from 'vitest';
 import { addEntity } from './edits';
+import { layoutErDiagram } from './layout';
+import { drawErRelationships } from './relations';
 import { validateErDiagram } from './validate';
 import { erDiagramViewKind as kind } from './view-kind';
 
@@ -100,6 +102,65 @@ describe('notes and frames of an entity-relationship diagram', () => {
     }
     expect(kind.pathOf(read(ANNOTATED), 'sales')).toEqual(['annotations', 2]);
     expect(kind.elementAt(read(ANNOTATED), ['annotations', 0])).toBe('why');
+  });
+
+  it('cover no label of a relationship with a note', () => {
+    const model =
+      read(`${PLAIN.replace('label: places', 'label: has placed over all the years')}annotations:
+  - id: how
+    type: note
+    text: At least none.
+    to: places
+`);
+    const layout = layoutErDiagram(model);
+    const { texts } = drawErRelationships(model, layout);
+
+    expect(texts).toHaveLength(1);
+    expect(overlap(layout.annotations!.notes.get('how')!, texts[0]!.box)).toBe(false);
+  });
+
+  it('cover no sign at the end of a relationship with a note', () => {
+    // Two relationships side by side and a loop leave the signs in the way of the nearest place.
+    const model = read(`kind: er-diagram
+version: 1
+name: Shop
+direction: left-right
+entities:
+  - id: customer
+    name: Customer
+  - id: order
+    name: Order
+relationships:
+  - id: places
+    from: customer
+    to: order
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: pays
+    from: customer
+    to: order
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: follows
+    from: order
+    to: order
+    cardinality:
+      from: one
+      to: zero-or-many
+annotations:
+  - id: how
+    type: note
+    text: No.
+    to: places
+`);
+    const layout = layoutErDiagram(model);
+    const { signs } = drawErRelationships(model, layout);
+    const note = layout.annotations!.notes.get('how')!;
+
+    expect(signs).toHaveLength(6);
+    for (const sign of signs) expect(overlap(note, sign)).toBe(false);
   });
 
   it('are drawn in the picture and counted in its text alternative', () => {

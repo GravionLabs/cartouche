@@ -1,6 +1,8 @@
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { describe, expect, it } from 'vitest';
 import { addState } from './edits';
+import { layoutStateDiagram } from './layout';
+import { drawStateTransitions } from './transitions';
 import { validateStateDiagram } from './validate';
 import { stateDiagramViewKind as kind } from './view-kind';
 
@@ -94,6 +96,22 @@ describe('notes and frames of a state diagram', () => {
     }
     expect(kind.pathOf(read(ANNOTATED), 'phase')).toEqual(['annotations', 2]);
     expect(kind.elementAt(read(ANNOTATED), ['annotations', 0])).toBe('why');
+  });
+
+  it('cover no label of a transition with a note', () => {
+    const model = read(`${PLAIN}annotations:
+  - id: how
+    type: note
+    text: Over the webhook.
+    to: pay
+`);
+    const layout = layoutStateDiagram(model);
+    const { texts } = drawStateTransitions(model, layout);
+
+    expect(texts).toHaveLength(1);
+    for (const { box } of texts) {
+      expect(overlap(layout.annotations!.notes.get('how')!, box)).toBe(false);
+    }
   });
 
   it('are drawn in the picture and counted in its text alternative', () => {

@@ -1,6 +1,8 @@
 import type { Rect } from '@gravionlabs/cartouche-format';
 import { describe, expect, it } from 'vitest';
 import { addActivityNode } from './edits';
+import { drawActivityFlows } from './flows';
+import { layoutActivityDiagram } from './layout';
 import { validateActivityDiagram } from './validate';
 import { activityDiagramKind as kind } from './kind';
 
@@ -99,7 +101,7 @@ describe('notes and frames of an activity diagram', () => {
     }
   });
 
-  it('cover no node, guard or name of a lane with a note', () => {
+  it('cover no node or name of a lane with a note', () => {
     const layout = kind.layout(read(ANNOTATED));
     const texts = layout.lanes!.map(({ heading }) => heading);
     const nodes = ['start', 'order', 'charge'].map((id) => layout.elements.get(id)!);
@@ -107,6 +109,70 @@ describe('notes and frames of an activity diagram', () => {
     expect(layout.annotations!.notes.size).toBe(2);
     for (const note of layout.annotations!.notes.values()) {
       for (const rect of [...texts, ...nodes]) expect(overlap(note, rect)).toBe(false);
+    }
+  });
+
+  it('cover no guard with a note', () => {
+    const model = read(`kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - id: check
+    type: decision
+    name: In stock?
+  - id: ship
+    name: Ship it
+flows:
+  - id: yes
+    from: check
+    to: ship
+    guard: all of the ordered goods are there
+annotations:
+  - id: how
+    type: note
+    text: Counted by the warehouse.
+    to: yes
+`);
+    const layout = layoutActivityDiagram(model);
+    const { guards } = drawActivityFlows(model, layout);
+
+    expect(guards).toHaveLength(1);
+    expect(overlap(layout.annotations!.notes.get('how')!, guards[0]!.box)).toBe(false);
+  });
+
+  it('cover no name of a decision with a note about its neighbour', () => {
+    // The first note takes the free side of the action, so the second one is looked for near the name.
+    const model = read(`kind: activity-diagram
+version: 1
+name: Order
+nodes:
+  - id: check
+    type: decision
+    name: Is everything in stock?
+    position: { x: 0, y: 0 }
+  - id: ship
+    name: Ship it
+    position: { x: 260, y: 0 }
+flows:
+  - id: back
+    from: ship
+    to: check
+annotations:
+  - id: first
+    type: note
+    text: No.
+    to: ship
+  - id: second
+    type: note
+    text: No.
+    to: ship
+`);
+    const layout = layoutActivityDiagram(model);
+    const { names } = drawActivityFlows(model, layout);
+
+    expect(names).toHaveLength(1);
+    for (const note of layout.annotations!.notes.values()) {
+      expect(overlap(note, names[0]!.box)).toBe(false);
     }
   });
 
