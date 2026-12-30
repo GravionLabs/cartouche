@@ -218,6 +218,10 @@ describe('readClassDiagramPlantUml, the diagram', () => {
   it.each([
     [['skinparam monochrome true'], 'Skin parameters are left out.'],
     [['skinparam class {', 'x {', 'a b', '}', '}'], 'Skin parameters are left out.'],
+    [
+      ['skinparam {', 'class {', 'a b', '}', 'component {', 'a b', '}', '}'],
+      'Skin parameters are left out.',
+    ],
     [['hide empty members'], 'The "hide" commands are left out.'],
     [['show members'], 'The "show" commands are left out.'],
     [['<style>', 'class { }', '</style>'], 'Styles are left out.'],

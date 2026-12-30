@@ -14,7 +14,7 @@ import {
   plantUmlDiagram,
   plantUmlTitle,
 } from '@gravionlabs/cartouche-drawing/plantuml-source';
-import { plantUmlKindOf, TITLE_ARROW } from '../plantuml-kind';
+import { plantUmlKindOf, skinparamDepth, TITLE_ARROW } from '../plantuml-kind';
 import {
   type Attribute,
   CLASS_DIAGRAM_KIND,
@@ -270,14 +270,11 @@ class Reader {
   /** `skinparam name value`, or a block of them in braces. */
   private skinparam(first: Cursor): void {
     this.found.add('skinparam');
-    let line = first.rest();
-    let depth = line.endsWith('{') ? 1 : 0;
+    let depth = skinparamDepth(first.rest());
     while (depth > 0) {
       const cursor = this.lines[this.next++];
       if (!cursor) this.last.fail('The "}" of "skinparam" is missing', 0);
-      line = cursor.rest();
-      if (line.endsWith('{')) depth++;
-      else if (line === '}') depth--;
+      depth += skinparamDepth(cursor.rest());
     }
   }
 

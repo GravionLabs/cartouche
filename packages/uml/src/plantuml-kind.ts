@@ -24,6 +24,12 @@ export interface PlantUmlKind {
 export const TITLE_ARROW =
   /[ \t]*(?:"[^"]*"[ \t]*)?(?:<\||<|o(?=--|\.\.)|\*)?(?:--|\.\.|[-.]\|?>|<(?!U\+))/y;
 
+/** What a line of a `skinparam` statement adds to the depth of the braces of its block. */
+export function skinparamDepth(line: string): number {
+  if (line.endsWith('{')) return 1;
+  return line === '}' ? -1 : 0;
+}
+
 /** Words of kinds that are not read. */
 const OTHER = new Set([
   'agent',
@@ -91,8 +97,14 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
   let isSequence: PlantUmlKind | undefined;
   /** The line that ends what is skipped. */
   let until: RegExp | undefined;
+  /** The open braces of a `skinparam` block, which holds further blocks. */
+  let depth = 0;
   for (const cursor of body) {
     const line = cursor.text.trim();
+    if (depth > 0) {
+      depth += skinparamDepth(line);
+      continue;
+    }
     if (until) {
       if (until.test(line)) until = undefined;
       continue;
@@ -113,7 +125,7 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
       continue;
     }
     if (word === 'skinparam') {
-      if (line.endsWith('{')) until = /^\}$/;
+      depth = skinparamDepth(line);
       continue;
     }
     const other =
