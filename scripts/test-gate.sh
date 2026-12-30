@@ -46,7 +46,7 @@ printf "packages:\n\n  playwright-core@1.2.3:\n    resolution: {}\n\nsnapshots:\
 printf "const VSCODE_VERSION = '1.150.0';\n" >"$work/repo/apps/vscode/test/vscode.ts"
 printf '{\n  "engines": {\n    "vscode": "^1.100.0"\n  }\n}\n' >"$work/repo/apps/vscode/package.json"
 out=$("$scripts/cache-keys.sh" "$work/repo")
-[ "$out" = $'playwright=1.2.3_chromium-firefox-webkit\nvscode=1.150.0_1.100.0' ] || fail "keys: $out"
+[ "$out" = $'playwright=1.2.3_chromium-firefox-webkit\nvscode=1.150.0_1.100.0_web' ] || fail "keys: $out"
 for file in pnpm-lock.yaml apps/vscode/test/vscode.ts apps/vscode/package.json; do
   cp "$work/repo/$file" "$work/kept"
   : >"$work/repo/$file"
