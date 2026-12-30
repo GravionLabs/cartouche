@@ -4,6 +4,7 @@ import type { Point } from '@gravionlabs/cartouche-format';
 import type { CanvasLink, CanvasOpenLine } from '../canvas/canvas-model';
 import {
   addedAt,
+  addedUnder,
   holdersOf,
   type NestedElement,
   type NestedKind,
@@ -39,6 +40,13 @@ export interface NextRules<D, E extends NestedElement, T extends string, K> {
   readonly isGroup?: (element: E) => boolean;
   /** Why nothing may be related to the element at all, where no type is left. */
   readonly refusal?: (source: E) => string | undefined;
+  /** The type that is chosen already; without it, that of the source. */
+  readonly usual?: T;
+  /**
+   * A line let go on a group adds the element inside it, as on the empty canvas; without it, such a
+   * line adds nothing, and the element is put outside of all others.
+   */
+  readonly intoGroup?: boolean;
 }
 
 /** The relation a new element of this type would have; nothing where none is allowed. */
@@ -60,8 +68,8 @@ export function nextEndsOf<D, E extends NestedElement, T extends string, K>(
 }
 
 /**
- * Whether a line let go there adds anything, see {@link nextOfferOf}, and the types it can add, that
- * of the source first where it is among them.
+ * Whether a line let go there adds anything, see {@link nextOfferOf}, and the types it can add, the
+ * usual one, else that of the source, first where it is among them.
  */
 export function nextTypesOf<D, E extends NestedElement, T extends string, K>(
   rules: NextRules<D, E, T, K>,
@@ -71,10 +79,12 @@ export function nextTypesOf<D, E extends NestedElement, T extends string, K>(
   const elements = rules.nesting.elements(diagram);
   const holders = holdersOf(elements);
   const source = elements.find((e) => e.id === line.sourceId);
-  const isGroup = rules.isGroup ?? (({ id }: E) => holders.has(id));
+  const isGroup = rules.intoGroup
+    ? () => false
+    : (rules.isGroup ?? (({ id }: E) => holders.has(id)));
   const offer = nextOfferOf(rules.nesting, diagram, line, isGroup);
   if (!offer.menu || !source) return { menu: false, types: [] };
-  const own = rules.typeOf(source);
+  const own = rules.usual ?? rules.typeOf(source);
   const types = rules.types
     .filter((type) => nextEndsOf(rules, diagram, line.sourceId, type) !== undefined)
     .sort((a, b) => Number(b === own) - Number(a === own));
@@ -94,7 +104,10 @@ export interface NextAt<T, K> {
   readonly gap?: number;
 }
 
-/** A new element where a line was let go, with the relation; see {@link addedAt}. */
+/**
+ * A new element where a line was let go, with the relation; see {@link addedAt}, and
+ * {@link addedUnder} for the kinds that add into a group.
+ */
 export function addedNext<D, E extends NestedElement, T extends string, K>(
   rules: NextRules<D, E, T, K>,
   diagram: D,
@@ -102,7 +115,8 @@ export function addedNext<D, E extends NestedElement, T extends string, K>(
 ): { diagram: D; id?: string; relationId?: string } {
   if (!nextTypesOf(rules, diagram, next).types.includes(next.type)) return { diagram };
   let relationId: string | undefined;
-  const result = addedAt(rules.nesting, diagram, next, (pinned) => {
+  const place = rules.intoGroup ? addedUnder : addedAt;
+  const result = place(rules.nesting, diagram, next, (pinned) => {
     const ends = nextEndsOf(rules, pinned, next.sourceId, next.type);
     if (!ends?.kinds.includes(next.kind)) return { diagram: pinned };
     // The same element as the one the ends were found with.
