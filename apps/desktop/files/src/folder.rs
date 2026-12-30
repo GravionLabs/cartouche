@@ -309,21 +309,21 @@ fn look(entry: &DirEntry, endings: &[String], content: &mut Content) -> io::Resu
 
 /// Hidden by the system; a leading dot is looked at by the name.
 #[cfg(target_os = "macos")]
-fn hidden(found: &Metadata) -> bool {
+pub(crate) fn hidden(found: &Metadata) -> bool {
     use std::os::macos::fs::MetadataExt;
     const UF_HIDDEN: u32 = 0x8000;
     found.st_flags() & UF_HIDDEN != 0
 }
 
 #[cfg(windows)]
-fn hidden(found: &Metadata) -> bool {
+pub(crate) fn hidden(found: &Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
     const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
     found.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0
 }
 
 #[cfg(not(any(target_os = "macos", windows)))]
-fn hidden(_found: &Metadata) -> bool {
+pub(crate) fn hidden(_found: &Metadata) -> bool {
     false
 }
 

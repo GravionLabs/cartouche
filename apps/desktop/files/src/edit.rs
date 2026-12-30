@@ -119,7 +119,7 @@ fn taken(path: &Path, error: &io::Error) -> Error {
 }
 
 /// The endings of `patterns`, in lower case; a pattern that the build does not know is refused.
-fn endings(patterns: &[String], allowed: &[String]) -> Result<Vec<String>, Error> {
+pub(crate) fn endings(patterns: &[String], allowed: &[String]) -> Result<Vec<String>, Error> {
     if let Some(refused) = patterns.iter().find(|pattern| !allowed.contains(pattern)) {
         return Err(Error::new(
             Code::Denied,

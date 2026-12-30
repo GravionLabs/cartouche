@@ -174,6 +174,21 @@ function fakeCommands() {
       const at = recent.indexOf(name);
       if (at >= 0) recent.splice(at, 1);
     },
+    // The Rust part holds the rules and their tests; here only the answers of the contract.
+    openLinked: async (id, path) => {
+      const parts = nameOf(id).split('/').slice(0, -1);
+      const reach = [...folders].find((folder) => nameOf(id).startsWith(`${folder}/`));
+      const top = reach ?? parts.join('/');
+      if (/^$|^[/\\]|^[a-z]+:/i.test(path) || !/\.uml\.yaml$/i.test(path)) fail('denied');
+      for (const part of path.split('/')) {
+        if (part === '..') parts.pop();
+        else if (part !== '.') parts.push(part);
+        if (!`${parts.join('/')}/`.startsWith(`${top}/`)) fail('denied');
+      }
+      const file = read(parts.join('/'));
+      remember(file.name);
+      return { ...file, name: parts.at(-1)! };
+    },
     setMenu,
     openFiles: async (_filters, multiple) => {
       if (takeCancel()) return null;
@@ -283,6 +298,7 @@ describeHostContract(
     'file-session',
     'folders',
     'folder-edit',
+    'linked-files',
     'print',
     'native-menu',
   ],
@@ -521,6 +537,7 @@ describe('tauriCommands', () => {
     await commands.lastFolder();
     await commands.listFolder(1, ['*.uml.yaml']);
     await commands.openEntry(2);
+    await commands.openLinked(2, '../b.uml.yaml', ['*.uml.yaml']);
     await commands.setTitle('a — Cartouche');
     await commands.appVersion();
     await commands.reportShown(3);
@@ -547,6 +564,7 @@ describe('tauriCommands', () => {
       ['last_folder', {}],
       ['list_folder', { id: 1, patterns: ['*.uml.yaml'] }],
       ['open_entry', { id: 2 }],
+      ['open_linked', { id: 2, path: '../b.uml.yaml', patterns: ['*.uml.yaml'] }],
       ['set_title', { title: 'a — Cartouche' }],
       ['app_version', {}],
       ['report_shown', { id: 3 }],
