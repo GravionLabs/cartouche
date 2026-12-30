@@ -1,0 +1,55 @@
+# Collections and queues are read as participants.
+# Groups are read as the fragment their first word names, else as "opt".
+# Dividers (==) are left out.
+kind: sequence-diagram
+version: 1
+name: Untitled
+participants:
+  - id: Stock
+    name: Stock
+    kind: participant
+  - id: Buyer
+    name: Buyer
+    kind: actor
+  - id: Shop
+    name: Shop
+    kind: participant
+  - id: Orders
+    name: Order queue
+    kind: participant
+messages:
+  - id: m1
+    from: Buyer
+    to: Shop
+    text: pay
+    kind: sync
+    activate: true
+  - fragment: loop
+    label: for each item
+    messages:
+      - id: m2
+        from: Shop
+        to: Stock
+        text: reserve
+        kind: sync
+        activate: true
+      - id: m3
+        from: Stock
+        to: Shop
+        text: reserved
+        kind: reply
+  - id: m4
+    from: Shop
+    to: Orders
+    text: order placed
+    kind: async
+    activate: true
+  - id: m5
+    from: Orders
+    to: Shop
+    kind: reply
+  - id: m6
+    from: Shop
+    to: Buyer
+    text: receipt
+    kind: reply
