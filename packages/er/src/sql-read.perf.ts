@@ -36,12 +36,33 @@ function insert(rows: number): string {
   return `CREATE TABLE t (id int);\nINSERT INTO t VALUES\n${values.join(',\n')};\n`;
 }
 
+/** One table and a `COPY` of `rows` rows. */
+function copy(rows: number): string {
+  const values = Array.from({ length: rows }, (_, i) => `${i}\ta; row '${i}\t\\N`);
+  return `CREATE TABLE t (id int);\nCOPY t FROM stdin;\n${values.join('\n')}\n\\.\n`;
+}
+
+/** `count` tables whose keys are added later, as a dump has them. */
+function altered(count: number): string {
+  return Array.from({ length: count }, (_, i) =>
+    [
+      `CREATE TABLE public.t${i} (id bigint NOT NULL, parent_id bigint NOT NULL);`,
+      `ALTER TABLE ONLY public.t${i} ADD CONSTRAINT t${i}_pkey PRIMARY KEY (id);`,
+      `ALTER TABLE ONLY public.t${i} ADD CONSTRAINT t${i}_fk FOREIGN KEY (parent_id)`,
+      `  REFERENCES public.t${Math.floor(i / 2)}(id);`,
+      `CREATE UNIQUE INDEX t${i}_i ON public.t${i} USING btree (parent_id);`,
+    ].join('\n'),
+  ).join('\n');
+}
+
 describe('reading SQL', () => {
   const time = (text: string): number => measure(() => readErDiagramSql(text));
 
   it.each([
     ['1600 entities', sql, 200, 180],
     ['an INSERT of 80000 rows', insert, 10_000, 220],
+    ['a COPY of 80000 rows', copy, 10_000, 220],
+    ['1600 tables with keys added later', altered, 200, 180],
   ])('grows linearly and is within its budget with %s', (name, text, size, budget) => {
     const small = time(text(size));
     const large = time(text(size * FACTOR));

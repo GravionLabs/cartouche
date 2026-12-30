@@ -192,13 +192,13 @@ What is left out is named on standard error; the guides of [class diagrams](clas
 
 ### SQL
 
-`convert` reads the `CREATE TABLE` statements of a `*.sql` file of PostgreSQL or SQLite into an entity-relationship diagram.
+`convert` reads the `CREATE TABLE` statements of a `*.sql` file of PostgreSQL or SQLite, and the later changes of these tables, into an entity-relationship diagram; a dump of `pg_dump` in the plain format is such a file.
 
 ```sh
 cartouche convert schema.sql --to yaml --out shop.er.yaml
 ```
 
-What is left out is named on standard error; [the guide of entity-relationship diagrams](er-diagrams.md#from-sql) lists what is read and what is left out. A file without a table that can be read, or a `CREATE TABLE` that cannot be followed, is reported with its line and column and ends with `1`.
+What is left out is named on standard error; [the guide of entity-relationship diagrams](er-diagrams.md#from-sql) lists what is read and what is left out. A file without a table that can be read, or a `CREATE TABLE` or a change of a table that cannot be followed, is reported with its line and column and ends with `1`.
 
 ## Import code
 
