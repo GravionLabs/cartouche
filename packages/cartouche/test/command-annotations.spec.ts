@@ -22,6 +22,15 @@ const DIAGRAMS: Readonly<Record<string, string>> = {
     'elements:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
     'flows:\n  - id: l\n    from: a\n    to: b\n    text: data\n',
 };
+// Those of the other kinds with elements: the lists are the same.
+const elements = (kind: string) =>
+  'elements:\n  - id: a\n    name: A\n  - id: b\n    name: B\n' +
+  `relations:\n  - id: l\n    kind: ${kind}\n    from: a\n    to: b\n`;
+const UML: Readonly<Record<string, string>> = {
+  'component-diagram': elements('depends-on'),
+  'use-case-diagram': elements('include'),
+  'deployment-diagram': elements('communication-path'),
+};
 const ANNOTATIONS =
   'annotations:\n' +
   '  - id: on-element\n    type: note\n    text: About A\n    to: a\n' +
@@ -42,13 +51,15 @@ afterAll(() => rmSync(project, { recursive: true, force: true }));
 
 describe('cartouche and annotations', () => {
   it('covers each kind that has them', () => {
-    expect(annotated.map(({ id }) => id).sort()).toEqual(Object.keys(DIAGRAMS).sort());
+    expect(annotated.map(({ id }) => id).sort()).toEqual(
+      Object.keys({ ...DIAGRAMS, ...UML }).sort(),
+    );
   });
 
   describe.each(annotated.map((kind) => [kind.id, kind] as const))('of a %s', (id, kind) => {
     const pattern = kind.filePatterns[0]!.slice(1);
     const file = `${id}${pattern}`;
-    const text = () => `kind: ${id}\nversion: 1\nname: A\n${DIAGRAMS[id]}${ANNOTATIONS}`;
+    const text = () => `kind: ${id}\nversion: 1\nname: A\n${DIAGRAMS[id] ?? UML[id]}${ANNOTATIONS}`;
 
     it('reads and writes them back the same, as YAML and JSON', async () => {
       const { model } = kind.parse(text());

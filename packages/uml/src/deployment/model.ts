@@ -1,6 +1,12 @@
 // The model of a deployment diagram; docs/specs/deployment-diagram-format.md describes its file (ADR 0015).
 
-import type { Direction, NodeColor, Point, Spacing } from '@gravionlabs/cartouche-format';
+import type {
+  Annotated,
+  Direction,
+  NodeColor,
+  Point,
+  Spacing,
+} from '@gravionlabs/cartouche-format';
 
 export const DEPLOYMENT_DIAGRAM_KIND = 'deployment-diagram';
 
@@ -15,7 +21,7 @@ export type DeploymentElementType = (typeof DEPLOYMENT_ELEMENT_TYPES)[number];
 export const DEPLOYMENT_RELATION_KINDS = ['communication-path', 'depends-on'] as const;
 export type DeploymentRelationKind = (typeof DEPLOYMENT_RELATION_KINDS)[number];
 
-export interface DeploymentDiagram {
+export interface DeploymentDiagram extends Annotated {
   readonly kind: typeof DEPLOYMENT_DIAGRAM_KIND;
   readonly version: typeof DEPLOYMENT_DIAGRAM_VERSION;
   readonly name: string;

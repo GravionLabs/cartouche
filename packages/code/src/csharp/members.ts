@@ -3,6 +3,7 @@
 import type { Visibility } from '@gravionlabs/cartouche-uml';
 import type { CodeMember, CodeParameter, CodeUnread } from '../model';
 import type { SyntaxNode } from '../parser';
+import { typeRef } from './type-refs';
 
 export interface Members {
   /** In the order of the code. */
@@ -91,6 +92,7 @@ function membersOf(node: SyntaxNode, owner: Owner): CodeMember[] {
               name: identifier(name),
               type: type + typeText(size),
               params: [],
+              refs: [typeRef(type + typeText(size))],
               offset: name.startIndex,
             },
           ];
@@ -100,13 +102,15 @@ function membersOf(node: SyntaxNode, owner: Owner): CodeMember[] {
     case 'event_declaration': {
       const name = node.childForFieldName('name');
       if (!name?.text) return [];
+      const type = typeText(node.childForFieldName('type'));
       return [
         {
           ...common,
           kind: 'attribute',
           name: explicitName(node, name),
-          type: typeText(node.childForFieldName('type')),
+          type,
           params: [],
+          refs: [typeRef(type)],
           offset: name.startIndex,
         },
       ];
@@ -117,6 +121,8 @@ function membersOf(node: SyntaxNode, owner: Owner): CodeMember[] {
       if (!name?.text) return [];
       const method = node.type === 'method_declaration';
       const generic = typeParameters(node);
+      const returns = method ? typeText(node.childForFieldName('returns')) : '';
+      const params = parametersOf(node.childForFieldName('parameters'));
       return [
         {
           ...common,
@@ -125,8 +131,10 @@ function membersOf(node: SyntaxNode, owner: Owner): CodeMember[] {
             (hasModifier(node, 'abstract') || (owner.interface && !node.childForFieldName('body'))),
           kind: 'method',
           name: explicitName(node, name) + (generic.length > 0 ? `<${generic.join(', ')}>` : ''),
-          type: method ? typeText(node.childForFieldName('returns')) : '',
-          params: parametersOf(node.childForFieldName('parameters')),
+          type: returns,
+          params,
+          refs: [returns, ...params.map(({ type }) => type)].map(typeRef),
+          ...(generic.length > 0 && { typeParameters: generic }),
           offset: name.startIndex,
         },
       ];
@@ -150,6 +158,7 @@ function primaryMembers(node: SyntaxNode, list: SyntaxNode, owner: Owner): CodeM
       name,
       type,
       params: [],
+      refs: [typeRef(type)],
       positional: true,
       offset,
     }));
@@ -157,7 +166,8 @@ function primaryMembers(node: SyntaxNode, list: SyntaxNode, owner: Owner): CodeM
   const name = node.childForFieldName('name');
   if (!name?.text) return [];
   const constructor = { kind: 'method', name: identifier(name), type: '' } as const;
-  return [{ ...common, ...constructor, params: parameters, offset: list.startIndex }];
+  const refs = parameters.map(({ type }) => typeRef(type));
+  return [{ ...common, ...constructor, params: parameters, refs, offset: list.startIndex }];
 }
 
 function parametersOf(list: SyntaxNode | null): (CodeParameter & { offset: number })[] {
@@ -195,7 +205,7 @@ function parametersOf(list: SyntaxNode | null): (CodeParameter & { offset: numbe
  * The text of a type on one line, without comments. Where the code breaks the line, a space stays
  * only where one is usual.
  */
-function typeText(node: SyntaxNode | null | undefined): string {
+export function typeText(node: SyntaxNode | null | undefined): string {
   if (!node) return '';
   // Once: every read of `text` copies it out of the source.
   const source = node.text;
