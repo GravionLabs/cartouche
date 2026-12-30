@@ -6,5 +6,5 @@
     "lib": ["ES2022", "WebWorker"],
     "types": ["vscode"]
   },
-  "include": ["src/activate.ts"]
+  "include": ["src/extension.browser.ts"]
 }

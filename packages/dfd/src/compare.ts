@@ -27,7 +27,7 @@ export function renderDataFlowDiagramDiffSvg(
   if (diff.changes.length === 0 && diff.positionsChanged === 0) {
     return renderDataFlowDiagramSvg(to, options);
   }
-  const { elements, links, marks } = together(
+  const { elements, links, annotations, marks } = together(
     DATA_FLOW_PARTS,
     {
       layout: layoutDataFlowDiagram,
@@ -40,7 +40,7 @@ export function renderDataFlowDiagramDiffSvg(
     shown(to),
     diff.changes,
   );
-  const combined = { ...to, elements, flows: links };
+  const combined = { ...to, elements, flows: links, annotations };
 
   // A removed flow crosses what it crossed before, wherever its ends stand now.
   const crossings = new Map(crossingsOf(combined));

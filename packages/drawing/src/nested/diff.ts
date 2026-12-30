@@ -1,8 +1,15 @@
 // What differs between two diagrams whose elements lie in others. Elements and links are matched by
 // their id; their order is not part of the diagram. An element that moved into or out of another one
-// is changed in its field `parent`.
+// is changed in its field `parent`. Notes and frames follow the elements and links.
 
-import type { DiagramDiff, DiffOptions, ElementChange, Point } from '@gravionlabs/cartouche-format';
+import type {
+  Annotated,
+  DiagramDiff,
+  DiffOptions,
+  ElementChange,
+  Point,
+} from '@gravionlabs/cartouche-format';
+import { diffAnnotations } from '../annotations/compare';
 import { changed, fieldChanges, type Fields, pair, type Pairs } from '../diff';
 
 export interface NestedElement {
@@ -34,7 +41,7 @@ export interface NestedParts<D, E extends NestedElement, L extends NestedLink> {
 }
 
 export function diffNested<
-  D extends { readonly name: string },
+  D extends Annotated & { readonly name: string },
   E extends NestedElement,
   L extends NestedLink,
 >(
@@ -103,5 +110,9 @@ export function diffNested<
     (old, now) => fieldChanges(parts.linkFields(old), parts.linkFields(now)),
   );
 
-  return { changes, positionsChanged };
+  const annotations = diffAnnotations(from.annotations ?? [], to.annotations ?? [], { positions });
+  return {
+    changes: [...changes, ...annotations.changes],
+    positionsChanged: positionsChanged + annotations.positionsChanged,
+  };
 }

@@ -97,7 +97,7 @@ export function drawC4Diagram(
 
   const { annotations } = layout;
   const { behind = [], front = [] } = annotations
-    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint)
     : {};
 
   const parts = [
@@ -140,7 +140,7 @@ export function drawC4Diagram(
       alternative: [
         comparison?.summary,
         alternative,
-        annotations && annotationSentence(annotations),
+        annotations && annotationSentence(diagram.annotations ?? [], annotations, paint),
       ]
         .filter(Boolean)
         .join(' '),

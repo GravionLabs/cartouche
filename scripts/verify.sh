@@ -165,10 +165,14 @@ if in_part unit || [ -n "$browser$vscode$budgets" ]; then
   fi
 fi
 # A runner of CI has no browser of Playwright yet; a developer machine is told to install it. WebKit also needs libraries
-# of the system that the runner lacks. scripts/cache-keys.sh names the same browsers.
+# of the system that the runner lacks. scripts/cache-keys.sh names the browsers of the browser tests.
 if [ -n "${CI:-}" ] && [ -n "$browser" ]; then
   pnpm --filter @gravionlabs/cartouche-web exec playwright install --only-shell chromium firefox
   pnpm --filter @gravionlabs/cartouche-web exec playwright install --with-deps webkit
+fi
+# The test of the extension in VS Code for the Web runs in Chromium.
+if [ -n "${CI:-}" ] && [ -n "$vscode" ] && [ -n "$vscode_tests" ]; then
+  pnpm --filter "$vscode_package" exec playwright install --only-shell chromium
 fi
 # From here on the tests run, with a temp directory of their own that has to be empty afterwards, also when one of them
 # fails. It is directly in /tmp, as the path of a Unix socket below it is limited to about 100 bytes.
@@ -199,7 +203,8 @@ if in_part browser; then
 fi
 if in_part vscode; then
   step "tests in VS Code"
-  # The extension in a real VS Code: on Linux under xvfb-run, elsewhere skipped with a message.
+  # The extension in a real VS Code and in VS Code for the Web: on Linux under xvfb-run, elsewhere skipped with a
+  # message.
   if [ -n "$vscode_tests" ]; then
     pnpm --filter "$vscode_package" run e2e
   else
