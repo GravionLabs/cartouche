@@ -155,8 +155,8 @@ function checkSize(text: string): void {
   );
 }
 
-/** `TextEncoder` is neither in the language nor needed just to count. */
-function utf8Length(text: string): number {
+/** The size of a text in bytes. `TextEncoder` is neither in the language nor needed just to count. */
+export function utf8Length(text: string): number {
   let bytes = 0;
   for (const character of text) {
     const code = character.codePointAt(0)!;

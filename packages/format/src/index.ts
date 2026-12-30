@@ -66,7 +66,7 @@ export {
 export { coversElements } from './overlaps';
 export { openDocument, readDocumentKind, type OpenedDocument } from './open';
 export { roundPoint, type Point, type Rect, type Size } from './point';
-export { YAML_LIMITS, readYaml } from './read';
+export { YAML_LIMITS, readYaml, utf8Length } from './read';
 export { createKindRegistry, type KindRegistry } from './registry';
 export { schemaLineOf, withoutSchemaLine, withSchemaLine } from './schema-line';
 export { omitUnset, writeJson, writeYaml } from './write';

@@ -145,6 +145,11 @@
       "why": "fixtures of their tests"
     },
     {
+      "paths": ["testdata/code/"],
+      "tests": ["packages/code"],
+      "why": "the source files that its tests read"
+    },
+    {
       "paths": ["testdata/saga-kind/"],
       "tests": ["packages/format"],
       "why": "the third kind that its tests and its typecheck use"
