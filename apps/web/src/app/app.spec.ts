@@ -32,6 +32,10 @@ globalThis.ResizeObserver ??= class {
   disconnect(): void {}
 };
 
+// The first load of the kind takes seconds on a busy machine. It counts here, not in the first test
+// that creates a diagram.
+beforeAll(() => classDiagramEditor.load(), 30_000);
+
 describe('App', () => {
   beforeEach(() => {
     localStorage.clear();

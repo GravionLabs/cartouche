@@ -573,6 +573,10 @@ describe('tauriCommands', () => {
 });
 
 describe('the desktop app', () => {
+  // The first load of the kind takes seconds on a busy machine. It counts here, not in the first test
+  // that creates a diagram.
+  beforeAll(() => classDiagramEditor.load(), 30_000);
+
   beforeEach(() => localStorage.clear());
 
   it('loads its host only inside Tauri', async () => {
