@@ -4,6 +4,7 @@ import {
   ancestorsOf,
   nestingOf,
   overlaps,
+  type PastedPart,
   placesFor,
   type Point,
   shiftedBends,
@@ -90,8 +91,9 @@ export function pasteClassElements(
   diagram: ClassDiagram,
   copy: ClassDiagram,
   middle?: Point,
-): { diagram: ClassDiagram; ids: readonly string[] } {
-  if (copy.packages.length === 0 && copy.classes.length === 0) return { diagram, ids: [] };
+): PastedPart<ClassDiagram> {
+  if (copy.packages.length === 0 && copy.classes.length === 0)
+    return { diagram, ids: [], idOf: new Map() };
 
   const original = (element: { readonly id: string; readonly name: string }) =>
     [...diagram.packages, ...diagram.classes].find(
@@ -155,7 +157,6 @@ export function pasteClassElements(
       return { x: x + place!.x - block.x, y: y + place!.y - block.y };
     };
     let next = diagram;
-    const ids: string[] = [];
     const packageIds = new Map<string, string>();
     const classIds = new Map<string, string>();
     for (const { id, parent: _parent, position: _, size, ...fields } of copy.packages) {
@@ -164,7 +165,6 @@ export function pasteClassElements(
         ...(place ? { position: moved(id), ...(size ? { size } : {}) } : {}),
       });
       packageIds.set(id, next.packages.at(-1)!.id);
-      ids.push(next.packages.at(-1)!.id);
     }
     // Only now, as a parent may follow what lies in it.
     for (const p of copy.packages) {
@@ -190,10 +190,10 @@ export function pasteClassElements(
         ...(place ? { position: moved(id) } : {}),
       });
       classIds.set(id, next.classes.at(-1)!.id);
-      ids.push(next.classes.at(-1)!.id);
     }
+    const idOf = new Map([...packageIds, ...classIds]);
     const offset = place && { x: place.x - block.x, y: place.y - block.y };
-    for (const { id: _, from, to, bends, ...fields } of copy.relations) {
+    for (const { id, from, to, bends, ...fields } of copy.relations) {
       const ends = { from: classIds.get(from), to: classIds.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
       next = addRelation(next, {
@@ -202,9 +202,9 @@ export function pasteClassElements(
         to: ends.to,
         ...(offset && bends ? { bends: shiftedBends(bends, offset) } : {}),
       });
-      ids.push(next.relations.at(-1)!.id);
+      idOf.set(id, next.relations.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, ids: [...idOf.values()], idOf };
   };
 
   /** Whether all that was there is drawn where it was; a joined package may have grown. */

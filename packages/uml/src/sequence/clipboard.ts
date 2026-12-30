@@ -1,6 +1,7 @@
 // Taking a part of a sequence diagram over into the same or another one, as pure functions. Elements
 // are named by their element id (`sequence/elements.ts`), see `edits.ts`.
 
+import type { PastedPart } from '@gravionlabs/cartouche-format';
 import {
   allEntries,
   freeId,
@@ -107,7 +108,8 @@ export function cutSequenceElements(
 }
 
 /**
- * The elements of `copy` added to the diagram under new ids; `ids` are their element ids.
+ * The elements of `copy` added to the diagram under new ids; `ids` are their element ids. `idOf` has
+ * those that have an id in the file: participants, groups, messages and references.
  *
  * A copy without messages and fragments adds copies of its participants at the right. Otherwise a
  * participant is taken for one of the diagram with its id, else with its name; a missing one is
@@ -119,7 +121,7 @@ export function pasteSequenceElements(
   diagram: SequenceDiagram,
   copy: SequenceDiagram,
   selected: readonly string[] = [],
-): { diagram: SequenceDiagram; ids: readonly string[] } {
+): PastedPart<SequenceDiagram> {
   const taken = takenIds(diagram);
   // References of the copy to nothing stay as they are, so no new element may get their ids.
   const own = new Set(
@@ -159,10 +161,15 @@ export function pasteSequenceElements(
     });
   // Added participants follow each other in the order of the copy, so those of a group do too.
   const addedIds = new Set(added.map(({ id }) => id));
+  const groupIds = new Map<string, string>();
   const groups = groupsOf(copy, (id) => {
     const end = ends.get(id);
     return end !== undefined && addedIds.has(end) ? end : undefined;
-  }).map((group) => ({ ...group, id: take('group') }));
+  }).map((group) => {
+    const id = take('group');
+    groupIds.set(group.id, id);
+    return { ...group, id };
+  });
 
   const messageIds = new Map<string, string>();
   const renewed = (items: readonly SequenceItem[]): SequenceItem[] =>
@@ -197,7 +204,7 @@ export function pasteSequenceElements(
       ? []
       : [{ on: on.map((end) => ends.get(end) ?? end), after: anchor, text }];
   });
-  if (added.length === 0 && items.length === 0) return { diagram, ids: [] };
+  if (added.length === 0 && items.length === 0) return { diagram, ids: [], idOf: new Map() };
 
   let next: SequenceDiagram = {
     ...diagram,
@@ -215,7 +222,9 @@ export function pasteSequenceElements(
     );
     return pasted.has(value) ? [elementId] : [];
   });
-  return { diagram: next, ids };
+  // A participant that was there already is not pasted.
+  const addedEnds = [...ends].filter(([, id]) => addedIds.has(id));
+  return { diagram: next, ids, idOf: new Map([...addedEnds, ...groupIds, ...messageIds]) };
 }
 
 /** The groups with the ids `renamed` gives their participants; without those that have none left. */

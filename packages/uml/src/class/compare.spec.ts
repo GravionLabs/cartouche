@@ -267,7 +267,7 @@ describe('static and abstract members in the comparison picture', () => {
 });
 
 describe('the notes and frames of a comparison', () => {
-  it('are those of the new diagram, and none is about what was removed', () => {
+  it('mark what is new, and none of it is about what was removed', () => {
     const old = diagram(`classes:
   - { id: a, name: Stays }
   - { id: gone, name: Gone }
@@ -294,6 +294,34 @@ annotations:
     const svg = renderClassDiagramDiffSvg(old, now);
 
     expect(apart(boxOf(svg, 'Gone'), boxOf(svg, 'New'))).toBe(true);
+  });
+});
+
+describe('a removed note of a comparison', () => {
+  const now = diagram('classes:\n  - { id: b, name: New, position: { x: 0, y: 0 } }\n');
+  const old = diagram(`classes:
+  - { id: a, name: Gone, position: { x: 600, y: 0 } }
+annotations:
+  - { id: n, type: note, text: About, to: a, position: { x: 0, y: 0 } }
+`);
+
+  it('leads to the removed element and covers nothing that is new', () => {
+    const svg = renderClassDiagramDiffSvg(old, now);
+
+    // The line of the note, to the removed class.
+    expect(svg).toContain('stroke="#c62828" stroke-dasharray="3 3"/></g>');
+    expect(marksOf(groupOf(svg, 'About'))).toEqual(['mark-removed']);
+    expect(apart(boxOf(svg, 'About'), boxOf(svg, 'New'))).toBe(true);
+  });
+
+  it('is reported, and its position is counted only when it moved', () => {
+    const moved = diagram(`classes:
+  - { id: a, name: Gone, position: { x: 600, y: 0 } }
+annotations:
+  - { id: n, type: note, text: About, to: a, position: { x: 9, y: 0 } }
+`);
+
+    expect(classDiagramKind.diff!(old, moved)).toEqual({ changes: [], positionsChanged: 1 });
   });
 });
 

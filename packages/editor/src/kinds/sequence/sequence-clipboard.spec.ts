@@ -75,6 +75,32 @@ describe('copy and paste in sequence diagrams', () => {
     return event.defaultPrevented;
   }
 
+  it('takes the note on a message, and keeps the one of a participant that stays', async () => {
+    const from = messagesIn(model().messages).find(({ id }) => id === 'first')!;
+    const participant = 'from' in from ? from.from : '';
+    open.store.apply((before) => ({
+      ...(before as SequenceDiagram),
+      annotations: [
+        { id: 'n', type: 'note', text: 'Why', to: 'first' },
+        { id: 'm', type: 'note', text: 'Who', to: participant },
+      ],
+    }));
+    const before = model();
+    await select('first');
+    const { text } = await clipboard('cut');
+
+    // Another diagram may need the participant, and then gets its note too.
+    expect(announced()).toBe('Cut 1 message and 2 notes');
+    expect(model().annotations!.map(({ id }) => id)).toEqual(['m']);
+
+    await clipboard('paste', text);
+    expect(announced()).toBe('Pasted 1 message and 1 note');
+    expect(model().annotations).toMatchObject([{ id: 'm' }, { text: 'Why', to: 'message-1' }]);
+    open.store.undo();
+    open.store.undo();
+    expect(model()).toBe(before);
+  });
+
   it('pastes new messages behind the selected one, selected, in one undo step', async () => {
     await select('first');
     const { text, handled } = await clipboard('copy');

@@ -39,4 +39,23 @@ describe('the part of an entity-relationship diagram', () => {
     expect(part([])).toBeUndefined();
     expect(part(['places', 'gone'])).toBeUndefined();
   });
+
+  it('has the notes and frames that go with the selected entities', () => {
+    const annotated: typeof diagram = {
+      ...diagram,
+      annotations: [
+        { id: 'n', type: 'note', text: 'At least one', to: 'has' },
+        { id: 'f', type: 'frame', around: ['customer', 'order'] },
+        { id: 'loose', type: 'note', text: 'Loose' },
+      ],
+    };
+    const of = (ids: string[]) => erDiagramKind.part!(annotated, ids);
+    const annotations = (ids: string[]) => of(ids)?.annotations?.map(({ id }) => id);
+
+    expect(annotations(['order', 'line'])).toEqual(['n']);
+    expect(annotations(['order'])).toBeUndefined();
+    expect(annotations(['f'])).toEqual(['f']);
+    expect(of(['f'])!.entities.map(({ id }) => id)).toEqual(['customer', 'order']);
+    expect(renderErDiagramSvg(of(['loose'])!)).toContain('Loose');
+  });
 });

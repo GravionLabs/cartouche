@@ -62,12 +62,15 @@ describe('copying a part of a deployment diagram', () => {
   });
 
   it('pastes under new ids, inside each other as they were', () => {
-    const { diagram: next, ids } = pasteDeploymentElements(
-      diagram,
-      copyDeploymentElements(diagram, ['cluster'])!,
-    );
+    const {
+      diagram: next,
+      ids,
+      idOf,
+    } = pasteDeploymentElements(diagram, copyDeploymentElements(diagram, ['cluster'])!);
 
     expect(ids).toHaveLength(5);
+    expect(idOf.get('server')).toBe('server-2');
+    expect(idOf.get('reads')).toBe(next.relations.at(-1)!.id);
     expect(new Set([...next.elements, ...next.relations].map((e) => e.id)).size).toBe(
       next.elements.length + next.relations.length,
     );

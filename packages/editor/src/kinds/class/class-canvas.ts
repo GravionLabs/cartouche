@@ -61,7 +61,7 @@ import {
   removeElements,
   renameElement,
 } from './class-changes';
-import { DiagramClipboard } from '../diagram-clipboard';
+import { cutFrom, DiagramClipboard } from '../diagram-clipboard';
 import { copyText, duplicate, pasteText } from './class-clipboard';
 import {
   ADD_ATTRIBUTE,
@@ -261,8 +261,8 @@ export class ClassCanvas {
     locked: () => this.store.locked(),
     busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
-    cut: ({ ids }) => {
-      this.store.apply((model) => removeElements(model, ids));
+    cut: (copied) => {
+      cutFrom(this.store, copied, (model) => removeElements(model, copied.ids));
       this.selection.clear();
     },
     paste: (text) => pasteText(this.store, text, this.canvas().viewMiddle()),

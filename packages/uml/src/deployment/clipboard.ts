@@ -4,6 +4,7 @@ import {
   type Point,
   copyNested,
   type NestedPasting,
+  type PastedPart,
   pasteNested,
 } from '@gravionlabs/cartouche-format';
 import { addDeploymentElement, addDeploymentRelation, setDeploymentParent } from './edits';
@@ -45,16 +46,16 @@ const PASTING: NestedPasting<DeploymentDiagram, DeploymentElement> = {
   setParent: setDeploymentParent,
   addLines: (diagram, copy, idOf) => {
     let next = diagram;
-    const ids: string[] = [];
-    for (const { id: _, from, to, ...fields } of copy.relations) {
+    const lineIds = new Map<string, string>();
+    for (const { id, from, to, ...fields } of copy.relations) {
       const ends = { from: idOf.get(from), to: idOf.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
       const added = addDeploymentRelation(next, { ...fields, from: ends.from, to: ends.to });
       if (added === next) continue;
       next = added;
-      ids.push(next.relations.at(-1)!.id);
+      lineIds.set(id, next.relations.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, lineIds };
   },
 };
 
@@ -66,6 +67,6 @@ export function pasteDeploymentElements(
   diagram: DeploymentDiagram,
   copy: DeploymentDiagram,
   middle?: Point,
-): { diagram: DeploymentDiagram; ids: readonly string[] } {
+): PastedPart<DeploymentDiagram> {
   return pasteNested(PASTING, diagram, copy, middle);
 }

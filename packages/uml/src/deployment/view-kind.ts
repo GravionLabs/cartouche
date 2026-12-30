@@ -11,7 +11,6 @@ import {
   type DeploymentDiagram,
 } from './model';
 import { parseDeploymentDiagram } from './parse';
-import { deploymentDiagramPart } from './part';
 import { renderDeploymentDiagramPlantUml } from './plantuml';
 import { serializeDeploymentDiagram, serializeDeploymentDiagramJson } from './serialize';
 import { renderDeploymentDiagramSvg } from './svg';
@@ -19,7 +18,7 @@ import { validateDeploymentDiagram } from './validate';
 
 const LISTS = ['elements', 'relations', 'annotations'] as const;
 
-/** What deployment diagrams offer of their kind, without the reader of Compose files. */
+/** What deployment diagrams offer of their kind, without `part` and the reader of Compose files. */
 export const deploymentDiagramViewKind: DiagramKind<DeploymentDiagram, DeploymentDiagramLayout> = {
   id: DEPLOYMENT_DIAGRAM_KIND,
   label: 'deployment diagram',
@@ -39,7 +38,6 @@ export const deploymentDiagramViewKind: DiagramKind<DeploymentDiagram, Deploymen
   svg: renderDeploymentDiagramSvg,
   diff: diffDeploymentDiagrams,
   diffSvg: renderDeploymentDiagramDiffSvg,
-  part: deploymentDiagramPart,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {

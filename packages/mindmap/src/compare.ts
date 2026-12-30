@@ -2,7 +2,7 @@
 // parent it had, then laid out as any map.
 
 import { annotationIds, type SvgOptions } from '@gravionlabs/cartouche-format';
-import { changeSummary, type Mark, merge } from '@gravionlabs/cartouche-drawing';
+import { changeSummary, type Mark, merge, mergeAnnotations } from '@gravionlabs/cartouche-drawing';
 import { branchColors } from './color';
 import { diffMindMaps, topics } from './diff';
 import type { MindMap, MindMapNode } from './model';
@@ -37,7 +37,10 @@ function together(
   renamed: ReadonlyMap<string, string>;
 } {
   const marks = new Map<object, Mark>();
-  const marked = new Map(changes.flatMap(({ id, change }) => (id ? [[id, change]] : [])));
+  // Of the topics: a note or frame of the old map may have the id of a topic of the new one.
+  const marked = new Map(
+    changes.flatMap(({ element, id, change }) => (element === 'topic' && id ? [[id, change]] : [])),
+  );
   const old = new Map(topics(from).map(({ node }) => [node.id, node]));
   const isRemoved = ({ id }: MindMapNode) => marked.get(id) === 'removed';
 
@@ -45,11 +48,15 @@ function together(
   const named = new Set(annotationIds(to));
   const taken = new Set([...named, ...allIds(from.root), ...allIds(to.root)]);
   const renamed = new Map<string, string>();
-  const idOf = (id: string): string => {
-    if (!named.has(id)) return id;
+  const free = (id: string): string => {
     let next = id;
     while (taken.has(next)) next += '~';
     taken.add(next);
+    return next;
+  };
+  const idOf = (id: string): string => {
+    if (!named.has(id)) return id;
+    const next = free(id);
     renamed.set(id, next);
     return next;
   };
@@ -84,5 +91,12 @@ function together(
 
   // The old root has no parent to go back under: it goes below the new one.
   const root = withRemoved(to.root, isRemoved(from.root) ? [ghost(from.root)] : []);
-  return { map: { ...to, root }, marks, renamed };
+  const merged = mergeAnnotations(from.annotations ?? [], to.annotations ?? [], {
+    idOf: free,
+    targetOf: (id) => (old.has(id) ? (renamed.get(id) ?? id) : undefined),
+  });
+  for (const [annotation, mark] of merged.marks) marks.set(annotation, mark);
+  const { annotations } = merged;
+  const map = { ...to, root, ...(annotations.length > 0 && { annotations }) };
+  return { map, marks, renamed };
 }

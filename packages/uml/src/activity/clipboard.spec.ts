@@ -44,9 +44,11 @@ describe('copying a part of an activity diagram', () => {
 
   it('pastes under new ids and covers nothing', () => {
     const copy = copyActivityElements(diagram, ['paid', 'split'])!;
-    const { diagram: next, ids } = pasteActivityElements(diagram, copy);
+    const { diagram: next, ids, idOf } = pasteActivityElements(diagram, copy);
 
     expect(ids).toHaveLength(3);
+    expect([...idOf.keys()]).toEqual(['paid', 'split', 'yes']);
+    expect(idOf.get('yes')).toBe(next.flows.at(-1)!.id);
     expect(next.nodes.slice(0, 4)).toEqual(diagram.nodes);
     expect(next.flows.slice(0, 3)).toEqual(diagram.flows);
     expect(new Set([...next.nodes, ...next.flows].map((e) => e.id)).size).toBe(10);

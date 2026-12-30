@@ -1,11 +1,18 @@
 // What differs between two sequence diagrams. Participants, their groups and messages are matched by their id.
 // Fragments and notes have none: they are matched by what they hold. The order of participants,
-// messages and fragments is part of the diagram.
+// messages and fragments is part of the diagram. The notes and
+// frames in `annotations` follow them.
 
-import type { DiagramDiff, ElementChange, FieldChange } from '@gravionlabs/cartouche-format';
+import type {
+  DiagramDiff,
+  DiffOptions,
+  ElementChange,
+  FieldChange,
+} from '@gravionlabs/cartouche-format';
 import {
   changed,
   content,
+  diffAnnotations,
   fieldChanges,
   pair,
   type Pairs,
@@ -25,12 +32,17 @@ import {
 } from './model';
 
 /** The {@link DiagramKind.diff} of sequence diagrams, which have no positions. */
-export function diffSequenceDiagrams(from: SequenceDiagram, to: SequenceDiagram): DiagramDiff {
+export function diffSequenceDiagrams(
+  from: SequenceDiagram,
+  to: SequenceDiagram,
+  options?: DiffOptions,
+): DiagramDiff {
   const header = ({ name, description, numbered = false }: SequenceDiagram) => ({
     name,
     description,
     numbered,
   });
+  const annotations = diffAnnotations(from.annotations ?? [], to.annotations ?? [], options);
   return {
     changes: [
       ...changed('diagram', to.name, undefined, fieldChanges(header(from), header(to))),
@@ -38,8 +50,9 @@ export function diffSequenceDiagrams(from: SequenceDiagram, to: SequenceDiagram)
       ...groups(from, to),
       ...items(from, to),
       ...notes(from, to),
+      ...annotations.changes,
     ],
-    positionsChanged: 0,
+    positionsChanged: annotations.positionsChanged,
   };
 }
 

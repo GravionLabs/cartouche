@@ -58,4 +58,24 @@ describe('the part of a state diagram', () => {
     expect(part([])).toBeUndefined();
     expect(part(['check', 'gone'])).toBeUndefined();
   });
+
+  it('has the notes and frames that go with the selected states', () => {
+    const annotated: typeof diagram = {
+      ...diagram,
+      annotations: [
+        { id: 'n', type: 'note', text: 'Checked twice', to: 'check' },
+        { id: 'm', type: 'note', text: 'Around', to: 'top' },
+        { id: 'f', type: 'frame', around: ['draft', 'other'] },
+        { id: 'loose', type: 'note', text: 'Loose' },
+      ],
+    };
+    const of = (ids: string[]) =>
+      stateDiagramKind.part!(annotated, ids)?.annotations?.map(({ id }) => id);
+
+    expect(of(['draft', 'ready'])).toEqual(['n']);
+    expect(of(['draft', 'other'])).toEqual(['f']);
+    expect(of(['f'])).toEqual(['f']);
+    expect(of(['loose'])).toEqual(['loose']);
+    expect(of(['held'])).toBeUndefined();
+  });
 });
