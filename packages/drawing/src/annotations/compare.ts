@@ -4,12 +4,16 @@
 
 import type {
   Annotation,
+  AnnotationLayout,
   DiagramDiff,
   DiffOptions,
   ElementChange,
+  NoteAnnotation,
+  Rect,
 } from '@gravionlabs/cartouche-format';
 import type { Mark } from '../comparison';
 import { changed, fieldChanges, type Fields, merge, pair } from '../diff';
+import { overlaps } from '../route/rect-index';
 import { cut } from '../svg/frame';
 
 /** The width of the start of its text that names a note in the changes, about 35 characters. */
@@ -111,4 +115,57 @@ export function mergeAnnotations(
     },
   );
   return { annotations, marks };
+}
+
+/** What of one state a removed note must not cover. */
+export interface Coverable {
+  /** What an element covers: its card, or the heading of one with others in it. */
+  readonly cards: ReadonlyMap<string, Rect>;
+  /** The places of the notes and frames. */
+  readonly places: AnnotationLayout | undefined;
+}
+
+/**
+ * The notes and frames of a diagram with both states, with the `marks` of {@link mergeAnnotations}.
+ * As a removed element, a removed note gives up its position when it would cover something of the new
+ * diagram there that it did not cover before. `before` is the old state; `now` is both together, with
+ * the cards of the elements that stay only. They are asked only when a removed note has a position.
+ */
+export function withoutCovering(
+  annotations: readonly Annotation[],
+  marks: Map<object, Mark>,
+  before: () => Coverable,
+  now: () => Coverable,
+): readonly Annotation[] {
+  const placed = (annotation: Annotation): annotation is NoteAnnotation =>
+    marks.get(annotation) === 'removed' &&
+    annotation.type === 'note' &&
+    annotation.position !== undefined;
+  if (!annotations.some(placed)) return annotations;
+
+  const solid = ({ cards, places }: Coverable): ReadonlyMap<string, Rect> =>
+    new Map([
+      ...cards,
+      ...(places?.notes ?? []),
+      ...[...(places?.frames ?? [])].flatMap(([id, { name }]) =>
+        name ? [[id, name] as const] : [],
+      ),
+    ]);
+  const [old, both] = [before(), now()];
+  const [was, is] = [solid(old), solid(both)];
+  const removed = new Set(annotations.filter((a) => marks.get(a) === 'removed').map((a) => a.id));
+  const stay = [...is].filter(([id]) => !removed.has(id));
+  return annotations.map((annotation) => {
+    if (!placed(annotation)) return annotation;
+    // With its position it stands exactly where it stood in the old diagram.
+    const rect = is.get(annotation.id)!;
+    const covers = stay.some(([id, other]) => {
+      const earlier = was.get(id);
+      return overlaps(rect, other) && !(earlier && overlaps(rect, earlier));
+    });
+    if (!covers) return annotation;
+    const { position: _, ...free } = annotation;
+    marks.set(free, 'removed');
+    return free;
+  });
 }

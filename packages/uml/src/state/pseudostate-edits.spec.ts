@@ -93,8 +93,10 @@ describe('a copied history', () => {
 
   it('alone is left out where its state has one already or is gone', () => {
     for (const to of [diagram, removeState(diagram, 'on')]) {
-      const { diagram: next, ids } = paste(to, ['recall']);
+      const { diagram: next, ids, idOf, added } = paste(to, ['recall']);
       expect(ids).toEqual([]);
+      expect(idOf.size).toBe(0);
+      expect(added.states).toEqual([]);
       expect(next.states).toHaveLength(to.states.length);
     }
   });
@@ -110,8 +112,9 @@ describe('a copied history', () => {
   });
 
   it('is left out with its ways while the other copies stay', () => {
-    const { diagram: next, ids, added } = paste(diagram, ['recall', 'pick']);
-    expect(added!.states.map(({ type }) => type)).toEqual(['choice']);
+    const { diagram: next, ids, idOf, added } = paste(diagram, ['recall', 'pick']);
+    expect([...idOf]).toEqual([['pick', ids[0]]]);
+    expect(added.states.map(({ type }) => type)).toEqual(['choice']);
     expect(next.states.filter((s) => s.type === 'history')).toHaveLength(1);
     expect(next.states.filter((s) => ids.includes(s.id)).map(({ type }) => type)).toEqual([
       'choice',

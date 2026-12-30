@@ -116,6 +116,7 @@ A click on a note, or on the border or name of a frame, selects it; a press insi
 - **Add to frame**, with one frame and elements outside it selected, adds these to the frame; it is also in the menu of an element.
 - **Move** a note by dragging it; it then stays at its place in the file. A frame is dragged by its border or name and takes its elements along; one around relations only stays. An element dragged out of a frame remains in it, and the frame grows. Notes, frames and elements that are selected together move together, also with the [keyboard](shortcuts.md#moving-with-the-keyboard).
 - `Delete` or **Delete** removes the selected notes and frames, alone or together with elements; the elements of a deleted frame stay.
+- Copying, cutting and pasting take notes and frames along, see [Copy and paste](#copy-and-paste).
 - When an element is deleted, its note stays without a line, a frame loses the element, and a frame without elements goes.
 
 Each of these is one step of undo. In [view mode](shortcuts.md#view-mode) notes and frames are neither added nor deleted. Component, deployment, use case, C4 and data flow diagrams and flowcharts have notes and frames in the same way. In sequence diagrams and mind maps they cannot be moved, as they are placed automatically. The exported Markdown page of every kind lists them in a section **Notes and frames**.
@@ -174,6 +175,7 @@ A class diagram can be drawn with the keyboard alone, and each step is announced
 `Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste the selected classes and packages, within a diagram, between tabs and between windows. `Ctrl+D` duplicates the selection and leaves the clipboard alone. On macOS, Cmd replaces Ctrl.
 
 - A selected package takes its classes and the packages inside it with it. Relations come along when both of their classes are copied.
+- A note comes along with the class, package or relation it leads to, a frame when all of its elements are copied. A selected frame takes its elements with it; a selected note is also copied alone, then without its line. A pasted note that was put somewhere stands as far from its element as the original. Every kind of diagram does the same, except that sequence diagrams and mind maps have no note without its element.
 - The copies keep names, members, notes and colors and get new ids. They are selected, and one undo removes them.
 - They stand beside the originals, else in the middle of the view. A copy also joins the package of its original, unless that package has a given size without room for it and does not grow, as one in or around another does. Where the automatic layout places classes of the diagram, it places the copies too.
 - The clipboard holds a class diagram in YAML with only the selection, which you can also paste into a file. A whole class diagram copied from a file is pasted the same way. Other text is ignored; a Cartouche file that cannot be pasted says why.
@@ -234,7 +236,7 @@ At the top of the menu you choose how SVG and PNG are drawn, for downloading and
 
 At first it is light, on a background, at twice the size. The choice is remembered on this device, for all diagrams, and **Copy picture** follows it too. The other files are not affected.
 
-With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, the classes and packages inside a selected package, the packages around them and the relations between them, where they are in the diagram. It is named after the file with `-selection` added. The other files always have the whole diagram.
+With elements selected, the menu also offers **Selection only** for SVG and PNG. The picture then has the selected classes, the classes and packages inside a selected package, the packages around them and the relations between them, where they are in the diagram, and the notes and frames that a [copy](#copy-and-paste) would take. It is named after the file with `-selection` added. The other files always have the whole diagram.
 
 **Copy** at the PNG puts the picture on the clipboard, to paste it into another program; with **Selection only** it is that of the selection. The desktop app and browsers that can write pictures to the clipboard offer it, in diagrams of every kind. In VS Code, which has no such menu, right-click the diagram and choose **Copy picture**. The desktop app also has **Copy Picture** in the Edit menu, which takes the selection when there is one.
 

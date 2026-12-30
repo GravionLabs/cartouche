@@ -34,7 +34,7 @@ import { ViewMode } from '../../canvas/view-mode';
 import { DocumentStore } from '../../documents/document-store';
 import { FoldedBranches, Selection } from '../../documents/view-state';
 import { accentOf } from '../../canvas/accent';
-import { DiagramClipboard } from '../diagram-clipboard';
+import { cutFrom, DiagramClipboard } from '../diagram-clipboard';
 import { RenameField } from '../rename-field';
 import { RenameInPlace } from '../rename-in-place';
 import { mayRun, OPEN_MODAL, type Shortcut, shortcutOf } from '../../shortcuts/shortcuts';
@@ -143,11 +143,13 @@ export class MindMapCanvas {
     locked: () => this.store.locked(),
     busy: () => this.canvas().connecting(),
     copy: () => copyText(this.store.model(), this.selection.ids()),
-    cut: ({ ids }) => {
+    cut: (copied) => {
       const before = this.store.model();
-      this.store.apply((model) => removeTopics(model, ids));
       // Only the central topic stays; a copy of it holds all others.
-      if (this.store.model() === before) return 'Copied only: the central topic cannot be cut';
+      if (removeTopics(before, copied.ids) === before) {
+        return 'Copied only: the central topic cannot be cut';
+      }
+      cutFrom(this.store, copied, (model) => removeTopics(model, copied.ids));
       this.selection.clear();
       return undefined;
     },

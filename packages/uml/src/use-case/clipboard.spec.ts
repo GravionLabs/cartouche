@@ -40,10 +40,11 @@ describe('copying use case elements', () => {
 
 describe('pasting use case elements', () => {
   it('adds them with new ids, in systems and with their relations', () => {
-    const { diagram, ids: added } = pasteUseCaseElements(
-      SHOP,
-      copyUseCaseElements(SHOP, ['customer', 'shop'])!,
-    );
+    const {
+      diagram,
+      ids: added,
+      idOf,
+    } = pasteUseCaseElements(SHOP, copyUseCaseElements(SHOP, ['customer', 'shop'])!);
 
     expect(ids(diagram).slice(4)).toEqual(['customer-2', 'shop-2', 'order-2', 'pay-2']);
     expect(diagram.elements[4]).toMatchObject({ type: 'actor', stereotype: 'person' });
@@ -56,6 +57,8 @@ describe('pasting use case elements', () => {
       ...ids(diagram).slice(4),
       ...diagram.relations.slice(2).map((r) => r.id),
     ]);
+    expect(idOf.get('shop')).toBe('shop-2');
+    expect(idOf.get('paying')).toBe(diagram.relations[3]!.id);
     expect(diagram.elements.slice(0, 4)).toEqual(SHOP.elements);
   });
 

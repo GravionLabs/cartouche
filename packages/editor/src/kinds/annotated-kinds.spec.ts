@@ -256,4 +256,70 @@ describe('notes and frames on the canvas of every kind that has them', () => {
       expect(store.model()).toBe(annotated);
     },
   );
+
+  it.each(EDITORS.map((editor) => [editor.label, editor] as const))(
+    'are copied, pasted and cut with their element: %s',
+    async (_, editor) => {
+      const { kind } = await editor.load();
+      const support = kind.annotations;
+      if (!support) return;
+      const sample = kind.parse(await editor.samples![0]!.load()).model;
+      const [root, second] = support.targets(sample);
+      // The root of a tree is never cut.
+      const [target, other] = editor === mindMapEditor ? [second!, root!] : [root!, second!];
+      const model = support.replace(sample, [
+        { id: 'its-note', type: 'note', text: 'Because', to: target },
+        { id: 'its-frame', type: 'frame', around: [target] },
+        { id: 'both', type: 'frame', around: [target, other] },
+        { id: 'other-note', type: 'note', text: 'Stays', to: other },
+      ]);
+      TestBed.configureTestingModule({
+        providers: [{ provide: HOST, useValue: new MemoryHost() }, provideEditorKinds(editor)],
+      });
+      element = TestBed.createComponent(Shell).nativeElement as HTMLElement;
+      document.body.append(element);
+      await settle();
+      const opened = await TestBed.inject(DocumentRegistry).open(editor, { model, name: 'Sample' });
+      const { store } = opened;
+      const selection = opened.injector.get(Selection);
+      await vi.waitUntil(() => element!.querySelector('.f-node'), { timeout: 4000 });
+      await settle();
+      const clipboard = async (type: 'copy' | 'cut' | 'paste', text = '') => {
+        let data = text;
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'clipboardData', {
+          value: { getData: () => data, setData: (_: string, value: string) => (data = value) },
+        });
+        document.body.dispatchEvent(event);
+        await settle();
+        return data;
+      };
+      const idsOf = (of: unknown) => support.list(of).map(({ id }) => id);
+
+      selection.set([target]);
+      const text = await clipboard('copy');
+      expect(idsOf(kind.parse(text).model)).toEqual(['its-note', 'its-frame']);
+      expect(element.textContent).toMatch(/Copied \d+ [^.]+, 1 note and 1 frame/);
+
+      await clipboard('paste', text);
+      const added = support.list(store.model()).slice(4);
+      expect(added.map(({ id }) => id)).toEqual(['note-1', 'frame-1']);
+      const [note, frame] = added;
+      const pasted = note!.type === 'note' ? note!.to! : '';
+      expect(support.targets(model)).not.toContain(pasted);
+      expect(support.targets(store.model())).toContain(pasted);
+      expect(frame).toMatchObject({ around: [pasted] });
+      expect(support.list(store.model()).slice(0, 4)).toEqual(support.list(model));
+      store.undo();
+      expect(store.model()).toBe(model);
+
+      selection.set([target]);
+      expect(await clipboard('cut')).toBe(text);
+      // The frame around both keeps the other one.
+      expect(support.targets(store.model())).not.toContain(target);
+      expect(idsOf(store.model())).toEqual(['both', 'other-note']);
+      store.undo();
+      expect(store.model()).toBe(model);
+    },
+  );
 });

@@ -33,7 +33,7 @@ import { DocumentStore } from '../../documents/document-store';
 import { Selection } from '../../documents/view-state';
 import { mayRun, shortcutById, shortcutOf } from '../../shortcuts/shortcuts';
 import { announcer, onDiagramKeys } from '../diagram-keys';
-import { DiagramClipboard } from '../diagram-clipboard';
+import { cutFrom, DiagramClipboard } from '../diagram-clipboard';
 import {
   addNoteAt,
   createMessage,
@@ -396,8 +396,8 @@ export class SequenceCanvas {
     locked: () => this.store.locked(),
     busy: () => this.drag() !== undefined,
     copy: () => copyText(this.store.model(), this.selection.ids()),
-    cut: ({ ids }) => {
-      this.store.apply((model) => cutSequenceElements(model, ids));
+    cut: (copied) => {
+      cutFrom(this.store, copied, (model) => cutSequenceElements(model, copied.ids));
       this.selection.clear();
     },
     paste: (text) => pasteText(this.store, text, this.selection.ids()),

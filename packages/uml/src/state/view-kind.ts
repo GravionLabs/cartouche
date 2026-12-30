@@ -7,7 +7,6 @@ import { renderStateDiagramMarkdown } from './markdown';
 import { renderStateDiagramMermaid } from './mermaid';
 import { renderStateDiagramPlantUml } from './plantuml';
 import { STATE_DIAGRAM_KIND, STATE_DIAGRAM_VERSION, type StateDiagram } from './model';
-import { stateDiagramPart } from './part';
 import { parseStateDiagram } from './parse';
 import { serializeStateDiagram, serializeStateDiagramJson } from './serialize';
 import { renderStateDiagramSvg } from './svg';
@@ -16,8 +15,8 @@ import { validateStateDiagram } from './validate';
 const LISTS = ['states', 'transitions', 'annotations'] as const;
 
 /**
- * The kind without what reads files of other tools, for a program that only shows documents: its
- * bundle then does not carry the reader.
+ * The kind without `part` and what reads files of other tools, for a program that only shows
+ * documents: its bundle then does not carry them.
  */
 export const stateDiagramViewKind: DiagramKind<StateDiagram, StateDiagramLayout> = {
   id: STATE_DIAGRAM_KIND,
@@ -53,7 +52,6 @@ export const stateDiagramViewKind: DiagramKind<StateDiagram, StateDiagramLayout>
 
   diff: diffStateDiagrams,
   diffSvg: renderStateDiagramDiffSvg,
-  part: stateDiagramPart,
   exporters: [
     {
       id: 'mermaid',

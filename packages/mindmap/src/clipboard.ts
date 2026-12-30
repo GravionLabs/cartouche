@@ -1,5 +1,6 @@
 // Taking branches of a mind map over into the same or another one, as pure functions.
 
+import type { PastedPart } from '@gravionlabs/cartouche-format';
 import type { MindMap, MindMapNode } from './model';
 import { MAX_BRANCH_LEVELS, MIND_MAP_KIND, MIND_MAP_VERSION } from './model';
 import {
@@ -51,8 +52,8 @@ export function pasteMindMapBranches(
   copy: MindMap,
   parentId: string = mindMap.root.id,
   place?: number,
-): { diagram: MindMap; ids: readonly string[] } {
-  const nothing = { diagram: mindMap, ids: [] };
+): PastedPart<MindMap> {
+  const nothing = { diagram: mindMap, ids: [], idOf: new Map() };
   const branches = copy.root.children;
   const target = findNode(mindMap.root, parentId);
   if (!target || branches.length === 0) return nothing;
@@ -61,14 +62,14 @@ export function pasteMindMapBranches(
   if (!isPlace(at, target.node.children.length)) return nothing;
 
   const taken = takenIds(mindMap);
-  const ids: string[] = [];
+  const idOf = new Map<string, string>();
   const renamed = (node: MindMapNode): MindMapNode => {
     const id = newId(taken, node.text);
     taken.add(id);
-    ids.push(id);
+    idOf.set(node.id, id);
     return { ...node, id, children: node.children.map(renamed) };
   };
   const added = branches.map(renamed);
   const root = withChildren(mindMap.root, parentId, (children) => insertAt(children, at, ...added));
-  return { diagram: { ...mindMap, root }, ids };
+  return { diagram: { ...mindMap, root }, ids: [...idOf.values()], idOf };
 }

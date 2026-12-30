@@ -219,3 +219,25 @@ relationships:
     );
   });
 });
+
+describe('a removed note with a position', () => {
+  it('leads to the removed element and gives up its place to what is new', () => {
+    const header = 'kind: er-diagram\nversion: 1\nname: A\n';
+    const old = parseErDiagram(
+      `${header}entities:\n  - { id: a, name: Gone, position: { x: 600, y: 0 } }\nannotations:\n  - { id: n, type: note, text: About, to: a, position: { x: 0, y: 0 } }\n`,
+    );
+    const now = parseErDiagram(
+      `${header}entities:\n  - { id: b, name: Fresh, position: { x: 0, y: 0 } }\n`,
+    );
+    const svg = renderErDiagramDiffSvg(old, now);
+    /** The corner of the card that has this text. */
+    const corner = (text: string) => {
+      const before = svg.slice(0, svg.indexOf(`>${text}<`));
+      const card = before.slice(before.lastIndexOf('<g'));
+      return /<rect x="([^"]+)" y="([^"]+)"/.exec(card)!.slice(1).join(' ');
+    };
+
+    expect(svg).toContain('class="mark-removed"');
+    expect(corner('About')).not.toBe(corner('Fresh'));
+  });
+});

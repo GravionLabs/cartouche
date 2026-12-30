@@ -240,7 +240,7 @@ function added<T>(
 }
 
 /** An id that no element, note or frame has, and none of the notes and frames names. */
-function newId<T>(support: AnnotationSupport<T>, model: T, prefix: string): string {
+export function newId<T>(support: AnnotationSupport<T>, model: T, prefix: string): string {
   const taken = new Set([
     ...support.targets(model),
     ...annotationIds({ annotations: support.list(model) }),

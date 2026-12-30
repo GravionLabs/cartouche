@@ -3,6 +3,7 @@
 import {
   copyNested,
   type NestedPasting,
+  type PastedPart,
   pasteNested,
   type Point,
 } from '@gravionlabs/cartouche-format';
@@ -45,16 +46,16 @@ const pasting = (layout: DataFlowLayout): NestedPasting<DataFlowDiagram, DataFlo
   setParent: setDataFlowParent,
   addLines: (diagram, copy, idOf) => {
     let next = diagram;
-    const ids: string[] = [];
-    for (const { id: _, from, to, ...fields } of copy.flows) {
+    const lineIds = new Map<string, string>();
+    for (const { id, from, to, ...fields } of copy.flows) {
       const ends = { from: idOf.get(from), to: idOf.get(to) };
       if (ends.from === undefined || ends.to === undefined) continue;
       const added = addDataFlow(next, { ...fields, from: ends.from, to: ends.to });
       if (added === next) continue;
       next = added;
-      ids.push(next.flows.at(-1)!.id);
+      lineIds.set(id, next.flows.at(-1)!.id);
     }
-    return { diagram: next, ids };
+    return { diagram: next, lineIds };
   },
 });
 
@@ -67,6 +68,6 @@ export function pasteDataFlowElements(
   copy: DataFlowDiagram,
   layout: DataFlowLayout,
   middle?: Point,
-): { diagram: DataFlowDiagram; ids: readonly string[] } {
+): PastedPart<DataFlowDiagram> {
   return pasteNested(pasting(layout), diagram, copy, middle);
 }

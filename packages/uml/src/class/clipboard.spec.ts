@@ -98,13 +98,18 @@ describe('pasting classes and packages', () => {
   const copy = copyClassElements(ARRANGED, ['order', 'line'])!;
 
   it('adds them with new ids and all they had, and changes nothing that was there', () => {
-    const { diagram, ids: pasted } = pasteClassElements(ARRANGED, copy);
+    const { diagram, ids: pasted, idOf } = pasteClassElements(ARRANGED, copy);
     const { classes, relations } = added(ARRANGED, diagram);
 
     expect(diagram.classes.slice(0, 3)).toEqual(ARRANGED.classes);
     expect(diagram.packages).toEqual(ARRANGED.packages);
     expect(new Set(ids(diagram)).size).toBe(ids(diagram).length);
     expect(pasted).toEqual([...classes, ...relations].map((e) => e.id));
+    expect([...idOf]).toEqual([
+      ['order', classes[0]!.id],
+      ['line', classes[1]!.id],
+      ['has', relations[0]!.id],
+    ]);
     const { id: _, position, ...first } = classes[0]!;
     const { id: __, position: ___, ...original } = ARRANGED.classes[0]!;
     expect(first).toEqual(original);

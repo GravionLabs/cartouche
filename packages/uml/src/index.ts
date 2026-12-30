@@ -110,6 +110,7 @@ export {
   pasteSequenceElements,
   selectedSequenceItems,
 } from './sequence/clipboard';
+export { framedSequenceIds } from './sequence/part';
 export { sequenceElements, type SequenceElement } from './sequence/elements';
 export {
   FRAGMENT_KINDS,

@@ -50,9 +50,14 @@ describe('copy and paste of entities', () => {
   it('pastes them beside the originals under new ids', () => {
     const copy = copyErElements(SHOP, ['customer', 'order'])!;
 
-    const { diagram, ids } = pasteErElements(SHOP, copy);
+    const { diagram, ids, idOf } = pasteErElements(SHOP, copy);
 
     expect(ids).toEqual(['customer-2', 'order-2', 'customer-order']);
+    expect([...idOf]).toEqual([
+      ['customer', 'customer-2'],
+      ['order', 'order-2'],
+      ['places', 'customer-order'],
+    ]);
     expect(diagram.entities.slice(0, 3)).toEqual(SHOP.entities);
     expect(diagram.relationships.at(-1)).toMatchObject({
       from: 'customer-2',

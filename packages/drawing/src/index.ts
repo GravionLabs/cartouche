@@ -12,6 +12,12 @@ export {
 } from './annotations/layout';
 export { type NameOf, namesOf } from './annotations/remark';
 export { annotationSentence, drawAnnotations } from './annotations/svg';
+export {
+  type Coverable,
+  diffAnnotations,
+  mergeAnnotations,
+  withoutCovering,
+} from './annotations/compare';
 export { textSize, wrapText } from './text';
 export {
   changed,
