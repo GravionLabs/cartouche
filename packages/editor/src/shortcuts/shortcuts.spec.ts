@@ -72,6 +72,10 @@ describe('the list of shortcuts', () => {
       'A',
       'M',
       'Enter',
+      // The handles on the bends of a relation.
+      'Enter',
+      '↑, ↓, ←, →',
+      'Delete, Backspace',
       'C',
       'Ctrl+↑, Ctrl+↓, Ctrl+←, Ctrl+→',
       'Alt+↑, Alt+↓, Alt+←, Alt+→',
