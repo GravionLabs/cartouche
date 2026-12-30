@@ -43,6 +43,7 @@ export {
 export { parseErDiagram } from './parse';
 export { renderErDiagramPlantUml } from './plantuml';
 export { serializeErDiagram, serializeErDiagramJson } from './serialize';
+export { erDiagramSqlImporter, readErDiagramSql } from './sql-read';
 export { layoutErDiagram, type ErDiagramLayout } from './layout';
 export { ER_MARKERS, erMarkerDefs, type ErMarkerName } from './markers';
 export {
