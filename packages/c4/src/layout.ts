@@ -1,5 +1,10 @@
 import { nestingOf } from '@gravionlabs/cartouche-format';
-import { drawNestedLines, layoutNested, type LinkLabel } from '@gravionlabs/cartouche-drawing';
+import {
+  annotateLinked,
+  drawNestedLines,
+  layoutNested,
+  type LinkLabel,
+} from '@gravionlabs/cartouche-drawing';
 import type { DiagramLayout, Point, Rect } from '@gravionlabs/cartouche-format';
 import { type C4Legend, C4_LEGEND, legendAt, legendEntries } from './legend';
 import type { C4Diagram, C4Relation } from './model';
@@ -73,23 +78,34 @@ export function layoutC4Diagram(diagram: C4Diagram): C4DiagramLayout {
     }),
   );
 
-  const cards = [...elements.values()];
+  const empty = elements.size === 0;
   for (const [id, points] of routes) elements.set(id, around(points));
-  const content = [...elements.values(), ...labels.map(({ box }) => box)];
-  if (cards.length === 0) return { bounds: around([]), elements, routes, labels };
-
-  const all = around(content.flatMap(corners));
-  const legend = legendAt(
-    { x: all.x, y: all.y + all.height + C4_LEGEND.margin },
-    legendEntries(diagram.elements, holds),
-  );
-  return {
-    bounds: around([...corners(all), ...corners(legend.box)]),
-    elements,
+  const annotated =
+    diagram.annotations &&
+    annotateLinked(diagram.annotations, {
+      elements,
+      routes,
+      labels,
+      ids: diagram.elements.map(({ id }) => id),
+      headingOf: (id) => (holds(id) ? c4Size(byId.get(id)!, true).height : undefined),
+    });
+  const all = annotated?.elements ?? elements;
+  const drawn = {
+    elements: all,
     routes,
     labels,
-    legend,
+    ...(annotated && { annotations: annotated.annotations }),
   };
+  const content = [...all.values(), ...labels.map(({ box }) => box)];
+  const room = around(content.flatMap(corners));
+  if (empty) return { ...drawn, bounds: room };
+
+  // Below the notes and frames too, so that none of them covers it.
+  const legend = legendAt(
+    { x: room.x, y: room.y + room.height + C4_LEGEND.margin },
+    legendEntries(diagram.elements, holds),
+  );
+  return { ...drawn, bounds: around([...corners(room), ...corners(legend.box)]), legend };
 }
 
 const corners = ({ x, y, width, height }: Rect): Point[] => [

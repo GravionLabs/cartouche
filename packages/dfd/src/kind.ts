@@ -1,4 +1,5 @@
 import type { DiagramKind, DocumentPath } from '@gravionlabs/cartouche-format';
+import { dataFlowDiagramAnnotations } from './annotations';
 import { renderDataFlowDiagramDiffSvg } from './compare';
 import { diffDataFlowDiagrams } from './diff';
 import { type DataFlowDiagramLayout, layoutDataFlowDiagram } from './layout';
@@ -11,7 +12,7 @@ import { serializeDataFlowDiagram, serializeDataFlowDiagramJson } from './serial
 import { renderDataFlowDiagramSvg } from './svg';
 import { validateDataFlowDiagram } from './validate';
 
-const LISTS = ['elements', 'flows'] as const;
+const LISTS = ['elements', 'flows', 'annotations'] as const;
 
 /** Data flow diagrams, as a kind of diagram. */
 export const dataFlowDiagramKind: DiagramKind<DataFlowDiagram, DataFlowDiagramLayout> = {
@@ -36,15 +37,17 @@ export const dataFlowDiagramKind: DiagramKind<DataFlowDiagram, DataFlowDiagramLa
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
-      const index = model[list].findIndex(({ id }) => id === elementId);
-      if (index >= 0) return [list, index];
+      const index = model[list]?.findIndex(({ id }) => id === elementId);
+      if (index !== undefined && index >= 0) return [list, index];
     }
     return undefined;
   },
   elementAt(model, [list, index]) {
     const known = LISTS.find((name) => name === list);
-    return known && typeof index === 'number' ? model[known][index]?.id : undefined;
+    return known && typeof index === 'number' ? model[known]?.[index]?.id : undefined;
   },
+
+  annotations: dataFlowDiagramAnnotations,
 
   exporters: [
     {

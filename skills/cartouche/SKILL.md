@@ -759,6 +759,8 @@ component level; use a component diagram for that.
   No relation leads from or to a boundary.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export is a flowchart; the Markdown page has tables and sentences and no picture.
+- `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around`
+  name an element or a relation. The picture shows them; Mermaid, PlantUML and Markdown do not have them yet.
 
 ```yaml
 kind: c4-diagram
@@ -793,6 +795,17 @@ relations:
     from: web
     to: database
     text: Reads and writes orders
+annotations:
+  - id: open-question
+    type: note
+    text: To be agreed with the team.
+    to: orders
+  - id: first-release
+    type: frame
+    name: First release
+    around:
+      - web
+      - database
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/c4-diagram-format.md>
@@ -846,6 +859,8 @@ flow starts, forks or ends; use an activity diagram when UML rules matter.
 - Leave positions out: the layout places the nodes. Give a `decision` at least two ways out.
 - `convert` reads a Mermaid `flowchart` or `graph`. Styles, classes, clicks, icons, a direction inside a subgraph and
   lengths of lines are left out, and a shape that is not in the list becomes the nearest one.
+- `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around`
+  name a node, a group or a line. The picture shows them; Mermaid, PlantUML and Markdown do not have them yet.
 
 ```yaml
 kind: flowchart
@@ -879,6 +894,17 @@ lines:
     from: check
     to: reorder
     text: sold out
+annotations:
+  - id: open-question
+    type: note
+    text: To be agreed with the team.
+    to: missing
+  - id: first-release
+    type: frame
+    name: First release
+    around:
+      - check
+      - reorder
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/flowchart-format.md>
@@ -902,6 +928,8 @@ the user that a clean diagram is a secure system.
 - Which boundaries a flow crosses is not written: it follows from where its ends lie. The Markdown page
   (`--to md`) lists these flows under "Flows across trust boundaries".
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
+- `annotations` is the last list, for notes and frames as in [class diagrams](#class-diagrams); `to` and `around`
+  name an element or a flow. The picture shows them; Mermaid, PlantUML and Markdown do not have them yet.
 
 ```yaml
 kind: data-flow-diagram
@@ -941,6 +969,17 @@ flows:
     to: user
     text: session cookie
     protocol: HTTPS
+annotations:
+  - id: open-question
+    type: note
+    text: To be agreed with the team.
+    to: credentials
+  - id: first-release
+    type: frame
+    name: First release
+    around:
+      - check
+      - accounts
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/data-flow-diagram-format.md>

@@ -1,4 +1,9 @@
-import { drawDetouredLines, layoutNested, type LinkLabel } from '@gravionlabs/cartouche-drawing';
+import {
+  annotateLinked,
+  drawDetouredLines,
+  layoutNested,
+  type LinkLabel,
+} from '@gravionlabs/cartouche-drawing';
 import {
   type DiagramLayout,
   isHorizontal,
@@ -84,13 +89,26 @@ export function layoutFlowchart(flowchart: Flowchart): FlowchartLayout {
   );
 
   for (const [id, points] of routes) elements.set(id, unionRects(points.map(dot)));
-  const content = [...elements.values(), ...labels.map(({ box }) => box)];
+  const annotated =
+    flowchart.annotations &&
+    annotateLinked(flowchart.annotations, {
+      elements,
+      routes,
+      labels,
+      ids: nodes.map(({ id }) => id),
+      // An empty group is taken as a whole.
+      headingOf: (id) =>
+        nesting.childrenOf.has(id) ? flowchartSize(byId.get(id)!, true).height : undefined,
+    });
+  const all = annotated?.elements ?? elements;
+  const content = [...all.values(), ...labels.map(({ box }) => box)];
   return {
     bounds: content.length > 0 ? unionRects(content) : { x: 0, y: 0, width: 0, height: 0 },
-    elements,
+    elements: all,
     routes,
     labels,
     frames,
+    ...(annotated && { annotations: annotated.annotations }),
   };
 }
 
