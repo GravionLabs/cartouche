@@ -14,7 +14,7 @@ cartouche export - --to svg --out shop.svg < shop.uml.yaml
 cartouche convert - --to yaml < shop.uml.json
 ```
 
-- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid) text or a [Compose file](#docker-compose) needs a file name.
+- Standard input is read as a diagram in YAML or JSON only. A [Mermaid](#mermaid) or [PlantUML](#plantuml) text or a [Compose file](#docker-compose) needs a file name.
 - A finding names it `<stdin>`; the exit codes are those of a file.
 - `export - --to md` needs `--out`, which names the picture of the page.
 - A file that is named `-` is given as `./-`.
@@ -179,6 +179,16 @@ cartouche convert compose.yaml --to yaml --out services.uml.yaml
 ```
 
 The name has to end in `compose.yaml` or `compose.yml`, as that of `docker-compose.yml` does. A file with such a name that has the field `kind` at its top is a diagram of Cartouche and is read as one. What is left out is named on standard error. A file that cannot be read ends with `1` and is reported with line and column, without a piece of its text, because it may hold passwords.
+
+### PlantUML
+
+`convert` also reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file. No other kind of PlantUML diagram is read.
+
+```sh
+cartouche convert shop.puml --to yaml --out shop.uml.yaml
+```
+
+What is left out is named on standard error; [class diagrams](class-diagrams.md#from-plantuml) lists what is read and what is left out. A statement that is not read is reported with its line and column and ends with `1`.
 
 ## Compare
 

@@ -131,11 +131,16 @@ Each service is a node with its `image` as an artifact in it, each entry of `dep
 description of a service says what it depends on. Ports, networks, volumes and all other settings are left out, so no
 value of `environment` or `secrets` gets out. `include` and `extends` are not followed.
 
+`convert` also reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and `@enduml`
+(`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`). `skinparam`, `hide`, `show`, styles, themes,
+`!include` and `!define` are left out and named on standard error. Other statements, such as `!if`, `extends` or
+arrows with a direction, and other kinds of PlantUML diagrams are refused at their line.
+
 ### Standard input
 
 `lint`, `export` and `convert` take `-` as the file and read the diagram from standard input, so a text you hold needs
 no temporary file: `git show main:docs/order.uml.yaml | cartouche lint -`. It is read as YAML or JSON only; a Mermaid
-text or a Compose file needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
+or PlantUML text or a Compose file needs a file name. Findings name it `<stdin>`, and `export - --to md` needs `--out`, which names the picture of the
 page.
 
 ### diff
@@ -164,7 +169,7 @@ Exit codes: `0` no difference, `1` a difference (`0` with `--exit-zero`), `2` er
 
 ## Class diagrams
 
-Lists: `packages`, `classes` and `relations`, all optional.
+Lists: `packages`, `classes`, `relations` and `annotations`, all optional.
 
 - A package has `id` and `name`, and may have `parent`, `layer` and `description`. A package inside another names it in
   `parent`; the list is flat, and a class names only the package it lies in directly. `lint` reports an unknown parent
@@ -183,6 +188,10 @@ Lists: `packages`, `classes` and `relations`, all optional.
   `aggregation` or `composition` the whole.
 - `navigable` (`to`, `from`, `both`) is for an `association` only and names the ends with an open arrowhead: `to` when
   `from` knows `to`. Leave it out when the direction is not meant to be said.
+- `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the package,
+  class or relation it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of a
+  package, class or relation), and may have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one
+  that `around` has twice. The picture does not show them yet; use the `notes` of a class for what has to be seen.
 - Leave out `position` and `size`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -239,6 +248,16 @@ relations:
     kind: realization
     from: sql-repository
     to: repository
+annotations:
+  - id: why-interface
+    type: note
+    text: The domain does not know the database.
+    to: repository
+  - id: phase-one
+    type: frame
+    name: Phase 1
+    color: teal
+    around: [order, line]
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/class-diagram-format.md>

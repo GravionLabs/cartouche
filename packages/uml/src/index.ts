@@ -1,4 +1,5 @@
 export { classDiagramKind } from './class/kind';
+export { classDiagramViewKind } from './class/view-kind';
 export { copyClassElements, pasteClassElements } from './class/clipboard';
 export { renderClassDiagramDiffSvg } from './class/compare';
 export { diffClassDiagrams } from './class/diff';
@@ -6,6 +7,8 @@ export { renderClassDiagramMarkdown } from './class/markdown';
 export { renderClassDiagramMermaid } from './class/mermaid';
 export { renderClassDiagramPlantUml } from './class/plantuml';
 export { readClassDiagramMermaid } from './class/mermaid-read';
+export { readClassDiagramPlantUml } from './class/plantuml-read';
+export { plantUmlKind, type PlantUmlKind } from './plantuml-kind';
 export {
   CLASS_MARKERS,
   CLASS_RELATION_STYLES,

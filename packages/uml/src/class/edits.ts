@@ -4,6 +4,7 @@
 
 import {
   alignedPlaces,
+  annotationIds,
   type Alignment,
   type Axis,
   distributedPlaces,
@@ -438,15 +439,17 @@ function packagesInside({ packages }: ClassDiagram, id: string): ReadonlySet<str
 }
 
 /**
- * An id no package, class or relation has. Ids that are only referred to are taken too, so that a
+ * An id no package, class, relation, note or frame has. Ids that are only referred to are taken too, so that a
  * new element does not silently repair a dangling reference.
  */
-function newId({ packages, classes, relations }: ClassDiagram, prefix: string): string {
+function newId(diagram: ClassDiagram, prefix: string): string {
+  const { packages, classes, relations } = diagram;
   const taken = new Set([
     ...[...packages, ...classes, ...relations].map(({ id }) => id),
     ...packages.map((p) => p.parent),
     ...classes.map((c) => c.package),
     ...relations.flatMap(({ from, to }) => [from, to]),
+    ...annotationIds(diagram),
   ]);
   let n = 1;
   while (taken.has(`${prefix}-${n}`)) n += 1;

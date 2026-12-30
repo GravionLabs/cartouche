@@ -1,4 +1,4 @@
-// `convert`, of the two forms, of Mermaid and of Compose files, without a process.
+// `convert`, of the two forms, of Mermaid, of PlantUML and of Compose files, without a process.
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -501,5 +501,19 @@ relations:
     expect(stdout).toBe('');
     expect(stderr).toMatch(/^compose\.yaml:\d+:\d+: error format: The file cannot be read as YAML/);
     expect(stderr).not.toContain('hunter2');
+  });
+});
+
+describe('cartouche convert of a PlantUML class diagram', () => {
+  it('reads the file and prints what it leaves out', async () => {
+    writeFileSync(
+      join(project, 'shop.puml'),
+      '@startuml\nskinparam monochrome true\nclass Order\n@enduml\n',
+    );
+
+    expect(
+      await cartouche('convert', 'shop.puml', '--to', 'yaml', '--out', 'puml.uml.yaml'),
+    ).toEqual({ status: 0, stdout: '', stderr: 'cartouche: Skin parameters are left out.\n' });
+    expect(readFileSync(join(project, 'puml.uml.yaml'), 'utf8')).toContain('name: Order');
   });
 });

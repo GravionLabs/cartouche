@@ -22,8 +22,19 @@
   ],
   "rules": [
     {
+      "paths": [
+        "packages/c4/src/__snapshots__/",
+        "packages/er/src/testing/__snapshots__/",
+        "packages/flowchart/src/__snapshots__/",
+        "packages/mindmap/src/__snapshots__/"
+      ],
+      "tests": ["packages/uml"],
+      "why": "its PlantUML reader has to refuse their golden files"
+    },
+    {
       "paths": ["docs/guide/lint-rules.md"],
       "tests": [
+        "packages/format",
         "packages/uml",
         "packages/er",
         "packages/c4",
@@ -143,6 +154,11 @@
       "paths": ["testdata/data-flow-diagram/"],
       "tests": ["packages/dfd", "packages/cartouche", "apps/site", "apps/vscode"],
       "why": "fixtures of their tests"
+    },
+    {
+      "paths": ["testdata/code/"],
+      "tests": ["packages/code"],
+      "why": "the source files that its tests read"
     },
     {
       "paths": ["testdata/saga-kind/"],

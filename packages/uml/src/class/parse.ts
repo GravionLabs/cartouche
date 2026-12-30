@@ -1,4 +1,10 @@
-import { DIRECTIONS, type DocumentPath, SPACINGS, type Size } from '@gravionlabs/cartouche-format';
+import {
+  DIRECTIONS,
+  type DocumentPath,
+  SPACINGS,
+  type Size,
+  readAnnotations,
+} from '@gravionlabs/cartouche-format';
 import {
   color,
   compact,
@@ -32,8 +38,8 @@ import {
 } from './model';
 
 /**
- * A class diagram from its text, all or nothing (ADR 0002, rule 12). References to packages and
- * classes are not checked here: a diagram with a dangling one can be opened and repaired.
+ * A class diagram from its text, all or nothing (ADR 0002, rule 12). References to packages,
+ * classes and other elements are not checked here: a diagram with a dangling one can be opened and repaired.
  *
  * @throws DiagramFormatError with the path of the value in the document
  */
@@ -96,6 +102,7 @@ export function parseClassDiagram(text: string): ClassDiagram {
         multiplicity: multiplicity(record['multiplicity'], [...at, 'multiplicity']),
       });
     }),
+    annotations: readAnnotations(file['annotations'], id),
   });
 }
 
