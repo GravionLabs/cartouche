@@ -2,6 +2,8 @@ import {
   accentColor,
   ACTOR_FIGURE,
   alternativeText,
+  annotationSentence,
+  drawAnnotations,
   type Comparison,
   type Drawn,
   FADED,
@@ -73,7 +75,13 @@ export function drawUseCaseDiagram(
   const drawnRelations = new Map(relations.map(({ relation }) => [relation.id, relation]));
 
   // The systems first, then the lines, so that what a line passes is on top.
+  const { annotations } = layout;
+  const { behind = [], front = [] } = annotations
+    ? drawAnnotations(diagram.annotations ?? [], annotations, theme, paint !== undefined)
+    : {};
+
   const drawn: Drawn[] = [
+    ...behind,
     ...elements
       .filter(({ type }) => type === 'system')
       .map((element) => system(element, rect(element.id), theme, holders.has(element.id), paint)),
@@ -99,6 +107,7 @@ export function drawUseCaseDiagram(
           paint,
         )
       : []),
+    ...front,
   ];
   let view = viewOf(drawn.map(({ box }) => box));
   if (paint) {
@@ -114,7 +123,13 @@ export function drawUseCaseDiagram(
   return svgDocument(
     {
       name: diagram.name,
-      alternative: [comparison?.summary, alternative].filter(Boolean).join(' '),
+      alternative: [
+        comparison?.summary,
+        alternative,
+        annotations && annotationSentence(annotations),
+      ]
+        .filter(Boolean)
+        .join(' '),
       idPrefix: prefix,
       background: options.background,
     },

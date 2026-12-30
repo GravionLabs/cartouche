@@ -1,10 +1,4 @@
-import {
-  ancestorsOf,
-  type Annotation,
-  type DiagramLayout,
-  nestingOf,
-  type Rect,
-} from '@gravionlabs/cartouche-format';
+import { ancestorsOf, nestingOf, partAnnotations, type Rect } from '@gravionlabs/cartouche-format';
 import { layoutClassDiagram } from './layout';
 import type { ClassDiagram } from './model';
 
@@ -42,7 +36,7 @@ export function classDiagramPart(
   const kept = new Set(classes.map((c) => c.id));
   const relations = diagram.relations.filter((r) => kept.has(r.from) && kept.has(r.to));
   const inPart = new Set([...packages, ...classes, ...relations].map(({ id }) => id));
-  const annotations = annotationsOf(diagram.annotations ?? [], inPart, layout);
+  const annotations = partAnnotations(diagram, inPart, layout.elements);
   const { description: _, annotations: __, ...rest } = diagram;
   return {
     ...rest,
@@ -55,23 +49,6 @@ export function classDiagramPart(
       return { ...c, position: { x, y } };
     }),
     relations,
-    ...(annotations.length > 0 && { annotations }),
+    ...(annotations && { annotations }),
   };
-}
-
-/** The notes and frames of the elements `ids`, the notes where they are drawn. */
-function annotationsOf(
-  annotations: readonly Annotation[],
-  ids: ReadonlySet<string>,
-  { elements }: DiagramLayout,
-): readonly Annotation[] {
-  return annotations.flatMap((annotation): Annotation[] => {
-    if (annotation.type === 'note') {
-      if (annotation.to === undefined || !ids.has(annotation.to)) return [];
-      const { x, y } = elements.get(annotation.id)!;
-      return [{ ...annotation, position: { x, y } }];
-    }
-    const around = annotation.around.filter((id) => ids.has(id));
-    return around.length > 0 ? [{ ...annotation, around }] : [];
-  });
 }

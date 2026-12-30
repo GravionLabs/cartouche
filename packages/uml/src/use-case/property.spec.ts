@@ -1,3 +1,4 @@
+import { ANNOTATION_FINDING_SEVERITY } from '@gravionlabs/cartouche-format';
 import {
   addUseCaseElement,
   addUseCaseRelation,
@@ -75,12 +76,18 @@ function apply(
 
 /**
  * The elements and relations with an error. Circles are left out: which relation names one depends on
- * the others, so `circling` looks at them.
+ * the others, so `circling` looks at them. So are the notes and frames: an edit leaves their ids as
+ * they are.
  */
 const errors = (d: UseCaseDiagram) =>
   new Set(
     validateUseCaseDiagram(d)
-      .filter((f) => f.severity === 'error' && !f.code.endsWith('-cycle'))
+      .filter(
+        (f) =>
+          f.severity === 'error' &&
+          !f.code.endsWith('-cycle') &&
+          !(f.code in ANNOTATION_FINDING_SEVERITY),
+      )
       .map((f) => f.elementId!),
   );
 
