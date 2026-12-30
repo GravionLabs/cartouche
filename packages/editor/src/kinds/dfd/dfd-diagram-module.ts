@@ -24,6 +24,7 @@ import {
   setSpacing,
 } from './dfd-changes';
 import { DfdInspector } from './dfd-inspector';
+import { searchableDataFlowElements } from './dfd-search';
 import { DFD_SHORTCUTS } from './dfd-shortcuts';
 import { TYPE_TEXTS } from './dfd-texts';
 
@@ -48,6 +49,10 @@ export const dfdDiagramModule: DiagramEditorModule<DataFlowDiagram> = {
   providers: [],
   shortcuts: DFD_SHORTCUTS,
   details: diagramDetails,
+  searchable: () => {
+    const store = inject<DocumentStore<DataFlowDiagram>>(DocumentStore);
+    return computed(() => searchableDataFlowElements(store.model()));
+  },
   layout: () => {
     const store = inject<DocumentStore<DataFlowDiagram>>(DocumentStore);
     const selection = inject(Selection);

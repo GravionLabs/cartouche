@@ -67,7 +67,7 @@ import {
 } from './dfd-changes';
 import { DFD_CLIPBOARD } from './dfd-clipboard';
 import { legendRowsOf } from './dfd-legend';
-import { ADD_BESIDE, DUPLICATE, EDIT_TEXT, MOVE_SELECTION } from './dfd-shortcuts';
+import { ADD_NEXT, CHOOSE_NEXT, DUPLICATE, EDIT_TEXT, MOVE_SELECTION } from './dfd-shortcuts';
 import { elementName, onOneLine, TYPE_TEXTS } from './dfd-texts';
 
 /** What a card and the frame of a boundary show. */
@@ -93,7 +93,8 @@ interface Content {
  * marked as in the SVG. A drag moves an element and leaves it in its boundary. A line drawn between
  * two elements is a flow, whose text is typed at once; its ends can be moved. A line let go on the
  * empty canvas, the "+" of the selected element and the "+" of the selected flow add an element with
- * its flow. A boundary is no end of a flow.
+ * its flow; so do N, with a process, and Shift+N, which asks for the type. A boundary is no end of a
+ * flow, so N adds another boundary beside it.
  */
 @Component({
   selector: 'cx-dfd-canvas',
@@ -151,12 +152,15 @@ export class DfdCanvas {
     },
     rects: () => this.layout().elements,
     clipboard: DFD_CLIPBOARD,
-    shortcuts: { addBeside: ADD_BESIDE, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
+    shortcuts: { addBeside: ADD_NEXT, moveSelection: MOVE_SELECTION, duplicate: DUPLICATE },
     rename: renameElement,
     remove: removeElements,
     addBeside: addElementBeside,
     // An element that came with a flow goes with it.
     takesBack: hasFlow,
+    choose: { shortcut: CHOOSE_NEXT, run: () => this.chooseNext() },
+    addStart: () => this.addProcess(),
+    addNext: () => this.addProcessAfter(),
   });
 
   /** The flows as the SVG draws them: the same lines and texts in the same places. */
@@ -168,9 +172,7 @@ export class DfdCanvas {
       const path = routes.get(id);
       if (!path) return [];
       const crossed = (crossings.get(id) ?? []).map(elementName);
-      const across = crossed.length
-        ? ` across the trust ${crossed.length === 1 ? 'boundary' : 'boundaries'} ${crossed.join(' and ')}`
-        : '';
+      const across = acrossOf(crossed);
       return {
         id,
         sourceId: from,
@@ -282,7 +284,8 @@ export class DfdCanvas {
       return;
     }
     this.selection.set([added]);
-    const told = `Flow ${this.endsOf(link)} added`;
+    const crossed = (this.layout().crossings.get(added) ?? []).map(elementName);
+    const told = `Flow ${this.endsOf(link)}${acrossOf(crossed)} added`;
     const opens = this.labeling.typeAdded(added);
     this.nested.announce(opens ? `${told}. Type its text, then press Enter.` : told);
   }
@@ -294,7 +297,9 @@ export class DfdCanvas {
     if (this.store.model() === before) this.nested.announce(`No flow ${this.endsOf(change)}`);
   }
 
-  /** The "+": asks which element comes after the selected one. */
+  protected readonly chooseShortcut = CHOOSE_NEXT;
+
+  /** Shift+N and the "+": asks which element comes after the selected one. */
   protected chooseNext(): void {
     const from = this.followed();
     if (!from || this.viewMode.on() || this.store.locked()) return;
@@ -306,6 +311,17 @@ export class DfdCanvas {
   protected addNext({ sourceId }: CanvasOpenLine, type: FlowEndType): void {
     // Also what has changed while the menu was open.
     if (this.viewMode.on() || this.store.locked()) return;
+    this.addAfter(sourceId, type);
+  }
+
+  /** N: a process after the one selected element, unless nothing may follow it. */
+  private addProcessAfter(): boolean {
+    const from = this.followed();
+    if (from) this.addAfter(from.id, 'process');
+    return from !== undefined;
+  }
+
+  private addAfter(sourceId: string, type: FlowEndType): void {
     let added: string | undefined;
     this.store.apply((model) => {
       const result = addNextElement(model, sourceId, type);
@@ -343,7 +359,16 @@ export class DfdCanvas {
 
   protected addProcess(): void {
     this.nested.addFirst((diagram) => addNewElement(diagram));
+    // The diagram was empty; it stays so when the document takes no change.
+    const [element] = this.store.model().elements;
+    if (element) this.nested.announce(`${elementName(element)} added`);
   }
+}
+
+/** What is told of the trust boundaries a flow crosses, by their names. */
+function acrossOf(names: readonly string[]): string {
+  if (!names.length) return '';
+  return ` across the trust ${names.length === 1 ? 'boundary' : 'boundaries'} ${names.join(' and ')}`;
 }
 
 function contentOf(element: DataFlowElement, { width, height }: Rect): Content {

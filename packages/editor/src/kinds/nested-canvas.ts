@@ -132,6 +132,11 @@ export interface NestedCanvasOptions<D, E extends NestedElement, C extends objec
   readonly choose?: { readonly shortcut: Shortcut; run(): void };
   /** What the key that adds does in an empty diagram, for a kind with a start. */
   addStart?(): void;
+  /**
+   * What the key that adds does for a kind that adds the next element itself; false where nothing
+   * follows the selection, and the element is added beside it.
+   */
+  addNext?(): boolean;
 }
 
 /**
@@ -226,7 +231,7 @@ export class NestedCanvas<D, E extends NestedElement, C extends object> {
         if (shortcut === shortcuts.moveSelection) this.moveSelected(event.key);
         else if (shortcut === of.choose?.shortcut) of.choose.run();
         else if (of.addStart && this.empty()) of.addStart();
-        else {
+        else if (!of.addNext?.()) {
           this.renaming.addBeside(
             (diagram, beside) => of.addBeside(diagram, beside),
             of.told && ((name, other, beside) => of.told!(name, other, beside)),
