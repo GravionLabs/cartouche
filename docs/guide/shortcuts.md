@@ -33,7 +33,7 @@ In every kind of diagram but a mind map `Space` picks up the selected element, t
 
 ## View mode
 
-`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, and the bars that appear for a selection. Nothing else changes: you can still select, move, use the inspector and the keyboard. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls. A [read-only document in VS Code](vscode.md#edit-beside-the-text) is always in view mode and cannot be changed at all.
+`V` or the eye in the bottom toolbar hides the controls that add something, to read a diagram or take a screenshot: the "+" between messages, the dots lines are drawn from, and the bars that appear for a selection. Nothing else changes: you can still select, move, use the inspector and the keyboard; only the inspector of a data flow diagram shows its values without changing them. It holds for all open diagrams until you switch it off or close the editor, which always opens in edit mode. Exports never contain these controls. A [read-only document in VS Code](vscode.md#edit-beside-the-text) is always in view mode and cannot be changed at all.
 
 ## Walking through a sequence diagram
 
