@@ -132,6 +132,11 @@ describe('the samples', () => {
     expect(flowcharts.filter(({ text }) => text.includes('type: group'))).toHaveLength(1);
   });
 
+  it('include a checkout and a password reset as data flow diagrams', () => {
+    const dataFlow = samples.filter(({ kind }) => kind === 'data-flow-diagram');
+    expect(dataFlow.map(({ id }) => id)).toEqual(['checkout-data-flow', 'password-reset']);
+  });
+
   it('may be of a deployment diagram', () => {
     const root = mkdtempSync(join(tmpdir(), 'site-deployment-'));
     mkdirSync(join(root, 'samples'));

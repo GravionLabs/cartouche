@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { galleryEntries, NOT_YET_PICTURED } from '../src/lib/gallery';
+import { galleryEntries } from '../src/lib/gallery';
 import { HERO_PICTURE, heroPictures } from '../src/lib/hero';
 import { kindRegistry } from '../src/lib/kinds';
 import { isSitePage } from '../src/lib/pages';
@@ -61,11 +61,8 @@ describe('the gallery of the kinds', () => {
   const samples = readSamples(repo);
   const entries = galleryEntries(kindRegistry.all(), samples);
 
-  it('has each registered kind once, but for those not yet pictured', () => {
-    const registered = kindRegistry.all().map(({ id }) => id);
-    expect(entries.map(({ kind }) => kind)).toEqual(
-      registered.filter((id) => !NOT_YET_PICTURED.includes(id)),
-    );
+  it('has each registered kind once', () => {
+    expect(entries.map(({ kind }) => kind)).toEqual(kindRegistry.all().map(({ id }) => id));
     expect(new Set(entries.map(({ name }) => name)).size).toBe(entries.length);
   });
 
@@ -96,14 +93,6 @@ describe('the gallery of the kinds', () => {
       ],
     );
     expect(picked.map(({ sample }) => sample)).toEqual(['a', 'f']);
-  });
-
-  it('leaves out only kinds that are registered and have no sample', () => {
-    const registered = kindRegistry.all().map(({ id }) => id);
-    for (const id of NOT_YET_PICTURED) {
-      expect(registered).toContain(id);
-      expect(samples.filter(({ kind }) => kind === id)).toEqual([]);
-    }
   });
 
   it('refuses a kind without a sample or a heading', () => {
