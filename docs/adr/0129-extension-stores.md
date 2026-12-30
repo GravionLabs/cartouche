@@ -1,6 +1,6 @@
 # ADR 0129: The extension in the stores of VS Code
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-30
 - Issues: #129
 - Amends: [ADR 0013](0013-versions-and-releases.md)
