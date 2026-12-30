@@ -131,6 +131,12 @@ export function orthogonalThrough(
     }
     arrived = next;
   }
+  // So far off that a step out of a side is lost in the rounding of numbers: only right angles.
+  if (arrived.size === 0) {
+    return joined(
+      stops.flatMap((stop, i) => (i === 0 ? [stop] : [{ x: stop.x, y: stops[i - 1]!.y }, stop])),
+    );
+  }
   return joined([...arrived.values()].reduce((a, b) => (less(b.cost, a.cost) ? b : a)).points);
 
   /** The ways from one stop to the next that are worth comparing. */

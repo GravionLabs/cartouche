@@ -110,6 +110,11 @@ export interface Relation {
   readonly navigable?: Navigability;
   readonly label?: string;
   readonly multiplicity?: Multiplicity;
+  /**
+   * The points the line passes, in the order from `from` to `to`, in the coordinates of the diagram;
+   * without the two ends. A relation of a class to itself is drawn without them. Absent rather than empty.
+   */
+  readonly bends?: readonly Point[];
 }
 
 export interface Multiplicity {

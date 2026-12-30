@@ -2,6 +2,7 @@ import { HostUnsupportedError, type PictureWindow } from '@gravionlabs/cartouche
 import { describeHostContract } from '@gravionlabs/cartouche-editor/testing';
 import { type HostMessage, PROTOCOL_VERSION } from '@gravionlabs/cartouche-editor-protocol';
 import { EditorSession } from '../editor-session';
+import { resolveLinkedPath } from '../linked-path';
 import { VsCodeHost } from './vscode-host';
 
 const v = PROTOCOL_VERSION;
@@ -22,13 +23,19 @@ function connected(view?: PictureWindow) {
     readOnly: false,
     answer: null as string | null,
     clipboard: '',
+    /** The path of the document, `null` while it was never saved. */
+    path: null as string | null,
+    /** The path of the file that VS Code opened last. */
+    shown: undefined as string | undefined,
   };
+  const files = new Map<string, string>();
   const session = new EditorSession(
     {
       read: () => ({
         text: state.text,
         version: state.version,
         ...(state.readOnly && { readOnly: true as const }),
+        ...(state.path && { file: baseName(state.path) }),
       }),
       replace: async (text) => {
         change(text);
@@ -43,6 +50,13 @@ function connected(view?: PictureWindow) {
         return answer;
       },
       copy: async (text) => void (state.clipboard = text),
+      openLinked: async (path) => {
+        const linked = { document: state.path!, folder: undefined, path };
+        state.shown = await resolveLinkedPath(linked, async (at) => {
+          if (files.has(at)) return 'file';
+          return [...files.keys()].some((file) => file.startsWith(`${at}/`)) ? 'folder' : 'missing';
+        });
+      },
     },
   );
   const change = (text: string) => {
@@ -60,8 +74,10 @@ function connected(view?: PictureWindow) {
     window as Window,
     view,
   );
-  return { host, state, change, post };
+  return { host, state, files, change, post };
 }
+
+const baseName = (path: string) => path.split('/').pop()!;
 
 /**
  * A clipboard in memory. As a browser: without a picture, or with `refusal`, it fails with an error
@@ -95,11 +111,11 @@ const unused = () => {
   throw new Error('VS Code has no files of its own here');
 };
 
-describeHostContract('VsCodeHost', ['document-session', 'clipboard-image'], () => {
-  const { host, state, change } = connected(clipboard().view);
+describeHostContract('VsCodeHost', ['document-session', 'linked-files', 'clipboard-image'], () => {
+  const { host, state, files, change } = connected(clipboard().view);
   return {
     host,
-    writeFile: unused,
+    writeFile: (name, content) => void files.set(`/${name}`, content),
     readFile: unused,
     pickNext: unused,
     cancelNextDialog: () => void (state.answer = null),
@@ -107,6 +123,18 @@ describeHostContract('VsCodeHost', ['document-session', 'clipboard-image'], () =
     failNextWrite: unused,
     requestOpen: unused,
     changeDocument: change,
+    openDocument: async (name, content) => {
+      files.set(`/${name}`, content);
+      state.path = `/${name}`;
+      change(content);
+      return (await host.session.read()).file!;
+    },
+    shown: () => {
+      const { shown } = state;
+      return shown === undefined
+        ? undefined
+        : { ref: { name: baseName(shown) }, content: files.get(shown)! };
+    },
   };
 });
 
@@ -150,6 +178,18 @@ describe('VsCodeHost', () => {
     await expect(host.copy({ image: new Uint8Array([1]) })).rejects.toBeInstanceOf(
       HostUnsupportedError,
     );
+  });
+
+  it('says which file the document is, and of one never saved that it is none', async () => {
+    const { host, state } = connected();
+    await expect(host.session.read()).resolves.toEqual({ text: 'first', version: 1 });
+
+    state.path = '/p/a.uml.yaml';
+    await expect(host.session.read()).resolves.toEqual({
+      text: 'first',
+      version: 1,
+      file: { name: 'a.uml.yaml' },
+    });
   });
 
   it('ignores answers nobody waits for and messages that are not of the protocol', async () => {

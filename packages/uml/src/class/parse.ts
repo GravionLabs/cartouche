@@ -92,6 +92,7 @@ export function parseClassDiagram(text: string): ClassDiagram {
     }),
     relations: list(file['relations'], ['relations'], (item, at): Relation => {
       const record = element(item, FIELDS.relation, at);
+      const bends = list(record['bends'], [...at, 'bends'], (bend, path) => point(bend, path)!);
       return compact<Relation>({
         id: id(record, at),
         kind: member(record['kind'], RELATION_KINDS, [...at, 'kind']),
@@ -100,6 +101,7 @@ export function parseClassDiagram(text: string): ClassDiagram {
         navigable: oneOf(record['navigable'], NAVIGABILITIES, [...at, 'navigable']),
         label: optional(record['label'], [...at, 'label']),
         multiplicity: multiplicity(record['multiplicity'], [...at, 'multiplicity']),
+        bends: bends.length > 0 ? bends : undefined,
       });
     }),
     annotations: readAnnotations(file['annotations'], id),
