@@ -1,4 +1,5 @@
 import {
+  cardIndex,
   drawDetouredLines,
   layoutNested,
   type LinkLabel,
@@ -70,7 +71,7 @@ export function layoutDataFlowDiagram(diagram: DataFlowDiagram): DataFlowDiagram
       labelOf: dataFlowLabel,
       ends: ENDS,
     },
-    { sideways: isHorizontal(direction ?? 'top-bottom'), throughHeadings: true },
+    { sideways: isHorizontal(direction ?? 'top-bottom'), detourPast: cardIndex },
   );
 
   const typeOf = new Map(nested.map(({ id, type }) => [id, type]));

@@ -1,6 +1,7 @@
 // Where a line leaves the shape at one of its ends.
 
 import type { Point, Rect } from '@gravionlabs/cartouche-format';
+import type { Side } from '../svg/shapes';
 
 /** A shape that fills a rectangle: the rectangle itself, or the ellipse within it. */
 export type Outline = 'rect' | 'ellipse';
@@ -47,22 +48,24 @@ export function cornerDepth(radius: number, at: number, length: number): number 
 
 /**
  * The end of a line, on a side of a rectangle, moved along its last piece, which comes from `next`,
- * onto the outline of what is drawn there. `depth` is how far that lies behind an upper or lower
- * (`level`) or another (`upright`) side, `at` pixels along the side.
+ * onto the outline of what is drawn there. `depth` is how far that lies behind a side, `at`
+ * pixels along the side of this `length`.
  */
 export function ontoSide(
   point: Point,
   next: Point,
   { x, y, width, height }: Rect,
-  depth: (side: 'level' | 'upright', at: number, length: number) => number,
+  depth: (side: Side, at: number, length: number) => number,
 ): Point {
   if (point.x === next.x && (point.y === y || point.y === y + height)) {
-    const by = depth('level', point.x - x, width);
-    return { x: point.x, y: point.y === y ? y + by : y + height - by };
+    const top = point.y === y;
+    const by = depth(top ? 'top' : 'bottom', point.x - x, width);
+    return { x: point.x, y: top ? y + by : y + height - by };
   }
   if (point.y === next.y && (point.x === x || point.x === x + width)) {
-    const by = depth('upright', point.y - y, height);
-    return { x: point.x === x ? x + by : x + width - by, y: point.y };
+    const left = point.x === x;
+    const by = depth(left ? 'left' : 'right', point.y - y, height);
+    return { x: left ? x + by : x + width - by, y: point.y };
   }
   return point;
 }
