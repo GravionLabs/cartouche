@@ -1,4 +1,26 @@
 export { crossingsOf } from './crossings';
+export { copyDataFlowElements, pasteDataFlowElements } from './clipboard';
+export {
+  addDataFlow,
+  addDataFlowElement,
+  alignDataFlowElements,
+  allowedDataFlowParents,
+  changeDataFlow,
+  changeDataFlowElement,
+  clearDataFlowPositions,
+  distributeDataFlowElements,
+  moveDataFlowElement,
+  removeDataFlow,
+  removeDataFlowElement,
+  setDataFlowDirection,
+  setDataFlowParent,
+  setDataFlowSpacing,
+  type DataFlowChanges,
+  type DataFlowElementChanges,
+  type DataFlowLayout,
+  type NewDataFlow,
+  type NewDataFlowElement,
+} from './edits';
 export { dataFlowDiagramKind } from './kind';
 export { type DataFlowDiagramLayout, layoutDataFlowDiagram } from './layout';
 export {
@@ -11,5 +33,11 @@ export {
   type DataFlowElementType,
 } from './model';
 export { parseDataFlowDiagram } from './parse';
+export { hasProcess, holdsElements, mayFlow } from './rules';
 export { serializeDataFlowDiagram, serializeDataFlowDiagramJson } from './serialize';
 export { renderDataFlowDiagramSvg } from './svg';
+export {
+  validateDataFlowDiagram,
+  type DataFlowFinding,
+  type DataFlowFindingCode,
+} from './validate';

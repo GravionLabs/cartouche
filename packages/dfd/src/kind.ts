@@ -4,13 +4,14 @@ import { DATA_FLOW_DIAGRAM_KIND, DATA_FLOW_DIAGRAM_VERSION, type DataFlowDiagram
 import { parseDataFlowDiagram } from './parse';
 import { serializeDataFlowDiagram } from './serialize';
 import { renderDataFlowDiagramSvg } from './svg';
+import { validateDataFlowDiagram } from './validate';
 
 const LISTS = ['elements', 'flows'] as const;
 
 /** Data flow diagrams, as a kind of diagram that no program can register: what it omits is missing. */
 export const dataFlowDiagramKind: Omit<
   DiagramKind<DataFlowDiagram, DataFlowDiagramLayout>,
-  'validate' | 'exporters'
+  'exporters'
 > = {
   id: DATA_FLOW_DIAGRAM_KIND,
   label: 'Data flow diagram',
@@ -27,6 +28,7 @@ export const dataFlowDiagramKind: Omit<
   serialize: serializeDataFlowDiagram,
   layout: layoutDataFlowDiagram,
   svg: renderDataFlowDiagramSvg,
+  validate: validateDataFlowDiagram,
 
   pathOf(model, elementId): DocumentPath | undefined {
     for (const list of LISTS) {
