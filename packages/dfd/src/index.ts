@@ -1,4 +1,6 @@
+export { renderDataFlowDiagramDiffSvg } from './compare';
 export { crossingsOf } from './crossings';
+export { diffDataFlowDiagrams } from './diff';
 export { copyDataFlowElements, pasteDataFlowElements } from './clipboard';
 export {
   addDataFlow,
