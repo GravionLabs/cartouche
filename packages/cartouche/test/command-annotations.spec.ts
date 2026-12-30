@@ -31,7 +31,8 @@ const DIAGRAMS: Readonly<Record<string, string>> = {
 };
 /**
  * The kinds that have no notes and frames yet, with the issue that brings them. A new kind does not
- * go here: it calls the shared functions (ADR 0975).
+ * go here: it calls the shared functions (ADR 0975). A kind that has them leaves the list, or the
+ * test fails; with the last one the list goes.
  */
 const PENDING: Readonly<Record<string, number>> = {
   'state-diagram': 978,
@@ -61,9 +62,9 @@ beforeAll(() => {
 afterAll(() => rmSync(project, { recursive: true, force: true }));
 
 describe('cartouche and annotations', () => {
-  it('are in every kind of diagram', () => {
+  it('are in every kind of diagram but the pending ones', () => {
     const without = kindRegistry.all().filter((kind) => !kind.annotations);
-    expect(without.map(({ id }) => id).filter((id) => !(id in PENDING))).toEqual([]);
+    expect(without.map(({ id }) => id).sort()).toEqual(Object.keys(PENDING).sort());
   });
 
   it('covers each kind that has them', () => {
