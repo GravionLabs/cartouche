@@ -12,8 +12,8 @@ entity-relationship diagram, `*.c4.yaml` for a C4 context or container diagram, 
 `state-diagram`, `activity-diagram`, `component-diagram`, `use-case-diagram`, `deployment-diagram`, `er-diagram`, `c4-diagram`, `mindmap`, `flowchart` or `data-flow-diagram`. The `cartouche` command checks and draws them.
 
 Use this skill when the user asks for a class, sequence, state, activity, component, use case, deployment, entity-relationship, C4 or data flow diagram (a threat model starts from one), a mind map or a flowchart that should live in the
-repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file to change, check or export. It reads only C# code by itself, with `import` (below): to draw other existing code, or more than the types, read the
-code and write the diagram from it.
+repository, or has a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file to change, check or export. To draw existing C# code, use `import` (below) and then lint the result and tell the user what it left out. For other
+languages, or for more than the types, read the code and write the diagram from it.
 
 ## Before you start
 
@@ -307,7 +307,10 @@ the layout.
   `create`, `destroy`. A `reply` answers an earlier `sync` in the other direction.
 - A reference to another interaction (UML `ref`) stands in the list of messages: `id`, `ref` (its text), `over`
   (participant ids, at least one) and may have `file`, a relative path to another diagram. It has no `from`, `to` or
-  `kind`; a note may follow it. Mermaid export writes it as a note.
+  `kind`; a note may follow it. Mermaid export writes it as a note. Write `file` relative to the folder of the file
+  that holds it, with the ending of a diagram, and inside the same project folder: the entry "Open diagram" of the
+  editor opens nothing else. The entry is missing where the editor cannot reach the files beside the diagram: in the
+  web app, and so far in the desktop app and VS Code. The command does not check that the file exists.
 - A fragment stands in the list of messages and has no `id`: `fragment` (`alt`, `opt`, `loop`, `par`, `break`, `critical`),
   `label`, `messages`, and for further branches `else` (each with `label` and `messages`). The options of a `critical` are its `else` branches. Fragments nest.
 - A note has `on`, `text`, and may have `after` (a message). `on` is one participant id, or a list of ids for a

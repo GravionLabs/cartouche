@@ -98,6 +98,15 @@ export const SHORTCUTS: readonly Shortcut[] = [
   shortcut('shortcuts', 'Help', 'Keyboard shortcuts', ['?'], { withoutDocument: true }),
 ];
 
+/**
+ * The keys of the commands that add notes and frames, which documents of the kinds that have them get
+ * beside those of their kind.
+ */
+export const ANNOTATION_SHORTCUTS = {
+  note: shortcut('add-note', 'Edit', 'Add a note, linked to the selected element', ['T']),
+  frame: shortcut('add-frame', 'Edit', 'Add a frame around the selected elements', ['Shift+F']),
+} as const;
+
 export function shortcutById(id: string): Shortcut | undefined {
   return SHORTCUTS.find((candidate) => candidate.id === id);
 }

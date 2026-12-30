@@ -1,9 +1,17 @@
 export {
+  addFrame,
+  addNote,
+  annotationIds,
+  placeNote,
+  removeAnnotations,
+  withoutDangling,
+  type AnnotationAdded,
+} from './annotation-edits';
+export {
   ANNOTATION_FIELDS,
   ANNOTATION_FINDING_SEVERITY,
   annotationEntries,
   annotationFindings,
-  annotationIds,
   annotationSupport,
   partAnnotations,
   readAnnotations,
@@ -87,6 +95,7 @@ export { coversElements } from './overlaps';
 export { openDocument, readDocumentKind, type OpenedDocument } from './open';
 export { roundPoint, type Point, type Rect, type Size } from './point';
 export { YAML_LIMITS, readYaml, utf8Length } from './read';
+export { isRelativePath } from './relative-path';
 export { createKindRegistry, type KindRegistry } from './registry';
 export { schemaLineOf, withoutSchemaLine, withSchemaLine } from './schema-line';
 export { omitUnset, writeJson, writeYaml } from './write';

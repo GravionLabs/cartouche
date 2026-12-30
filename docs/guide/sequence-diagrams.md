@@ -149,7 +149,11 @@ With nothing selected, the inspector shows the diagram: **Number the messages** 
 
 A long sequence can be split: a reference (`ref`) stands for another interaction. Select the participants it is over (`Ctrl` or `Cmd` with a click for more than one) and press **Add reference** in the toolbar; it is added at the end. Drag it up or down to its place, also into a fragment, and copy and delete it as a message.
 
-In the inspector it has a text, the participants it is over (at least one) and a file: a relative path to the diagram it refers to. Cartouche does not open that file. It is drawn across all lifelines from the first to the last of its participants. Mermaid has no `ref`, so the Mermaid export writes a note over them. A walkthrough stops at it as one step.
+In the inspector it has a text, the participants it is over (at least one) and a file: a relative path to the diagram it refers to. It is drawn across all lifelines from the first to the last of its participants. Mermaid has no `ref`, so the Mermaid export writes a note over them. A walkthrough stops at it as one step.
+
+**Open diagram**, below the file in the inspector, opens the named diagram in a tab, or shows its tab when it is open already. The path starts at the folder of the diagram that holds the reference. Only a diagram inside the opened folder is opened or, when the diagram is in no opened folder, one beside it or in a folder below it. When the file cannot be opened, a message below the entry names the path and says why.
+
+The entry is there only for a relative path in a diagram that is saved as a file, and only where Cartouche can reach the files beside it. The web app cannot, and the desktop app and the VS Code extension do not offer the entry yet; the path is only text there.
 
 ## Fragments and notes
 

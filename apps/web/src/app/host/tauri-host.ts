@@ -11,6 +11,7 @@ import {
   type HostAbility,
   HostError,
   type HostErrorCode,
+  HostUnsupportedError,
   type HostExtensionToken,
   type MenuCommand,
   type OpenedFile,
@@ -284,6 +285,10 @@ export class TauriHost implements Host {
 
   async deleteFile({ key }: FileEntry): Promise<void> {
     await this.call(this.commands.deleteFile(Number(key)));
+  }
+
+  async openLinked(): Promise<never> {
+    throw new HostUnsupportedError('linked-files');
   }
 
   /** The dialog is shown by the Rust part: the web view of macOS has no `window.print()`. */

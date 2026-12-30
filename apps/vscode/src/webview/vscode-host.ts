@@ -160,6 +160,10 @@ export class VsCodeHost implements Host {
     throw new HostUnsupportedError('folder-edit');
   }
 
+  async openLinked(): Promise<never> {
+    throw new HostUnsupportedError('linked-files');
+  }
+
   /** A webview of VS Code cannot open a print dialog. */
   async print(): Promise<void> {
     throw new HostUnsupportedError('print');

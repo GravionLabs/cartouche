@@ -136,16 +136,19 @@ export class ContextMenu implements CanvasMenu {
 
   private readonly write = (text: string) => this.host.copy({ text });
 
-  /** The entries that add, which put the element where the menu was opened. */
-  private adding({ canvas, actions, point }: CanvasMenuRequest): HxMenuItem[] {
-    // Now: the view may move while the menu is open.
-    const place: AddPlace = {
+  /** Where the menu was opened. Asked as it opens: the view may move while it is open. */
+  private placeOf({ canvas, actions, point }: CanvasMenuRequest): AddPlace {
+    return {
       at: canvas.toCanvas(point.x, point.y),
       ...(this.grid.snap() ? { gap: this.grid.gap() } : {}),
       added: (id) => actions.nameAdded?.(id),
     };
-    return this.commands()
-      .filter((command) => command.id !== 'delete' && !command.onSelection)
+  }
+
+  /** The entries that add on the canvas or in a group, which put the element at the place. */
+  private adding(commands: readonly CommandContribution[], place: AddPlace): HxMenuItem[] {
+    return commands
+      .filter((command) => command.id !== 'delete')
       .map((command) => this.command(command, place));
   }
 
@@ -164,13 +167,22 @@ export class ContextMenu implements CanvasMenu {
     const commands = this.commands();
     const remove = commands.find((command) => command.id === 'delete');
     const renames = id !== undefined && more.length === 0 && actions.canRename(id);
-    const into = inGroup && actions.nameAdded ? this.adding(request) : [];
+    const place = this.placeOf(request);
+    const into =
+      inGroup && actions.nameAdded
+        ? this.adding(
+            commands.filter(({ onSelection }) => !onSelection),
+            place,
+          )
+        : [];
     return [
       this.entry('Rename', () => actions.rename(id!), renames),
       ...(actions.entries?.(this.selection.ids()) ?? []).map((own) =>
         this.entry(own.label, () => own.run(point)),
       ),
-      ...commands.filter((command) => command.onSelection).map((command) => this.command(command)),
+      ...commands
+        .filter((command) => command.onSelection)
+        .map((command) => this.command(command, command.onSelection === 'too' ? place : undefined)),
       ...(into.length > 0 ? [SEPARATOR, ...into] : []),
       SEPARATOR,
       ...(clipboard
@@ -190,7 +202,12 @@ export class ContextMenu implements CanvasMenu {
   private ofCanvas(request: CanvasMenuRequest, paste: boolean | null): HxMenuItem[] {
     const { canvas, actions } = request;
     const ids = [...canvas.places().keys()];
-    const add = this.unchangeable() ? [] : this.adding(request);
+    const add = this.unchangeable()
+      ? []
+      : this.adding(
+          this.commands().filter(({ onSelection }) => onSelection !== true),
+          this.placeOf(request),
+        );
     return [
       ...add,
       ...(add.length > 0 ? [SEPARATOR] : []),
