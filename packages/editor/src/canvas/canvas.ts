@@ -76,7 +76,7 @@ import {
 } from './canvas-node-template';
 import { CORNER, drawnLines, lineAnchors } from './canvas-lines';
 import { ROUTED, routedBuilder } from './connection-lines';
-import { CanvasView, whenDrawn } from './canvas-view';
+import { CanvasView, drawnSize, whenDrawn } from './canvas-view';
 import { DOUBLE_CLICK_TIME, Gesture, SelectingClick, SettledClick, WindowPoint } from './gesture';
 import { GridPreference } from './grid-preference';
 import { LineInsertButton } from './line-insert-button';
@@ -307,7 +307,7 @@ export class Canvas implements OnDestroy {
     fitToScreen: (padding, animated) => this.canvas().fitToScreen(padding, animated, true, 1),
     resetZoom: () => this.canvas().resetScale(),
     corners: () => this.boxes().map(({ position }) => position),
-    diagramSize: () => this.diagramSize(),
+    diagramSize: () => drawnSize(this.element.nativeElement, this.canvas().getScale()),
     hasDocument: () => !!this.store,
     model: () => this.store?.model(),
     places: () => this.places(),
@@ -729,26 +729,6 @@ export class Canvas implements OnDestroy {
   afterSorted(then: () => void): void {
     const sorted = () => whenDrawn(() => requestAnimationFrame(then));
     afterNextRender(sorted, { injector: this.injector });
-  }
-
-  /** The bounds of the nodes and groups at 100 %. */
-  private diagramSize(): { width: number; height: number } {
-    const element = this.element.nativeElement;
-    const boxes = [...element.querySelectorAll('.f-node, .f-group')].map((node) =>
-      node.getBoundingClientRect(),
-    );
-    const span = (from: number[], to: number[]) =>
-      (Math.max(...to) - Math.min(...from)) / this.canvas().getScale();
-    return {
-      width: span(
-        boxes.map((box) => box.left),
-        boxes.map((box) => box.right),
-      ),
-      height: span(
-        boxes.map((box) => box.top),
-        boxes.map((box) => box.bottom),
-      ),
-    };
   }
 
   private moveTo(position: { x: number; y: number }, animated: boolean): void {

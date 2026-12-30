@@ -230,6 +230,24 @@ export function whenDrawn(then: () => void): void {
   requestAnimationFrame(() => requestAnimationFrame(then));
 }
 
+/** The bounds at 100 % of the nodes and groups in `element`, which are drawn at `scale`. */
+export function drawnSize(element: Element, scale: number): Size {
+  const boxes = [...element.querySelectorAll('.f-node, .f-group')].map((node) =>
+    node.getBoundingClientRect(),
+  );
+  const span = (from: number[], to: number[]) => (Math.max(...to) - Math.min(...from)) / scale;
+  return {
+    width: span(
+      boxes.map((box) => box.left),
+      boxes.map((box) => box.right),
+    ),
+    height: span(
+      boxes.map((box) => box.top),
+      boxes.map((box) => box.bottom),
+    ),
+  };
+}
+
 /** Panels in the coordinates of the window, relative to the canvas. */
 function panelsAt(area: DOMRect, panels: readonly DOMRect[]): Rect[] {
   return panels.map((panel) => ({
