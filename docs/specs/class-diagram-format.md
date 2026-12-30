@@ -230,7 +230,7 @@ relations:
         y: 250
 ```
 
-`cartouche diff` does not report a change of `bends` yet.
+The bends follow the changes of the diagram as [ADR 1011](../adr/1011-bends-of-lines.md) says: they move with the two classes when both move by the same distance, and stay when only one end moves. Putting an end on another class removes them, and so does **Lay out anew**. Pasted relations have them moved with the pasted block, and none when the block has no place. `cartouche diff` counts changed `bends` as a changed position, not as changed content, and its picture draws the bends of both versions.
 
 `from` of an inheritance is the subclass and of a realization the implementing class; `from` of an aggregation or composition is the whole.
 
