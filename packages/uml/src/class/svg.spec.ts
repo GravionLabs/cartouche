@@ -347,6 +347,33 @@ describe('renderClassDiagramSvg', () => {
     }
   });
 
+  it('draws a relation over its bends, in a picture that holds them', () => {
+    const svg = renderClassDiagramSvg(
+      aDiagram({
+        classes: [
+          aClass('a', { position: { x: 0, y: 0 } }),
+          aClass('b', { position: { x: 0, y: 300 } }),
+        ],
+        relations: [
+          aRelation('association', {
+            bends: [
+              { x: 900, y: 20 },
+              { x: 900, y: 320 },
+            ],
+          }),
+        ],
+      }),
+    );
+    // Each bend is the control point of a rounded corner.
+    const { d } = linesOf(svg)[0]!;
+    expect(d.match(/Q[-\d.]+ [-\d.]+/g)).toEqual(['Q900 20', 'Q900 320']);
+    const [x, , width] = read(svg)
+      .documentElement.getAttribute('viewBox')!
+      .split(' ')
+      .map(Number) as [number, number, number, number];
+    expect(x + width).toBeGreaterThan(900);
+  });
+
   it('is the svg of the kind, with every id behind the prefix', () => {
     const svg = classDiagramKind.svg(diagram, { theme: 'dark', idPrefix: 'one-' });
     expect(svg).toBe(renderClassDiagramSvg(diagram, { theme: 'dark', idPrefix: 'one-' }));

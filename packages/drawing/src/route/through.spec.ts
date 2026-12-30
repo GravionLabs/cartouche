@@ -258,6 +258,18 @@ describe('orthogonalThrough', () => {
     );
   });
 
+  it.each([1e16, 1e300])(
+    'gives an upright line to an element at %s, where a step is lost',
+    (at) => {
+      const far = { x: at, y: at, width: 100, height: 60 };
+      const points = [{ x: 200, y: 90 }];
+      const way = orthogonalThrough(start, { x: at, y: at }, points, from, far);
+      expect(upright(way)).toBe(true);
+      expect(passes(way, points)).toBe(true);
+      expect([way[0], way[way.length - 1]]).toEqual([start, { x: at, y: at }]);
+    },
+  );
+
   it('gives an upright line for any finite points', () => {
     const value = fc.double({ noNaN: true, noDefaultInfinity: true });
     fc.assert(

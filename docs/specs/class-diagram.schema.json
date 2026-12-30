@@ -127,7 +127,8 @@
         "to": { "$ref": "#/$defs/requiredText" },
         "navigable": { "enum": ["to", "from", "both"] },
         "label": { "type": "string" },
-        "multiplicity": { "$ref": "#/$defs/multiplicity" }
+        "multiplicity": { "$ref": "#/$defs/multiplicity" },
+        "bends": { "type": "array", "items": { "$ref": "#/$defs/point" } }
       }
     },
     "note": {

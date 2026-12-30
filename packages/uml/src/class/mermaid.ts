@@ -46,7 +46,7 @@ const DIRECTIONS: Record<Direction, string> = {
  * - the ids of elements
  * - values as such, which are members without a visibility; only those of a class with the
  *   stereotype `enumeration` or `enum` are read back as values
- * - positions, sizes, spacing and colors
+ * - positions, sizes, the bends of relations, spacing and colors
  * - the layer and description of a package, and a package without classes in it or in a
  *   package inside it
  * - `abstract` as a style of the name; it is written as the annotation `abstract`, after the
