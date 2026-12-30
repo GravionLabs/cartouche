@@ -56,5 +56,5 @@ lines:
 ## Alternatives
 
 - **Offsets from the automatic route.** The bends would be relative to a route the router computes. Any change of the router, or of the size of an element, would move every bend in the file. The file would show a number that means nothing without the router.
-- **Handles of the flow**, the handles on each segment the user drags. The position of a handle depends on the segments around it, and the route would have to be stored as segments with their own direction. Stored points are simpler to read, check and compare in a diff.
+- **Waypoints of f-flow**, the `waypoints` of `f-connection-waypoints` in `@foblex/flow` 19.5.0, which the canvas already uses (`packages/editor/src/canvas/canvas.html`). Its input is a plain list of points, the same data as `bends`. It is not taken: the route of a line is computed in `packages/drawing`, so that the canvas, SVG, PNG and the viewer draw the same line. The waypoints of f-flow exist only in the editor, so the other outputs would not show the bends.
 - **Bends in the element or in a separate list of the diagram.** They belong to the line, and a line that is removed takes its bends with it.
