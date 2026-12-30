@@ -1,5 +1,7 @@
+import type { LoadParser } from '@gravionlabs/cartouche-code';
 import type { PageFiles } from '@gravionlabs/cartouche-markdown/preview';
 import * as vscode from 'vscode';
+import { codeDiagramCommand } from './code-diagram-command';
 import { DiagramEditorProvider } from './diagram-editor-provider';
 import { exportCommand } from './export-command';
 import { type MarkdownIt, umlPlugin } from './markdown-uml';
@@ -9,8 +11,15 @@ import { createRasteriser } from './png';
 import { VIEW_TYPE, Views } from './views';
 import { YamlProblems } from './yaml-problems';
 
-/** What the extension does, without Node; `files` reads the diagram files that a page links. */
-export function activate(context: vscode.ExtensionContext, files: PageFiles) {
+/**
+ * What the extension does, without Node; `files` reads the diagram files that a page links,
+ * `loadParser` gives the parser that reads code.
+ */
+export function activate(
+  context: vscode.ExtensionContext,
+  files: PageFiles,
+  loadParser: LoadParser,
+) {
   const views = new Views();
   const rasterise = createRasteriser((file) =>
     vscode.workspace.fs.readFile(vscode.Uri.joinPath(context.extensionUri, 'dist', file)),
@@ -22,6 +31,7 @@ export function activate(context: vscode.ExtensionContext, files: PageFiles) {
     vscode.commands.registerCommand('cartouche.newDiagram', (folder: unknown) =>
       newDiagramCommand(folder, views),
     ),
+    codeDiagramCommand(views, loadParser),
     vscode.commands.registerCommand('cartouche.export', (uri: unknown) =>
       exportCommand(uri, rasterise),
     ),

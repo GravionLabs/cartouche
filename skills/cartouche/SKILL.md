@@ -374,7 +374,7 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/seque
 
 ## State diagrams
 
-The states of one object and the transitions between them. Lists: `states` and `transitions`. There are no
+The states of one object and the transitions between them. Lists: `states`, `transitions` and `annotations` (optional). There are no
 orthogonal regions and no deep history.
 
 - A state has `id` and `name`, and may have `type`, `description`, `color`, `parent`, `entry`, `do` and `exit`.
@@ -393,6 +393,10 @@ orthogonal regions and no deep history.
 - Quote names that YAML would read as something else, such as `"On"` and `"Off"`.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 - Mermaid export cannot show a transition between states that lie in different states; it writes it as a comment.
+- `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the state or transition
+  it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such elements), and may
+  have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around` has twice. The
+  picture shows both and places them by itself; Mermaid, PlantUML and Markdown do not have them yet.
 
 ```yaml
 kind: state-diagram
@@ -433,13 +437,18 @@ transitions:
     from: open
     to: end
     trigger: cancel
+annotations:
+  - id: why-receipt
+    type: note
+    text: The receipt is a legal duty.
+    to: pay
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/state-diagram-format.md>
 
 ## Activity diagrams
 
-A flow of work with decisions and parallel paths. Lists: `lanes` (optional), `nodes` and `flows`. There are no object
+A flow of work with decisions and parallel paths. Lists: `lanes` (optional), `nodes`, `flows` and `annotations` (optional). There are no object
 nodes or activities inside others. For the states of one object use a state diagram, for messages between
 participants a sequence diagram.
 
@@ -457,6 +466,10 @@ participants a sequence diagram.
 - Only a decision or a fork has more than one flow out. At most one flow out of a decision is without a guard;
   flows out of a fork have none. No flow leads into an `initial` node or leaves a `final` one.
 - Quote guards and names that YAML would read as something else.
+- `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the lane, node or flow
+  it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such elements), and may
+  have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around` has twice. The
+  picture shows both and places them by itself; Mermaid, PlantUML and Markdown do not have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -532,6 +545,11 @@ flows:
   - id: done
     from: join
     to: end
+annotations:
+  - id: money
+    type: frame
+    name: Money
+    around: [pack, bill]
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/activity-diagram-format.md>
@@ -684,13 +702,17 @@ All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/use-c
 
 ## Entity-relationship diagrams
 
-A logical model in crow's foot notation, without indexes and SQL. Lists: `entities` and `relationships`.
+A logical model in crow's foot notation, without indexes and SQL. Lists: `entities`, `relationships` and `annotations` (optional).
 
 - An entity has `id`, `name`, and may have `description`, `attributes` and `color`.
 - An attribute has `name`, and may have `type`, `key`, `foreign`, `unique` and `optional` (each `true` or `false`).
 - A relationship has `id`, `from`, `to`, `cardinality` (`from`, `to`; both required), and may have `label` and
   `identifying`. A cardinality is `one`, `zero-or-one`, `many` (at least one) or `zero-or-many`; it says how many of
   the entity at that end belong to one of the other.
+- `annotations` is the last list. A note has `id`, `type: note` and `text`, and may have `to` (the id of the entity or relationship
+  it is about) and `color`. A frame has `id`, `type: frame` and `around` (at least one id of such elements), and may
+  have `name` and `color`. `lint` reports an unknown id in `to` or `around`, and one that `around` has twice. The
+  picture shows both and places them by itself; Mermaid, PlantUML and Markdown do not have them yet.
 - Leave out `position`: the layout is computed. Keep the ones a file already has.
 
 ```yaml
@@ -721,6 +743,11 @@ relationships:
     cardinality:
       from: one
       to: zero-or-many
+annotations:
+  - id: sales
+    type: frame
+    name: Sales
+    around: [customer, order]
 ```
 
 All fields: <https://github.com/GravionLabs/cartouche/blob/main/docs/specs/er-diagram-format.md>

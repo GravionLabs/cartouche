@@ -163,14 +163,16 @@ const inside = (outer: Rect, inner: Rect) =>
   inner.x + inner.width <= outer.x + outer.width &&
   inner.y + inner.height <= outer.y + outer.height;
 
-it('are in these kinds and the class diagrams', () => {
-  const kinds = Object.entries(uml)
+/** The kinds with notes and frames that have a spec of their own for them. */
+const OWN_SPEC = ['class-diagram', 'state-diagram', 'activity-diagram'];
+
+it('are in these kinds and those with a spec of their own', () => {
+  const annotated = Object.entries(uml)
     .filter(([name]) => name.endsWith('DiagramKind'))
-    .map(([, kind]) => kind as DiagramKind<unknown>);
-  expect(kinds.filter((kind) => kind.annotations).map(({ id }) => id)).toEqual(
-    expect.arrayContaining(['class-diagram', ...CASES.map(({ kind }) => kind.id)]),
-  );
-  expect(kinds.filter((kind) => kind.annotations)).toHaveLength(CASES.length + 1);
+    .map(([, kind]) => kind as DiagramKind<unknown>)
+    .filter((kind) => kind.annotations)
+    .map(({ id }) => id);
+  expect(annotated.sort()).toEqual([...OWN_SPEC, ...CASES.map(({ kind }) => kind.id)].sort());
 });
 
 describe.each(CASES.map((c) => [c.kind.id, c] as const))('notes and frames of a %s', (_id, c) => {

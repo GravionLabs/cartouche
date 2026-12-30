@@ -1,4 +1,5 @@
 import {
+  annotationEntries,
   type Point,
   omitUnset,
   roundPoint,
@@ -31,6 +32,7 @@ function documentEntry(diagram: ErDiagram): object {
     spacing,
     entities: diagram.entities.map(entityEntry),
     relationships: diagram.relationships.map(relationshipEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 

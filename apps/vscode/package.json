@@ -25,7 +25,7 @@
     },
     "virtualWorkspaces": {
       "supported": "limited",
-      "description": "Diagrams, New Diagram and Export work, and the Markdown preview draws fenced diagrams. It draws no linked diagram file, and the Problems panel lists nothing for the files of the workspace."
+      "description": "Diagrams, New Diagram, Class Diagram from Code and Export work, and the Markdown preview draws fenced diagrams. It draws no linked diagram file, and the Problems panel lists nothing for the files of the workspace."
     }
   },
   "contributes": {
@@ -60,6 +60,11 @@
       {
         "command": "cartouche.newDiagram",
         "title": "New Diagram…",
+        "category": "Cartouche"
+      },
+      {
+        "command": "cartouche.classDiagramFromCode",
+        "title": "Class Diagram from Code…",
         "category": "Cartouche"
       },
       {
@@ -147,6 +152,11 @@
         {
           "command": "cartouche.newDiagram",
           "when": "explorerResourceIsFolder",
+          "group": "navigation"
+        },
+        {
+          "command": "cartouche.classDiagramFromCode",
+          "when": "explorerResourceIsFolder || resourceExtname == .cs",
           "group": "navigation"
         },
         {
@@ -259,6 +269,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@foblex/flow": "^19.5.0",
     "@gravionlabs/cartouche-c4": "workspace:*",
+    "@gravionlabs/cartouche-code": "workspace:*",
     "@gravionlabs/cartouche-dfd": "workspace:*",
     "@gravionlabs/cartouche-editor": "workspace:*",
     "@gravionlabs/cartouche-editor-protocol": "workspace:*",
@@ -272,7 +283,8 @@
     "@ngrx/signals": "^22.0.1",
     "@resvg/resvg-wasm": "~2.6.2",
     "rxjs": "~7.8.2",
-    "tslib": "^2.9.1"
+    "tslib": "^2.9.1",
+    "web-tree-sitter": "^0.27.2"
   },
   "devDependencies": {
     "@angular/build": "^22.3.0",
@@ -292,6 +304,7 @@
     "markdown-it": "^15.0.0",
     "ovsx": "^1.5.0",
     "sharp": "^0.35.6",
+    "tree-sitter-c-sharp": "^0.25.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },
