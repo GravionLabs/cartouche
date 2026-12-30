@@ -19,7 +19,7 @@ export function renderFlowchartDiffSvg(
   if (diff.changes.length === 0 && diff.positionsChanged === 0) {
     return renderFlowchartSvg(to, options);
   }
-  const { elements, links, marks } = together(
+  const { elements, links, annotations, marks } = together(
     FLOWCHART_PARTS,
     {
       layout: layoutFlowchart,
@@ -32,7 +32,7 @@ export function renderFlowchartDiffSvg(
     to,
     diff.changes,
   );
-  return drawFlowchart({ ...to, nodes: elements, lines: links }, options, {
+  return drawFlowchart({ ...to, nodes: elements, lines: links, annotations }, options, {
     marks,
     now: to,
     summary: changeSummary(diff),

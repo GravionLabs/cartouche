@@ -24,7 +24,7 @@ export function renderUseCaseDiagramDiffSvg(
     ...diagram,
     elements: inSystems(diagram.elements),
   });
-  const { elements, links, marks } = together(
+  const { elements, links, annotations, marks } = together(
     USE_CASE_PARTS,
     {
       layout: layoutUseCaseDiagram,
@@ -37,7 +37,7 @@ export function renderUseCaseDiagramDiffSvg(
     meant(to),
     diff.changes,
   );
-  return drawUseCaseDiagram({ ...to, elements, relations: links }, options, {
+  return drawUseCaseDiagram({ ...to, elements, relations: links, annotations }, options, {
     marks,
     now: to,
     summary: changeSummary(diff),

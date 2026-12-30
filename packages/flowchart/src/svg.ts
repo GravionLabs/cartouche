@@ -80,7 +80,7 @@ export function drawFlowchart(
 
   const { annotations } = layout;
   const { behind = [], front = [] } = annotations
-    ? drawAnnotations(flowchart.annotations ?? [], annotations, theme, paint !== undefined)
+    ? drawAnnotations(flowchart.annotations ?? [], annotations, theme, paint)
     : {};
 
   const drawn: Drawn[] = [
@@ -133,7 +133,7 @@ export function drawFlowchart(
       alternative: [
         comparison?.summary,
         alternative,
-        annotations && annotationSentence(annotations),
+        annotations && annotationSentence(flowchart.annotations ?? [], annotations, paint),
       ]
         .filter(Boolean)
         .join(' '),
