@@ -67,14 +67,38 @@ const SEQUENCE = new Set([
   'participant',
   'queue',
 ]);
-const CLASS = new Set(['abstract', 'annotation', 'class', 'enum', 'interface']);
+const CLASS = new Set([
+  'abstract',
+  'annotation',
+  'class',
+  'dataclass',
+  'enum',
+  'exception',
+  'interface',
+  'metaclass',
+  'protocol',
+  'record',
+  'stereotype',
+  'struct',
+]);
 
 // All patterns are sticky and cannot backtrack.
 const WORD = /[a-z]+(?![\p{L}\p{N}_])/uy;
-const ARROW_AHEAD = /[ \t]*(?:"[^"]*"[ \t]*)?(?:<\||<|o(?=[-.])|\*)?[-.]/y;
+const ARROW_AHEAD = /[ \t]*(?:"[^"]*"[ \t]*)?(?:<\||<|o(?=[-.])|\*|\+|\^)?[-.]/y;
 /** A line of dashes or dots with its two ends, quoted texts taken out. */
 const ARROWS =
-  /(<\||<<|<|(?<![\p{L}\p{N}_])o|\*)?(-+|\.+)(\[[^\]]*\]-*)?(\|>|>>|>|o(?![\p{L}\p{N}_])|\*)?/gu;
+  /(<\||<<|<|(?<![\p{L}\p{N}_])o|\*|\+|\^)?(-+|\.+)(\[[^\]]*\]-*)?(\|>|>>|>|o(?![\p{L}\p{N}_])|\*|\+|\^)?/gu;
+/** A direction within an arrow, which a sequence diagram does not have. */
+const DIRECTED =
+  /[-.](?:\[[^[\]]*\])?(?:left|lef|le|l|right|righ|rig|ri|r|up|u|down|dow|do|d)(?:\[[^[\]]*\])?[-.]+(?![-.\p{L}\p{N}_])/u;
+/** The member an arrow of a class diagram starts or ends at: `A::id`. */
+const MEMBER = /(?<=[\p{L}\p{N}_"])::(?:"[^"]*"|[\p{L}\p{N}_]+)/gu;
+/** The ends of an association class: `(A, B)`. */
+const PAIR = /^\(\s*[\p{L}\p{N}_."]+\s*,\s*[\p{L}\p{N}_."]+\s*\)/u;
+const CLASS_MARK = /^[-+#~](?=(?:abstract|annotation|class|enum|interface)(?![\p{L}\p{N}_]))/u;
+/** The first line of a legend, header, footer or caption of several lines. */
+const BLOCK =
+  /^(?:(?:left|right|center)[ \t]+)?(header|footer|caption)$|^(legend)(?:[ \t]+(?:top|bottom|left|right|center))*$/;
 
 export function plantUmlKind(text: string): PlantUmlKind {
   let diagram: PlantUmlDiagram;
@@ -100,7 +124,7 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
   /** The open braces of a `skinparam` block, which holds further blocks. */
   let depth = 0;
   for (const cursor of body) {
-    const line = cursor.text.trim();
+    let line = cursor.text.trim();
     if (depth > 0) {
       depth += skinparamDepth(line);
       continue;
@@ -114,14 +138,23 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
       if (!line.includes('</style>')) until = /<\/style>$/;
       continue;
     }
+    const block = BLOCK.exec(line);
+    if (block) {
+      until = new RegExp(`^end ?${block[1] ?? block[2]}$`);
+      continue;
+    }
+    line = line.replace(CLASS_MARK, '');
     TITLE_ARROW.lastIndex = 'title'.length;
     if (/^title[ \t]/.test(line) && !TITLE_ARROW.test(line)) continue;
     WORD.lastIndex = 0;
     let word = WORD.exec(line)?.[0] ?? '';
     ARROW_AHEAD.lastIndex = word.length;
     if (word && ARROW_AHEAD.test(line)) word = '';
+    // Neither a member nor a color is the `:` before the text of a note.
+    const plain = line.replace(MEMBER, '');
     if (word === 'note') {
-      if (!line.includes(':') && !line.includes('"')) until = /^end ?note$/;
+      const text = plain.replace(/#[^\s:]*(?::[^\s;]+;?)*(?=\s|$)/g, '');
+      if (!text.includes(':') && !text.includes('"')) until = /^end ?note$/;
       continue;
     }
     if (word === 'skinparam') {
@@ -129,7 +162,9 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
       continue;
     }
     const other =
-      OTHER.has(word) || (word === 'entity' && line.endsWith('{')) || /^(?:\[|\(|:|===)/.test(line);
+      OTHER.has(word) ||
+      (word === 'entity' && line.endsWith('{')) ||
+      (/^(?:\[|\(|:|===)/.test(line) && !PAIR.test(line));
     if (other) return { kind: 'other', line: at(cursor) };
     if (CLASS.has(word)) {
       isClass ??= { kind: 'class', line: at(cursor) };
@@ -138,7 +173,11 @@ export function plantUmlKindOf({ type, start, body }: PlantUmlDiagram): PlantUml
     }
     if (word === 'package' || word === 'namespace') continue;
     // What follows a colon is a text.
-    const [statement = ''] = line.replace(/"[^"]*"/g, '""').split(':', 1);
+    const [statement = ''] = plain.replace(/"[^"]*"/g, '""').split(':', 1);
+    if (DIRECTED.test(statement) || (plain !== line && /[-.]/.test(statement))) {
+      isClass ??= { kind: 'class', line: at(cursor) };
+      continue;
+    }
     let message = SEQUENCE.has(word);
     for (const [, head = '', body = '', , tail = ''] of statement.matchAll(ARROWS)) {
       const pointed = /[<>]/.test(head + tail);

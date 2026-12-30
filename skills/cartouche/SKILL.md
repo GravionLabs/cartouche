@@ -121,9 +121,10 @@ What it leaves out is named on standard error; tell the user, then lint the resu
 belongs in `<name>.er.yaml`, a mind map in `<name>.mindmap.yaml`, a flowchart in `<name>.flow.yaml`, the three others in `<name>.uml.yaml`. Other kinds of Mermaid diagrams are not read.
 
 `convert` also reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file, between `@startuml` and `@enduml`
-(`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`). `skinparam`, `hide`, `show`, styles, themes,
-`!include` and `!define` are left out and named on standard error. Other statements, such as `!if`, `extends` or
-arrows with a direction, and other kinds of PlantUML diagrams are refused at their line.
+(`cartouche convert shop.puml --to yaml --out docs/shop.uml.yaml`). The class syntax of hand-written text is read,
+such as `extends`, `Class : member`, `a.b.C` and arrows with a direction. What has no place, such as `skinparam`,
+colors, links, `legend`, association classes or `!include`, is left out and named on standard error. Other
+statements, such as `!if`, and other kinds of PlantUML diagrams are refused at their line.
 
 ### Standard input
 

@@ -1,0 +1,56 @@
+# Colors and styles of single elements are left out.
+# Links are left out.
+# Tags are left out.
+# Notes that belong to no class, and notes on a relation, are left out.
+# Association classes are left out; their classes are kept.
+# Lollipop interfaces are left out.
+# Hidden arrows are left out.
+# The "together" groups are left out; their classes are kept.
+# The "remove" and "restore" commands are left out.
+# The scale is left out.
+# Legends are left out.
+# Captions are left out.
+kind: class-diagram
+version: 1
+name: Untitled
+classes:
+  - id: Student
+    name: Student
+    stereotype: entity
+  - id: Course
+    name: Course
+  - id: Grade
+    name: Grade
+    stereotype: enumeration
+    values:
+      - PASSED
+      - FAILED
+  - id: Lecturer
+    name: Lecturer
+  - id: Assistant
+    name: Assistant
+  - id: Enrollment
+    name: Enrollment
+relations:
+  - id: Student-Course
+    kind: association
+    from: Student
+    to: Course
+    multiplicity:
+      from: "*"
+      to: "*"
+  - id: Enrollment-Grade
+    kind: association
+    from: Enrollment
+    to: Grade
+    navigable: to
+  - id: Lecturer-Course
+    kind: association
+    from: Lecturer
+    to: Course
+    navigable: to
+    label: gives
+  - id: Assistant-Course
+    kind: dependency
+    from: Assistant
+    to: Course

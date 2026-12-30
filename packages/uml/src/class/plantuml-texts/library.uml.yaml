@@ -1,0 +1,73 @@
+# The ends "+", "#", "x" and "}" of relations are left out; these are read as plain associations.
+# A dashed line without an arrow is read as a dependency, a dashed diamond as a solid one.
+kind: class-diagram
+version: 1
+name: Library
+classes:
+  - id: Library
+    name: Library
+  - id: Shelf
+    name: Shelf
+  - id: Book
+    name: Book
+  - id: Atlas
+    name: Atlas
+  - id: Loanable
+    name: Loanable
+  - id: Member
+    name: Member
+  - id: Catalog
+    name: Catalog
+  - id: Review
+    name: Review
+  - id: Index
+    name: Index
+  - id: Entry
+    name: Entry
+relations:
+  - id: Library-Shelf
+    kind: composition
+    from: Library
+    to: Shelf
+    label: holds
+    multiplicity:
+      from: "1"
+      to: 0..*
+  - id: Shelf-Book
+    kind: aggregation
+    from: Shelf
+    to: Book
+    multiplicity:
+      from: "1"
+      to: "*"
+  - id: Atlas-Book
+    kind: inheritance
+    from: Atlas
+    to: Book
+  - id: Book-Loanable
+    kind: realization
+    from: Book
+    to: Loanable
+  - id: Member-Book
+    kind: association
+    from: Member
+    to: Book
+    navigable: to
+    label: borrows >
+  - id: Member-Catalog
+    kind: dependency
+    from: Member
+    to: Catalog
+    label: searches
+  - id: Catalog-Book
+    kind: association
+    from: Catalog
+    to: Book
+  - id: Book-Review
+    kind: dependency
+    from: Book
+    to: Review
+  - id: Index-Entry
+    kind: association
+    from: Index
+    to: Entry
