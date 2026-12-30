@@ -5,6 +5,7 @@ import { renderSequenceDiagramDiffSvg } from './compare';
 import { diffSequenceDiagrams } from './diff';
 import { sequenceElements } from './elements';
 import { layoutSequenceDiagram, type SequenceDiagramLayout } from './layout';
+import { sequenceLinkedFiles } from './linked-files';
 import { renderSequenceDiagramMarkdown } from './markdown';
 import { renderSequenceDiagramMermaid } from './mermaid';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
@@ -53,6 +54,7 @@ export const sequenceDiagramViewKind: DiagramKind<SequenceDiagram, SequenceDiagr
   },
 
   annotations: sequenceDiagramAnnotations,
+  linkedFiles: sequenceLinkedFiles,
 
   carry: carrySequenceElements,
   diff: diffSequenceDiagrams,

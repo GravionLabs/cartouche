@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,6 +84,39 @@ describe('the check of the examples', () => {
       '',
     ].join('\n');
     expect(() => checkExamples(repo, example(twice))).toThrow('warning duplicate-class-name');
+  });
+
+  it('lets the block of a page name a file that is not there, but not a file', () => {
+    const text = [
+      'kind: sequence-diagram',
+      'version: 1',
+      'name: x',
+      'participants:',
+      '  - id: shop',
+      '    name: Shop',
+      '    kind: participant',
+      'messages:',
+      '  - id: pay',
+      '    ref: Pay',
+      '    over:',
+      '      - shop',
+      '    file: missing.uml.yaml',
+      '',
+    ].join('\n');
+    expect(checkExamples(repo, example(text))).toBe(1);
+
+    const folder = mkdtempSync(join(tmpdir(), 'named-file-'));
+    try {
+      const source = join(folder, 'x.uml.yaml');
+      writeFileSync(source, text);
+      const file = { source, line: 1, text, whole: true };
+      expect(() => checkExamples(repo, [file])).toThrow('x.uml.yaml:9:5: warning file-not-found');
+
+      writeFileSync(join(folder, 'missing.uml.yaml'), text.replace(/messages:[^]*/, ''));
+      expect(checkExamples(repo, [file])).toBe(1);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 
   it('says how to build the command when it is missing', () => {

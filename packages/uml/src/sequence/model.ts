@@ -84,7 +84,7 @@ export interface InteractionRef {
   readonly ref: string;
   /** The ids of the participants it is over; at least one. */
   readonly over: readonly string[];
-  /** A relative path to another diagram. Only an editor opens it, when the user asks for it. */
+  /** A relative path to another diagram. An editor opens it when the user asks for it. */
   readonly file?: string;
 }
 

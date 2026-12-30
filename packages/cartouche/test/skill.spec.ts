@@ -26,6 +26,11 @@ const examples = blocks
   .map(({ text }) => ({ name: /^kind: (.*)$/m.exec(text)?.[1] ?? 'no kind', text }));
 
 const folder = mkdtempSync(join(tmpdir(), 'cartouche-skill-'));
+// The example of a sequence diagram refers to this file, and lint looks it up beside the example.
+writeFileSync(
+  join(folder, 'payment.uml.yaml'),
+  'kind: sequence-diagram\nversion: 1\nname: Payment\nparticipants: []\n',
+);
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 describe('the examples of the skill', () => {

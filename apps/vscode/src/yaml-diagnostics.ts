@@ -1,6 +1,7 @@
 // Follows Ariadne (https://github.com/GravionLabs/ariadne): apps/vscode/src/yaml-diagnostics.ts at
 // commit 58d8016414153d1d95d87b334252690f5e75b6d6. Finds the same as `cartouche lint`, which the
-// extension may not import (ADR 0001), with the end of each place too.
+// extension may not import (ADR 0001), with the end of each place too, but not what is wrong with the
+// files that a document names (`linkedFiles` of a kind).
 
 import {
   DiagramFormatError,

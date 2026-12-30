@@ -82,6 +82,8 @@ export type {
   Imported,
   Importer,
   InputFile,
+  LinkedFile,
+  LinkedFileSupport,
   OutputFile,
   SvgOptions,
 } from './kind';

@@ -32,6 +32,9 @@ export const SEQUENCE_FINDING_SEVERITY = {
   'reply-without-call': 'warning',
   'empty-fragment': 'info',
   'file-not-relative': 'warning',
+  // These two come from `linked-files.ts`, as they need more than the diagram.
+  'file-not-found': 'warning',
+  'file-not-a-sequence-diagram': 'warning',
 } as const satisfies Record<string, Severity>;
 
 export type SequenceFindingCode = keyof typeof SEQUENCE_FINDING_SEVERITY;
