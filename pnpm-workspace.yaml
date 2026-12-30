@@ -20,12 +20,9 @@ allowBuilds:
 # 7 days, in minutes: a younger release reaches neither the lockfile nor an install.
 minimumReleaseAge: 10080
 
-# Helix is our own design system. 23.22.0 carries the command palette fix (helix#1805, #718), published
-# 2026-12-28: these exact versions only, remove after 2027-01-04 (published 2026-12-28T17:45Z plus 7 days).
 minimumReleaseAgeExclude:
-  - '@gravionlabs/helix-app@23.22.0'
-  - '@gravionlabs/helix-starlight@23.22.0'
-  - '@gravionlabs/helix-ui@23.22.0'
+  # Own design system: every Helix version installs at once, as in the preset github>GravionLabs/ci.
+  - '@gravionlabs/helix-*'
 
 # `pnpm audit` reports advisories for the majors of domutils, css-what and minimatch that svgo and @vscode/vsce ask for.
 # Each is lifted to a fixed one, below these two packages only; css-select moves because its version 6 brings domutils 3.
