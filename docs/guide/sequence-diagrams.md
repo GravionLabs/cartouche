@@ -29,6 +29,34 @@ Participants and actors with their aliases and kinds, all message arrows, `creat
 - activations and their ends that the format cannot say: in Cartouche a message activates its receiver, and the activation ends after the next reply of that participant, at its destruction or at the end
 - a `create` or `destroy` without a message to its participant
 
+## From PlantUML
+
+**Open…** and dropping also take a `*.puml` or `*.plantuml` file with a PlantUML sequence diagram. It becomes a new, unsaved sequence diagram; the PlantUML file is not changed. [The command line](command-line.md#plantuml) converts such files.
+
+The text stands between `@startuml` and `@enduml`, one diagram in a file. These are read:
+
+- `participant`, `actor`, `boundary`, `control`, `entity` and `database`, with a quoted name and an `as` alias in either order. A participant that is only used in a message is added where it is used first
+- messages `->`, `->>`, `-->` and `-->>` and their mirrored forms, with a text; `\n` is a new line. A solid line with a filled head is synchronous, with an open one asynchronous; a dotted line is a reply
+- `create` and `destroy`: a message after `create`, or before `destroy`, of its receiver has that kind
+- `activate` and `deactivate`
+- `alt`, `opt`, `loop`, `par`, `break` and `critical` with `else`, inside one another, as deep as [the file](../specs/sequence-diagram-format.md) allows
+- `note over`, `note left` and `note right`, with or without `of` a participant, on one line
+- `ref over`, on one line
+- `box … end box` around participants, with a name and a color (`#rrggbb`, `#rgb` or a CSS name)
+- `autonumber`, `title` and comments (`'` and `/' … '/`)
+
+A notice says what was left out or read differently, once for each:
+
+- a note left or right becomes a note on a participant: the one it names, else the outermost one on that side of the message or reference before it
+- a start, step or stop of `autonumber`: a diagram that uses it numbers all its messages from 1
+- a `box` without participants, and a color of a box that is not read; a `box` without a name is called `Group`
+- activations and their ends that the format cannot say: in Cartouche a message activates its receiver, and the activation ends after the next reply of that participant, at its destruction or at the end
+- a `create` or `destroy` without a message to its participant
+
+Anything else is not read: the file is refused, with the line and column. That includes short forms such as `++`, other arrows, colors of blocks and participants, notes and references of several lines, `skinparam`, `hide`, `!include` and the rest of the preprocessor.
+
+PlantUML has no word for the kind of a diagram; [its statements tell it](class-diagrams.md#from-plantuml).
+
 ## Participants
 
 The name and description of the diagram are in the card at the top left of the canvas. The inspector on the right shows what is selected: [beside the diagram or over it](class-diagrams.md), as the window allows.
@@ -37,7 +65,7 @@ The name and description of the diagram are in the card at the top left of the c
 
 ## Groups
 
-Participants that stand beside each other can be grouped under a name, such as the parts of one system. The group is drawn as a named box behind them, also in exports. Groups are made in the editor, written in the file, or come with a `box` of a Mermaid file.
+Participants that stand beside each other can be grouped under a name, such as the parts of one system. The group is drawn as a named box behind them, also in exports. Groups are made in the editor, written in the file, or come with a `box` of a Mermaid or PlantUML file.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/guide/sequence-groups-dark.png">

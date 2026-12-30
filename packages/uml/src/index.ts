@@ -94,6 +94,7 @@ export { renderSequenceDiagramMarkdown } from './sequence/markdown';
 export { renderSequenceDiagramMermaid } from './sequence/mermaid';
 export { renderSequenceDiagramPlantUml } from './sequence/plantuml';
 export { readSequenceDiagramMermaid } from './sequence/mermaid-read';
+export { readSequenceDiagramPlantUml } from './sequence/plantuml-read';
 export {
   PARTICIPANT_ICONS,
   SEQUENCE_MESSAGE_STYLES,

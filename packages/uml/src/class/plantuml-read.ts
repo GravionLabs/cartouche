@@ -650,7 +650,7 @@ export function readClassDiagramPlantUml(
   if (line && kind !== 'class') {
     const column = 1;
     throw new DiagramFormatError(
-      `This is not a class diagram, and of PlantUML only class diagrams are read; "${line.text}" says so`,
+      `This is not a class diagram, and of PlantUML only class and sequence diagrams are read; "${line.text}" says so`,
       [],
       { line: line.number, column, endLine: line.number, endColumn: column + 1 },
     );

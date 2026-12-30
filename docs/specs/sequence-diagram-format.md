@@ -302,7 +302,7 @@ Reading Mermaid makes a group of each `box`. Its color is kept when it is a name
 
 ### PlantUML
 
-The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written.
+The text stands between `@startuml` and `@enduml`, with the name of the diagram as its title. A character that PlantUML could read as syntax is written as `<U+XXXX>`, so names and texts appear as written. [Cartouche reads such a text back](../guide/sequence-diagrams.md#from-plantuml).
 
 `numbered` is written as `autonumber`, in PlantUML as in Mermaid. A message that is left out or written as a comment has no number there, so those after it are numbered one lower than in the diagram.
 

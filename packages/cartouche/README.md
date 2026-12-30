@@ -95,7 +95,7 @@ of the diagram is lost, but comments, anchors and `$schema` are not kept. An exi
 `convert` also reads six kinds of Mermaid diagrams: class (`classDiagram`), sequence (`sequenceDiagram`), state
 (`stateDiagram-v2` or `stateDiagram`), entity-relationship diagrams (`erDiagram`), mind maps (`mindmap`) and
 flowcharts (`flowchart` or `graph`), from a `*.mmd` or `*.mermaid` file or a `*.md` or `*.markdown` file with exactly
-one Mermaid block. It reads a PlantUML class diagram from a `*.puml` or `*.plantuml` file, and no other kind of PlantUML.
+one Mermaid block. It reads a PlantUML class or sequence diagram from a `*.puml` or `*.plantuml` file, and no other kind of PlantUML.
 What Cartouche has no place for is left out and named on standard error.
 
 It reads a Docker Compose file too, one whose name ends in `compose.yaml` or `compose.yml` and that has no field `kind`
