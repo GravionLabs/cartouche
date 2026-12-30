@@ -368,10 +368,45 @@ export class Canvas implements OnDestroy {
   private onKey(event: KeyboardEvent): void {
     const counts = this.gesture.key(event.key, event.repeat);
     if (counts && !isTextEntry(event.target)) this.applySelection();
-    if (this.stepsByAnnotation(event)) {
+    if (this.entersAnnotation(event) || this.stepsByAnnotation(event)) {
       event.preventDefault();
       event.stopPropagation();
     } else this.keepFromFlow(event);
+  }
+
+  /** Enter on a note or frame, or on the diagram with only one of them selected, goes to its field. */
+  private entersAnnotation(event: KeyboardEvent): boolean {
+    const { key, target, repeat, altKey, ctrlKey, metaKey, shiftKey } = event;
+    if (key !== 'Enter' || repeat || altKey || ctrlKey || metaKey || shiftKey) return false;
+    const element = target as HTMLElement;
+    if (!element.matches('f-flow, .f-node, .f-group')) return false;
+    if (this.grab.active || this.connecting()) return false;
+    const [only, ...more] = this.selection?.ids() ?? [];
+    const id = element.matches('f-flow')
+      ? more.length === 0
+        ? only
+        : undefined
+      : element.dataset['cxId'];
+    return id !== undefined && this.editAnnotation(id);
+  }
+
+  /** As {@link entersAnnotation}, for a double click on a note or frame. */
+  protected annotationDoubleClick(event: MouseEvent, id: string): void {
+    // f-flow zooms in on a double click outside a node, as on a frame.
+    event.stopPropagation();
+    // With a modifier the clicks change the selection.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || !this.doubleClicked()) return;
+    this.editAnnotation(id);
+  }
+
+  /** Selects the note or frame and asks for its field; whether `id` is one. */
+  private editAnnotation(id: string): boolean {
+    const { frames, notes } = this.annotated();
+    const found = frames.some((frame) => frame.id === id) || notes.some((note) => note.id === id);
+    if (!found || !this.selection || !this.controls) return false;
+    this.selection.set([id]);
+    this.controls.wantField(id);
+    return true;
   }
 
   /** Takes an arrow that leads to a frame, or away from a note or frame, instead of f-flow. */

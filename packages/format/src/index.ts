@@ -2,10 +2,12 @@ export {
   addFrame,
   addNote,
   annotationIds,
+  changeAnnotation,
   placeNote,
   removeAnnotations,
   withoutDangling,
   type AnnotationAdded,
+  type AnnotationChanges,
 } from './annotation-edits';
 export {
   ANNOTATION_FIELDS,

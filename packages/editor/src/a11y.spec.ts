@@ -278,7 +278,37 @@ const walkthrough = (...buttons: string[]) => {
   };
 };
 
+/** The class sample with a note and a frame, and these of them selected. */
+const annotationsSelected = (...ids: string[]) => {
+  return async (e: Editor) => {
+    const { store } = await e.open();
+    store.apply((model) => ({
+      ...(model as object),
+      annotations: [
+        { id: 'why', type: 'note', text: 'Why', to: 'line' },
+        { id: 'phase', type: 'frame', name: 'Phase', around: ['line'] },
+      ],
+    }));
+    await e.select(...ids);
+  };
+};
+
 const VIEWS: readonly View[] = [
+  {
+    name: 'the inspector of a note',
+    shown: 'cx-annotation-inspector textarea',
+    show: annotationsSelected('why'),
+  },
+  {
+    name: 'the inspector of a frame',
+    shown: 'cx-annotation-inspector [name=add]',
+    show: annotationsSelected('phase'),
+  },
+  {
+    name: 'the inspector of several notes and frames',
+    shown: 'cx-annotation-inspector cx-color-swatches',
+    show: annotationsSelected('why', 'phase'),
+  },
   {
     name: 'the context menu of an element',
     shown: '.hx-menu-overlay .hx-menu-item',

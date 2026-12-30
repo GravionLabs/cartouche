@@ -201,6 +201,7 @@
         (pointerup)="pointerOnGroup = false"
         (pointercancel)="pointerOnGroup = false"
         (focus)="onGroupFocus(frame.id)"
+        (dblclick)="annotationDoubleClick($event, frame.id)"
         [fGroupId]="frame.id"
         [attr.data-cx-id]="frame.id"
         [fGroupPosition]="frame.position"
@@ -310,6 +311,7 @@
         [attr.data-cx-id]="note.id"
         [fNodePosition]="note.position"
         [fNodeDraggingDisabled]="true"
+        (dblclick)="annotationDoubleClick($event, note.id)"
         [attr.aria-label]="labelOf(note)"
         [attr.data-severity]="severityOf(note.id)"
       >

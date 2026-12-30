@@ -119,7 +119,14 @@ function tools(document: OpenDocument) {
 describe('the commands for notes and frames', () => {
   it('stand before "Delete" of the kind, and only where the kind has them', () => {
     const ids = ({ commands }: OpenDocument) => commands.map(({ id }) => id);
-    expect(ids(open().document)).toEqual(['add-box', 'add-note', 'add-frame', 'delete', 'last']);
+    expect(ids(open().document)).toEqual([
+      'add-box',
+      'add-note',
+      'add-frame',
+      'add-to-frame',
+      'delete',
+      'last',
+    ]);
 
     const plain = TestBed.inject(DocumentRegistry).openLoaded(
       { kind: boxKind, canvas: BoxCanvas, inspector: BoxInspector, providers: [BoxListener] },
@@ -195,6 +202,50 @@ describe('the commands for notes and frames', () => {
     command('add-frame').run();
     expect(list()).toStrictEqual([NOTE, { id: 'frame-1', type: 'frame', around: ['c', 'a'] }]);
     expect(selection.ids()).toEqual(['frame-1']);
+  });
+
+  it('adds the selected elements to the selected frame, as one step', () => {
+    const { store, command, select, enabled, list } = open([FRAME, NOTE]);
+    const before = store.model();
+    select('f', 'c', 'a', 'n');
+    expect(enabled('add-to-frame')).toBe(true);
+
+    command('add-to-frame').run();
+
+    expect(list()[0]).toStrictEqual({ id: 'f', type: 'frame', around: ['a', 'b', 'c'] });
+    expect(enabled('add-to-frame')).toBe(false);
+    store.undo();
+    expect(store.model()).toBe(before);
+  });
+
+  it.each<[string, readonly string[]]>([
+    ['without a frame', ['c']],
+    ['with a frame alone', ['f']],
+    ['with elements the frame has', ['f', 'a']],
+    ['with two frames', ['f', 'g', 'c']],
+  ])('adds nothing to a frame %s', (_, ids) => {
+    const { store, command, select, enabled, reason } = open([
+      FRAME,
+      { id: 'g', type: 'frame', around: ['a'] },
+    ]);
+    const before = store.model();
+    select(...ids);
+
+    expect(enabled('add-to-frame')).toBe(false);
+    expect(reason('add-to-frame')).toBe('needs a frame and an element outside it');
+    command('add-to-frame').run();
+    expect(store.model()).toBe(before);
+  });
+
+  it('adds nothing to a frame in view mode', () => {
+    const { store, command, select, enabled } = open([FRAME]);
+    const before = store.model();
+    select('f', 'c');
+    TestBed.inject(ViewMode).toggle();
+
+    expect(enabled('add-to-frame')).toBe(false);
+    command('add-to-frame').run();
+    expect(store.model()).toBe(before);
   });
 
   it('adds only linked notes where the kind has no others, and says what it needs', () => {
