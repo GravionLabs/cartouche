@@ -9,13 +9,12 @@ import { renderSequenceDiagramMarkdown } from './markdown';
 import { renderSequenceDiagramMermaid } from './mermaid';
 import { SEQUENCE_DIAGRAM_KIND, SEQUENCE_DIAGRAM_VERSION, type SequenceDiagram } from './model';
 import { parseSequenceDiagram } from './parse';
-import { sequenceDiagramPart } from './part';
 import { renderSequenceDiagramPlantUml } from './plantuml';
 import { serializeSequenceDiagram, serializeSequenceDiagramJson } from './serialize';
 import { renderSequenceDiagramSvg } from './svg';
 import { validateSequenceDiagram } from './validate';
 
-/** What sequence diagrams offer of their kind, without the reader of Mermaid. */
+/** What sequence diagrams offer of their kind, without `part` and the readers of other files. */
 export const sequenceDiagramViewKind: DiagramKind<SequenceDiagram, SequenceDiagramLayout> = {
   id: SEQUENCE_DIAGRAM_KIND,
   label: 'sequence diagram',
@@ -58,7 +57,6 @@ export const sequenceDiagramViewKind: DiagramKind<SequenceDiagram, SequenceDiagr
   carry: carrySequenceElements,
   diff: diffSequenceDiagrams,
   diffSvg: renderSequenceDiagramDiffSvg,
-  part: sequenceDiagramPart,
 
   svg: renderSequenceDiagramSvg,
   exporters: [
