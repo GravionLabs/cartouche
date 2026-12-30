@@ -1,5 +1,6 @@
 import {
   type Point,
+  annotationEntries,
   omitUnset,
   roundPoint,
   writeJson,
@@ -32,6 +33,7 @@ function documentEntry(diagram: ClassDiagram): object {
     packages: diagram.packages.map(packageEntry),
     classes: diagram.classes.map(classEntry),
     relations: diagram.relations.map(relationEntry),
+    annotations: annotationEntries(diagram),
   });
 }
 

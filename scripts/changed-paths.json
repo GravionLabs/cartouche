@@ -24,6 +24,7 @@
     {
       "paths": ["docs/guide/lint-rules.md"],
       "tests": [
+        "packages/format",
         "packages/uml",
         "packages/er",
         "packages/c4",

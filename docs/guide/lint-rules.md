@@ -2,6 +2,16 @@
 
 Every rule that `cartouche lint` and the **Problems** list of the editor report, with its code and its severity: `error` is a mistake that must be fixed, `warning` is probably a mistake, and `info` is a hint. [The command line](command-line.md#check) says what each severity does to the exit code. A file that cannot be read as a diagram has one finding with the code `format`, an error. The formats of each kind describe the rules in more detail: [class diagrams](../specs/class-diagram-format.md#validation), [sequence diagrams](../specs/sequence-diagram-format.md#validation), [state diagrams](../specs/state-diagram-format.md#validation), [activity diagrams](../specs/activity-diagram-format.md#findings), [component diagrams](../specs/component-diagram-format.md#findings), [use case diagrams](../specs/use-case-diagram-format.md#findings), [deployment diagrams](../specs/deployment-diagram-format.md#findings), [entity-relationship diagrams](../specs/er-diagram-format.md#validation), [C4 diagrams](../specs/c4-diagram-format.md#findings), [data flow diagrams](../specs/data-flow-diagram-format.md#findings), [mind maps](../specs/mindmap-format.md#validation) and [flowcharts](../specs/flowchart-format.md#findings).
 
+## Notes and frames
+
+The list `annotations` has the same rules in every kind of diagram that has it: [class diagrams](../specs/class-diagram-format.md#notes-and-frames).
+
+| Code | Severity | Rule |
+| :-- | :-- | :-- |
+| `unknown-note-target` | error | A note leads to an element that the diagram does not have. |
+| `unknown-frame-element` | error | A frame is around an element that the diagram does not have. |
+| `repeated-frame-element` | warning | A frame names the same element more than once. |
+
 ## Class diagrams
 
 | Code | Severity | Rule |

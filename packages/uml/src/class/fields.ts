@@ -12,6 +12,7 @@ export const FIELDS = {
     'packages',
     'classes',
     'relations',
+    'annotations',
   ],
   package: ['id', 'name', 'parent', 'layer', 'description', 'position', 'size'],
   class: [
