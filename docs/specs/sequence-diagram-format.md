@@ -153,7 +153,7 @@ A reference to another interaction (UML's interaction use). It stands wherever a
 | `id` | yes | text |
 | `ref` | yes | text: what it refers to |
 | `over` | yes | list of `id`s of participants, at least one |
-| `file` | no | a relative path to another diagram; nothing opens it |
+| `file` | no | a path to another diagram, relative to the folder of this file; only an editor opens it, when the user asks for it |
 
 ```yaml
 kind: sequence-diagram

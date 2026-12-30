@@ -490,6 +490,73 @@ export function describeHostContract(
       });
     });
 
+    describe.skipIf(!has('linked-files'))('linked files', () => {
+      const PATTERNS = ['*.uml.yaml'];
+      const refused = { name: 'HostError', code: 'denied' };
+
+      it('opens a file beside the open one or below it, not one of that name elsewhere', async () => {
+        await harness.writeFile(B, 'elsewhere');
+        await harness.writeFile(`p/${B}`, 'beside');
+        await harness.writeFile('p/sub/C.UML.YAML', 'below');
+        const { ref } = await openFile(`p/${A}`, 'a');
+        await expect(host.openLinked(ref, B, PATTERNS)).resolves.toMatchObject({
+          ref: { name: B },
+          content: 'beside',
+        });
+        await expect(host.openLinked(ref, './sub/C.UML.YAML', PATTERNS)).resolves.toMatchObject({
+          content: 'below',
+        });
+      });
+
+      it('gives a file the key it has when the user opens it', async () => {
+        const picked = await openFile(`p/${B}`, 'b');
+        const { ref } = await openFile(`p/${A}`, 'a');
+        const linked = await host.openLinked(ref, B, PATTERNS);
+        expect(picked.ref.key).toEqual(expect.any(String));
+        expect(linked!.ref.key).toBe(picked.ref.key);
+      });
+
+      it.skipIf(!has('recent-files'))('keeps a linked file among the recent ones', async () => {
+        await harness.writeFile(`p/${B}`, 'b');
+        const { ref } = await openFile(`p/${A}`, 'a');
+        await host.openLinked(ref, B, PATTERNS);
+        expect((await host.recentFiles()).map((file) => file.name)).toEqual([B, A]);
+      });
+
+      it('opens nothing above a file that is in no opened folder', async () => {
+        await harness.writeFile(`p/${B}`, 'b');
+        const { ref } = await openFile(`p/sub/${A}`, 'a');
+        await expect(host.openLinked(ref, `../${B}`, PATTERNS)).rejects.toMatchObject(refused);
+      });
+
+      it.skipIf(!has('folders'))('reaches all of the opened folder and nothing above', async () => {
+        await harness.writeFile(`p/${B}`, 'top');
+        await harness.writeFile(`p/sub/${A}`, 'a');
+        await harness.writeFile(`secret-${B}`, 'outside');
+        harness.pickNextFolder!('p');
+        const { root } = await host.listFolder((await host.openFolder())!, PATTERNS);
+        const sub = root.entries.find((entry) => entry.kind === 'folder')!;
+        const { ref } = await host.openEntry(sub.entries[0] as FileEntry);
+        await expect(host.openLinked(ref, `../${B}`, PATTERNS)).resolves.toMatchObject({
+          content: 'top',
+        });
+        // Whether there is such a file outside is not told.
+        for (const path of [`../../secret-${B}`, `../../none-${B}`]) {
+          await expect(host.openLinked(ref, path, PATTERNS)).rejects.toMatchObject(refused);
+        }
+      });
+
+      it('refuses what is no relative path to a diagram, and says when a file is missing', async () => {
+        await harness.writeFile('p/notes.txt', 'x');
+        const { ref } = await openFile(`p/${A}`, 'a');
+        const paths = ['', `/p/${A}`, `file:${A}`, `https://x.test/${A}`, `C:\\${A}`];
+        for (const path of [...paths, `\\\\host\\${A}`, 'notes.txt']) {
+          await expect(host.openLinked(ref, path, PATTERNS)).rejects.toMatchObject(refused);
+        }
+        await failsWith(host.openLinked(ref, 'gone.uml.yaml', PATTERNS), 'not-found');
+      });
+    });
+
     describe.skipIf(!has('drafts'))('drafts', () => {
       it('writes, replaces and removes drafts by id', async () => {
         const drafts = host.drafts!;
@@ -578,6 +645,7 @@ export function describeHostContract(
           () => host.renameFile({ kind: 'file', name: A, key: '0' }, B, []),
         ],
         ['folder-edit', 'deleteFile', () => host.deleteFile({ kind: 'file', name: A, key: '0' })],
+        ['linked-files', 'openLinked', () => host.openLinked(ref, B, [])],
         ['clipboard-image', 'copy of an image', () => host.copy({ image: new Uint8Array() })],
         ['native-menu', 'setCommands', () => host.setCommands([])],
         ['print', 'print', () => host.print({ svg: '<svg/>', css: '' })],
