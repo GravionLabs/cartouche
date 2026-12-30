@@ -62,6 +62,16 @@ describe('readErDiagramSql: columns', () => {
     expect(names(model)).toEqual(['my "t"']);
     expect(model.entities[0]!.attributes.map(({ name }) => name)).toEqual(['a b', 'c d', 'e']);
   });
+
+  it.each([
+    ['an operator with `#`', 'CREATE TABLE a (x int CHECK ((x # 1) > 0), y text);'],
+    [
+      'a string that ends in a backslash',
+      String.raw`CREATE TABLE a (x text DEFAULT 'C:\', y text);`,
+    ],
+  ])('reads %s as PostgreSQL and SQLite do', (_, text) => {
+    expect(attributes(text).map(({ name }) => name)).toEqual(['x', 'y']);
+  });
 });
 
 describe('readErDiagramSql: keys', () => {

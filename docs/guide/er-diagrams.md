@@ -23,7 +23,7 @@ A direction within a subgraph and comments (`%%`) are not kept, and no notice na
 
 ## From SQL
 
-**Open…** and dropping also take a `*.sql` file of PostgreSQL or SQLite. Its `CREATE TABLE` statements and the later changes of these tables, as a dump of `pg_dump --schema-only` or a plain dump with data has them, become a new, unsaved entity-relationship diagram; the SQL file is not changed. [The command line](command-line.md#sql) converts such files.
+**Open…** and dropping also take a `*.sql` file of PostgreSQL, SQLite, MySQL or MariaDB. Its `CREATE TABLE` statements and the later changes of these tables, as a dump of `pg_dump --schema-only`, a plain dump with data or a dump of `mysqldump` has them, become a new, unsaved entity-relationship diagram; the SQL file is not changed. [The command line](command-line.md#sql) converts such files.
 
 Read are:
 
@@ -32,7 +32,8 @@ Read are:
 - names as they are, in `"…"`, `` `…` `` or `[…]`
 - `ALTER TABLE`, also with `IF EXISTS` and `ONLY`, with one or several of `ADD [CONSTRAINT <name>] PRIMARY KEY`, `UNIQUE` or `FOREIGN KEY`, `ADD [COLUMN] [IF NOT EXISTS]`, and `ALTER [COLUMN] … SET NOT NULL` or `DROP NOT NULL`
 - `CREATE UNIQUE INDEX` on one plain column and without `WHERE`, which makes the attribute unique
-- `COMMENT ON TABLE`, which is the description of the entity
+- `COMMENT ON TABLE` and the `COMMENT` of a table of MySQL, which are the description of the entity
+- of MySQL and MariaDB also `UNIQUE KEY` or `UNIQUE INDEX` on one column, which makes the attribute unique; `unsigned`, `zerofill` and the values of `enum(…)` and `set(…)` stay in the type as written
 
 The later statements may stand before or after the table they name. The rows after `COPY … FROM stdin;` up to the line `\.` are skipped, as are the lines of `psql` that start with `\`; no row gets into the diagram or a notice.
 
@@ -51,7 +52,15 @@ A notice names each kind of thing that was left out, without any text of the fil
 - other changes of a table, such as `DROP COLUMN`, `RENAME` and `OWNER TO`: the diagram may then differ from the schema. The same holds for a key, a column or `NOT NULL` that does not fit a table that inherits or copies columns, or whose columns or keys such a change left out of date
 - all other statements: those on data such as `INSERT` and `COPY`, views, triggers, functions and the rest
 
-MySQL, MariaDB, SQL Server and Oracle are not supported. Strings, dollar quotes and comments are skipped as a whole. A file without a table that can be read, and a `CREATE TABLE` or a change of a table that cannot be followed, are not opened; the message gives line and column.
+A file is read by the rules of MySQL and MariaDB when it has a name in backticks together with `ENGINE=`, `AUTO_INCREMENT`, a `KEY` line or a `/*!` comment; you do not choose the dialect. Then:
+
+- `KEY`, `INDEX`, `FULLTEXT` and `SPATIAL` lines of a table are left out as indexes
+- strings may stand in `"…"` and take `\` as an escape, `#` and `-- ` start a comment, and `/*!…*/` blocks are skipped with all they hold
+- `DELIMITER` changes what ends a statement until it is changed back
+
+`AUTO_INCREMENT`, `ON UPDATE CURRENT_TIMESTAMP`, `CHARACTER SET`, the `COMMENT` of a column, `VISIBLE` and the other options behind a table are left out with a notice.
+
+SQL Server and Oracle are not supported. Strings, dollar quotes and comments are skipped as a whole. A file without a table that can be read, and a `CREATE TABLE` or a change of a table that cannot be followed, are not opened; the message gives line and column.
 
 ## From DBML
 

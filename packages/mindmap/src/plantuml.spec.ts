@@ -122,6 +122,9 @@ describe('renderMindMapPlantUml', () => {
         expect(comment).toMatch(/^' description:( [^\n\r]*)?$/);
         expect(comment).not.toMatch(/@start|\\$/i);
         expect(rest.splice(-2)).toEqual(['@endmindmap', '']);
+        // The notes and frames are comments after the topics.
+        const comments = rest.splice(rest.length - (model.annotations?.length ?? 0));
+        expect(comments.filter((line) => !line.startsWith("' "))).toEqual([]);
         const lines = rest.map((line) => /^(\*+)(?:\[#[0-9a-fA-F]{6}\])? (.+)$/.exec(line)!);
         expect(lines.map(([, stars, label]) => [stars!.length, shown(label!)])).toEqual(
           all(model.root).map(([level, text]) => [level, oneLine(text)]),

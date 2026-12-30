@@ -1,5 +1,12 @@
-import { comment, frame, stereotype, text } from '@gravionlabs/cartouche-drawing/plantuml';
+import {
+  comment,
+  frame,
+  stereotype,
+  text,
+  plantUmlAnnotations,
+} from '@gravionlabs/cartouche-drawing/plantuml';
 import { type Direction, nestingOf } from '@gravionlabs/cartouche-format';
+import { componentDiagramNameOf } from './annotations';
 import type { ComponentDiagram, ComponentElement, ComponentRelationKind } from './model';
 
 /** PlantUML lays out downwards or to the right only. */
@@ -93,5 +100,6 @@ export function renderComponentDiagramPlantUml(diagram: ComponentDiagram): strin
     }
     lines.push(`${from} ${ARROWS[kind]} ${to}${label ? ` : ${text(label)}` : ''}`);
   }
+  lines.push(...plantUmlAnnotations(diagram.annotations, componentDiagramNameOf(diagram)));
   return frame(diagram.name, lines);
 }

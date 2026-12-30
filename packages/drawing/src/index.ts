@@ -10,6 +10,7 @@ export {
   layoutAnnotations,
   type LinkedDrawing,
 } from './annotations/layout';
+export { type NameOf, namesOf } from './annotations/remark';
 export { annotationSentence, drawAnnotations } from './annotations/svg';
 export { textSize, wrapText } from './text';
 export {
