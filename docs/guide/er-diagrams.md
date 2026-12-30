@@ -62,6 +62,40 @@ A file is read by the rules of MySQL and MariaDB when it has a name in backticks
 
 SQL Server and Oracle are not supported. Strings, dollar quotes and comments are skipped as a whole. A file without a table that can be read, and a `CREATE TABLE` or a change of a table that cannot be followed, are not opened; the message gives line and column.
 
+## From DBML
+
+**Open…** and dropping also take a `*.dbml` file of [DBML](https://dbml.dbdiagram.io/docs), the language of dbdiagram.io. Its tables and references become a new, unsaved entity-relationship diagram; the DBML file is not changed. [The command line](command-line.md#dbml) converts such files.
+
+Read are:
+
+- `Table`, with an alias, its columns in order, their types, and the settings `pk` or `primary key`, `unique`, `not null` and `null`; a column that is neither `not null` nor in the primary key is optional
+- a `pk` in an `indexes` block, also over several columns
+- `TablePartial`, put into the tables that name it with `~`; a column of the table wins over one of a partial, and of two partials the one that is named later
+- `Ref` in its long, short and inline form, with `<`, `>`, `-` and `<>`, a `?` on either side and several columns
+- the `Note` of a table, which is the description of the entity, and the name and `Note` of the `Project`, which are those of the diagram; without a `Project` the diagram is named after the file
+
+A reference becomes a relationship:
+
+| DBML | Relationship |
+| :-- | :-- |
+| `<`, `>` | `one` to `zero-or-many` |
+| `-` | `one` to `zero-or-one` |
+| `<>` | `zero-or-many` at both ends |
+
+The column of the many side is marked as a foreign key; for `-` it is the second one, and in the inline form the one that has the `ref`. `<>` marks none, since neither table has the key of the other. `one` is `zero-or-one` where a column of the foreign key is optional or a `?` stands at the named side; a `?` at the other side changes nothing. The name of a `Ref` is the label of the relationship; several references between the same tables without a name get their columns as labels.
+
+A notice names each kind of thing that was left out, without any text of the file:
+
+- schemas before names, but where two tables would then have one name
+- enumerations, table groups, sticky notes and records
+- colors, checks, default values, automatic increments and notes of columns
+- indexes other than a primary key
+- settings of references, such as `delete` and `update`, and other settings
+- imports of other files with `use` and `reuse`; nothing is loaded
+- blocks that the reader does not know
+
+A file without a table, a reference to a table or column that does not exist, a table or column that is declared twice, a type with spaces that is not in `"…"`, and other text that cannot be followed are not opened; the message gives line and column. So are partials that would give the tables more than 100,000 columns and references.
+
 ## Draw
 
 - **Add an entity** with **Add entity** in the toolbar below the canvas.

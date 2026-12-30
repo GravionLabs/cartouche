@@ -104,6 +104,8 @@ Set with the layout and drawing ([#213](https://github.com/GravionLabs/cartouche
 
 It also reads one table with a `COPY` block of 10,000 and of 80,000 rows, and 200 and 1600 tables whose keys and unique indexes are added later ([#1024](https://github.com/GravionLabs/cartouche/issues/1024)). The larger texts have budgets of 220 ms (4 ms seen) and 180 ms (62 ms seen), one run on a developer machine, and the same bound of 24 times.
 
+`packages/er/src/dbml-read.perf.ts` reads with `readErDiagramDbml` the DBML of 200 and of 1600 tables, each with a `TablePartial`, an inline `ref` and a `Ref` ([#1026](https://github.com/GravionLabs/cartouche/issues/1026)). The larger text has a budget of 200 ms (56 ms seen on a developer machine, the highest of three runs), and it may take at most 24 times as long as the smaller one.
+
 `packages/mindmap/src/mermaid-read.perf.ts` reads the Mermaid text of 500 and of 4000 nodes with `readMindMapMermaid` ([#797](https://github.com/GravionLabs/cartouche/issues/797)). The larger text has a budget of 90 ms (18 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one.
 
 `packages/uml/src/class/plantuml-read.perf.ts` reads the PlantUML text of 200 and of 1600 classes with `readClassDiagramPlantUml` ([#608](https://github.com/GravionLabs/cartouche/issues/608)); for every fourth class the text also has forms of hand-written text, such as `extends`, qualified names, arrows with a direction and a note of several lines ([#1003](https://github.com/GravionLabs/cartouche/issues/1003)). The larger text has a budget of 120 ms (38 ms seen on a developer machine, one run), and it may take at most 24 times as long as the smaller one.

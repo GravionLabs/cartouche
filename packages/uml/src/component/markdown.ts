@@ -1,4 +1,10 @@
-import { escape, heading, table } from '@gravionlabs/cartouche-drawing/markdown';
+import {
+  annotationSection,
+  escape,
+  heading,
+  table,
+  withLineNames,
+} from '@gravionlabs/cartouche-drawing/markdown';
 import type { ExportOptions } from '@gravionlabs/cartouche-format';
 import { describeComponentDiagram } from './describe';
 import type { ComponentDiagram, ComponentElement, ComponentRelation } from './model';
@@ -95,5 +101,11 @@ export function renderComponentDiagramMarkdown(
       ),
     );
   }
+  const names = withLineNames(
+    elements.map((e) => [e.id, e.name] as const),
+    relations,
+    (r) => r.label,
+  );
+  blocks.push(...annotationSection(diagram.annotations, names));
   return `${blocks.join('\n\n')}\n`;
 }
