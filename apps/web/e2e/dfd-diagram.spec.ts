@@ -16,7 +16,8 @@ test('new, add, rename, move, save and open a data flow diagram', async ({ page 
   await page.keyboard.type('Take the order');
   await field.press('Enter');
 
-  const process = canvas.locator('.f-node[aria-label="Process Take the order"]');
+  // The label goes on with the problems found: nothing flows into or out of the process yet.
+  const process = canvas.locator('.f-node[aria-label^="Process Take the order"]');
   // Waits until it stays where it is: the view is fitted with an animation.
   await process.click({ trial: true });
   const before = (await process.boundingBox())!;
@@ -33,7 +34,7 @@ test('new, add, rename, move, save and open a data flow diagram', async ({ page 
   await page.locator('[data-action="add-store"]').click();
   await expect(nodes).toHaveCount(3);
   await page.locator('[data-action="add-boundary"]').click();
-  await expect(canvas.locator('.f-group[aria-label="Trust boundary Trust boundary"]')).toHaveCount(
+  await expect(canvas.locator('.f-group[aria-label^="Trust boundary Trust boundary"]')).toHaveCount(
     1,
   );
 
