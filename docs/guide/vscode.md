@@ -26,8 +26,8 @@ The extension works in full in a folder that you have not trusted ([Restricted M
 
 In a [virtual workspace](https://code.visualstudio.com/api/extension-guides/virtual-workspaces), whose files are not on a disk, as a repository opened from GitHub without a clone, the support is limited:
 
-- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Open diagram** of a [reference](#follow-a-reference), **Class Diagram from Code…** (the files are read through VS Code), **Export Diagram…**, and fenced diagrams in the Markdown preview.
-- **Does not work:** the Markdown preview draws no linked diagram file, and the [Problems](#problems) panel lists nothing for the files of the workspace.
+- **Works:** diagrams open and can be edited where VS Code can write the file, **New Diagram…**, **Open diagram** of a [reference](#follow-a-reference), **Class Diagram from Code…** (the files are read through VS Code), **Export Diagram…**, the [Problems](#problems) panel, and fenced diagrams in the Markdown preview.
+- **Does not work:** the Markdown preview draws no linked diagram file.
 
 ## Edit beside the text
 

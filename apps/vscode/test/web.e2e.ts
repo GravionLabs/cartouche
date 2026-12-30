@@ -24,6 +24,16 @@ classes:
 ![observer](observer.uml.yaml)
 `;
 
+/** The relation names a class that is not there; the classes are last, so one is added at the end. */
+const BROKEN = `kind: class-diagram
+version: 1
+name: Broken
+relations:
+  - { id: lost, kind: association, from: a, to: nobody }
+classes:
+  - { id: a, name: Order }
+`;
+
 let code: VsCodeWeb | undefined;
 
 test.afterEach(async () => {
@@ -105,6 +115,22 @@ test('draws a fenced diagram in the Markdown preview and says that a linked file
   await expect(preview.locator('.cartouche-diagram-error')).toHaveText(
     'Diagram: observer.uml.yaml cannot be read from the workspace.',
   );
+  expect(code.violations).toEqual([]);
+});
+
+test('lists the findings of a diagram file in the Problems panel', async () => {
+  code = await startVsCodeWeb({ 'broken.uml.yaml': BROKEN });
+  const { window } = code;
+  await openAsDiagram(window, await entryOf(window, 'broken.uml.yaml'));
+  await command(window, 'Cartouche: Show as Text');
+  await command(window, 'Problems: Focus on Problems View');
+  const problems = window.locator('.markers-panel .monaco-list-row');
+  await expect(problems.filter({ hasText: 'unknown class "nobody"' })).toHaveCount(1);
+
+  await text(window).locator('.view-line').first().click();
+  await window.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End');
+  await window.keyboard.insertText('  - { id: nobody, name: Nobody }');
+  await expect(problems).toHaveCount(0);
   expect(code.violations).toEqual([]);
 });
 

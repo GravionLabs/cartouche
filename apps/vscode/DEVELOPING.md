@@ -73,7 +73,7 @@ is downloaded there too, also when the variable is set.
 `test/web.e2e.ts` starts VS Code for the Web of the same version (`@vscode/test-web`, downloaded into
 `.vscode-test/web/`) with the built extension and a virtual workspace, and drives it in the Chromium of Playwright,
 which has to be installed once: `pnpm --filter cartouche-vscode exec playwright install chromium`. It opens, saves,
-makes and exports diagrams and shows a page in the Markdown preview. It opens no window, so it also runs on a Mac:
+makes and exports diagrams, lists a finding in the Problems panel and shows a page in the Markdown preview. It opens no window, so it also runs on a Mac:
 `pnpm --filter cartouche-vscode exec playwright test -c test web.e2e.ts`, after a build.
 
 The gate runs all of these in its part `vscode`, on Linux under `xvfb-run` (package `xvfb`), so that no window opens.
