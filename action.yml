@@ -11,7 +11,8 @@ inputs:
   version:
     description: >-
       The release whose command is installed, such as 0.3.0. Without it, the release whose tag the action is used with,
-      and otherwise the latest one.
+      and otherwise the newest release of the major version of the action, without pre-releases; as long as that has no
+      release, the latest one.
     required: false
     default: ''
   max-warnings:

@@ -8,7 +8,10 @@
 set -euo pipefail
 scripts=$(cd "$(dirname "$0")" && pwd)
 
-releases=https://github.com/GravionLabs/cartouche/releases
+repository=https://github.com/GravionLabs/cartouche
+releases=$repository/releases
+# The major version of this action. A new one raises it (docs/releasing.md).
+major=1
 semver='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 output=${GITHUB_OUTPUT:-/dev/null}
@@ -19,6 +22,14 @@ fail() {
   exit 1
 }
 download() { curl --fail --silent --show-error --location --retry 3 --proto '=https' "$@"; }
+# Outside of the working folder, so that neither the git settings nor the files of the repository take part. No token is
+# needed, and git does not ask for one.
+release_tags() { GIT_TERMINAL_PROMPT=0 git -C "$work" ls-remote --tags --refs "$repository"; }
+# Reads such a list of tags; prints the newest version of the major version "$1", nothing when there is none.
+# Pre-releases do not count.
+newest_of_major() {
+  sed -n "s|^.*[[:space:]]refs/tags/v\($1\.[0-9]*\.[0-9]*\)\$|\1|p" | sort -t. -k2,2n -k3,3n | tail -n 1
+}
 
 # One file or glob per line; the command expands the globs, not the shell.
 files=()
@@ -32,7 +43,12 @@ done <<<"${INPUT_FILES:-}"
 diff=${INPUT_DIFF:-true}
 [[ $diff == true || $diff == false ]] || fail 'The input "diff" is not true or false.'
 
-# The input, else the tag the action is used with, else the latest release.
+# Also where the command is installed; outside of the working folder, so that nothing of the repository takes part.
+work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cartouche.XXXXXX")
+trap 'rm -rf "${work:?}"' EXIT
+
+# The input, else the tag the action is used with, else the newest release of the major version, and as long as there
+# is none, the latest release.
 version=${INPUT_VERSION:-}
 if [ -n "$version" ]; then
   version=${version#v}
@@ -41,15 +57,16 @@ elif [[ ${ACTION_REF:-} == v* && ${ACTION_REF#v} =~ $semver ]]; then
   version=${ACTION_REF#v}
 else
   # Resolved once, so that both files come from the same release.
-  latest=$(download --output /dev/null --write-out '%{url_effective}' "$releases/latest") ||
-    fail 'The latest release could not be found.'
-  version=${latest##*/tag/v}
-  [[ $version =~ $semver ]] || fail 'The latest release could not be found.'
+  unknown='The release to install could not be looked up. Name one with the input "version", such as 1.2.3.'
+  tags=$(release_tags) || fail "$unknown"
+  version=$(newest_of_major "$major" <<<"$tags")
+  if [ -z "$version" ]; then
+    latest=$(download --output /dev/null --write-out '%{url_effective}' "$releases/latest") || fail "$unknown"
+    version=${latest##*/tag/v}
+    [[ $version =~ $semver ]] || fail "$unknown"
+  fi
 fi
 
-# Outside of the working folder, so that nothing of the repository takes part in the install.
-work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cartouche.XXXXXX")
-trap 'rm -rf "${work:?}"' EXIT
 echo "cartouche $version"
 for file in cartouche.tgz SHA256SUMS; do
   download --output "$work/$file" "$releases/download/v$version/$file" ||
