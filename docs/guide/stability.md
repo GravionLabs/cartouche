@@ -23,7 +23,7 @@ So people who share files should use a Cartouche at least as new as the one that
 | [GitHub action](command-line.md#in-github-actions) | its inputs with their defaults, except [`version`](#not-settled-yet), and its outputs |
 | [Package `@gravionlabs/cartouche`](../../packages/cartouche/README.md) | the functions its README names, the names of the TypeScript types it exports and the JSON schemas, under the same import paths |
 | [Plugins for documentation sites](documentation-sites.md) | `cartoucheMarkdownIt` and `remarkCartouche`, the options `root` and `onError`, and the stylesheet `markdown.css` |
-| [Viewer](../../packages/cartouche/README.md#viewer) | the element `<cartouche-diagram>` with `src`, `theme` and `fetcher`, its events `load`, `error` and `select`, and `defineCartoucheDiagram` |
+| [Viewer](../../packages/cartouche/README.md#viewer) | `defineCartoucheDiagram` and the element `<cartouche-diagram>` with the attributes, properties, methods, events and their details, `--cartouche-*` CSS properties and parts that its README describes |
 | [Viewer for Angular](../../packages/cartouche/README.md#angular) | the component `CartoucheDiagram` with its documented inputs and outputs, and `provideCartoucheViewer` with `theme` |
 | [VS Code extension](vscode.md) | what its documented commands do, and the setting `cartouche.defaultView` with its values and its default |
 
@@ -46,7 +46,6 @@ These may change too, also in a patch version when it fixes a mistake:
 These are documented in part, or may still change before 1.0.0, so they are not promised:
 
 - which release the action installs when neither `version` nor its tag names one;
-- the CSS properties, parts and methods of the viewer, and `source` and `selection` on the element without Angular;
 - the ids of the VS Code commands, as used in `keybindings.json`;
 - the oldest Node.js, Angular and VS Code that a 1.x runs with.
 

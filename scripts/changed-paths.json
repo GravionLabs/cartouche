@@ -32,6 +32,11 @@
       "why": "its PlantUML reader has to refuse their golden files"
     },
     {
+      "paths": ["packages/cartouche/README.md"],
+      "tests": ["packages/viewer"],
+      "why": "a test of the viewer compares the names in its section on the viewer with the element"
+    },
+    {
       "paths": ["docs/guide/lint-rules.md"],
       "tests": [
         "packages/format",

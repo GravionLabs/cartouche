@@ -330,8 +330,8 @@ describe('selection', () => {
     click(hit(element, 'order').firstElementChild!);
     expect(element.selection).toBe('order');
     expect(hit(element, 'order').getAttribute('aria-pressed')).toBe('true');
-    expect(selected[0]).toMatchObject({ id: 'order', path: ['classes', 0] });
-    expect(selected[0]!.value).toMatchObject({ name: 'Order' });
+    // Strict: the detail says what was picked, and nothing of the model of the viewer.
+    expect(selected[0]).toStrictEqual({ id: 'order', path: ['classes', 0] });
 
     key(hit(element, 'item'), 'Enter');
     expect(element.selection).toBe('item');

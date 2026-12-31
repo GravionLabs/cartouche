@@ -405,7 +405,71 @@ defineCartoucheDiagram();
 <cartouche-diagram src="shop.uml.yaml" theme="auto"></cartouche-diagram>
 ```
 
-`src` is loaded with `fetch`. Set the property `fetcher`, `(url, signal) => Promise<string>`, to load it in another way.
+The element is 320 pixels high and as wide as its place, unless CSS says otherwise. The user zooms with the wheel, a
+pinch, the buttons, `+` and `-`, pans by dragging or with the arrow keys and fits with `0`. Tab goes through the elements
+of the diagram, Enter or Space picks one, picking it again or Escape clears the selection.
+
+The package also exports the class `CartoucheDiagramElement` and the types `DiagramLoadDetail`, `DiagramSelectDetail`,
+`ViewerError`, `ViewerFetcher` and `ViewerTheme`.
+
+### Attributes and properties
+
+| Name | As | Type | Is |
+| :-- | :-- | :-- | :-- |
+| `src` | attribute, property | `string \| null` | the address of a diagram file, loaded with `fetch` or with `fetcher` |
+| `source` | attribute, property | `string \| null` | the text of a diagram; wins over `src` |
+| `theme` | attribute, property | `'light' \| 'dark' \| 'auto'` | the colors; `auto`, the default, also for any other value, follows `prefers-color-scheme`; setting `null` removes the attribute |
+| `selection` | property | `string \| null` | the id of the picked element. Setting it fires no `select`. Set before the diagram is loaded, it is kept, unless the diagram has no element with this id. A new `src` or `source` clears it |
+| `fetcher` | property | `(url: string, signal: AbortSignal) => Promise<string>` | loads `src` in another way than `fetch`; set it before the file is loaded. `signal` aborts when the file is no longer wanted; a `status` number of a rejection is shown as the HTTP status |
+
+### Methods
+
+| Name | Does |
+| :-- | :-- |
+| `zoomIn()` | zooms one step in, around the middle |
+| `zoomOut()` | zooms one step out |
+| `fit()` | shows the whole diagram, centered |
+
+### Events
+
+Each is a `CustomEvent` with a `detail`.
+
+| Name | When | `detail` |
+| :-- | :-- | :-- |
+| `load` | the diagram was read and drawn | `{ kind }`, the id of its kind, such as `class-diagram` |
+| `error` | nothing is shown | `{ reason, message, status }`: `reason` is `load`, `read` or `draw`; `message` is a short text; `status` is the HTTP status of a `load` that got an answer, else not set |
+| `select` | the user picked an element or cleared the selection | `{ selection }`: `null`, or `{ id, path }`, the id of the element and its place in the file, such as `['classes', 0]` |
+
+`select` bubbles and leaves shadow roots; `load` and `error` stay on the element, like those of an image.
+
+### CSS properties
+
+Each sets one color of the viewer, in both themes.
+
+| Name | Colors |
+| :-- | :-- |
+| `--cartouche-background` | the background |
+| `--cartouche-card` | the boxes of the diagram and the buttons |
+| `--cartouche-border` | the border of the viewer and of the buttons, and lines of this tone in the diagram |
+| `--cartouche-text` | the text |
+| `--cartouche-muted` | lines and text that stand back |
+| `--cartouche-primary` | what the theme accents |
+| `--cartouche-focus` | the outline of what has the keyboard focus |
+| `--cartouche-selection` | the outline of the picked element |
+
+A color that a diagram file sets itself stays.
+
+### Parts
+
+Each is styled with `cartouche-diagram::part(<name>)`.
+
+| Name | Is |
+| :-- | :-- |
+| `viewport` | the area that is zoomed and panned, with the border and the background |
+| `diagram` | the drawing |
+| `toolbar` | the bar of the buttons |
+| `button` | each of the three buttons |
+| `status` | the message while loading and after an error |
 
 ## Angular
 
