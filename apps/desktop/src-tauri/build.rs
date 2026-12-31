@@ -32,6 +32,7 @@ const COMMANDS: &[&str] = &[
     "open_session_file",
     "app_version",
     "report_shown",
+    "updates_itself",
 ];
 
 fn main() {

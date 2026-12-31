@@ -30,7 +30,7 @@ The desktop app uses **Tauri 2**.
 - **Drawing can differ between systems.** Each has its own engine: WebView2 (Chromium) on Windows, WKWebView on macOS, WebKitGTK on Linux. Fonts, SVG markers and speed with large diagrams may differ, most likely on Linux, where the version depends on the distribution. Because nothing was measured beforehand, this shows only when the desktop app is built (#47).
 - The editor may use only web features that all three engines have. New CSS and browser APIs are checked against WebKit before use. The File System Access API is not available in WebKit, which does not matter here because `TauriHost` handles files.
 - **Size:** the installers stay small; in return the app depends on the web view that is installed.
-- **Updates:** the Tauri updater installs only files signed with its own key. If that key is lost, installed apps can no longer be updated, so it is stored in 1Password and as a repository secret.
+- **Updates:** the Tauri updater installs only files signed with its own key. If that key is lost, installed apps can no longer be updated, so it is stored in 1Password and as a repository secret. An app from the `.deb` does not update itself: only the package system replaces its files.
 - **Signing:** macOS is signed and notarized through GravionLabs/ci. Its workflow has no input for signing on Windows; without it Windows warns on installation. #49 settles that.
 - **Tests:** most tests run in a browser against the web build. The Rust commands have tests of their own, and `TauriHost` runs the contract tests of `Host`. Tests of the whole app are possible on all three systems with WebdriverIO, but are kept few.
 - Building needs Rust and the system libraries of each platform.

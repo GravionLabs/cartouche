@@ -6,6 +6,7 @@ mod commands;
 mod menu;
 mod requests;
 mod start_check;
+mod updates;
 mod window;
 
 use std::sync::Mutex;
@@ -35,6 +36,8 @@ fn main() {
         ))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        // Only its updater is permitted (capabilities/main.json).
+        .plugin(tauri_plugin_helix::init())
         .manage(Mutex::new(cartouche_files::Grants::default()))
         .manage(patterns())
         .manage(close::Unsaved::default())
@@ -73,6 +76,7 @@ fn main() {
             commands::open_session_file,
             commands::app_version,
             commands::report_shown,
+            commands::updates_itself,
         ])
         .setup(|app| {
             let config = app.path().app_config_dir()?;

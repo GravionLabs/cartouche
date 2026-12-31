@@ -12,6 +12,7 @@ import {
   HostError,
   type OpenedFile,
 } from '@gravionlabs/cartouche-editor';
+import { HX_UPDATE_BACKEND, type HxUpdateBackend, HxUpdateService } from '@gravionlabs/helix-app';
 import type { Canvas } from '@gravionlabs/cartouche-editor/canvas';
 import { describeHostContract, type HostHarness } from '@gravionlabs/cartouche-editor/testing';
 import allowedPatterns from './desktop-file-patterns.json';
@@ -20,6 +21,7 @@ import { kinds } from '../kinds';
 import { APP_VERSION } from './app-version';
 import { BrowserHost } from './browser-host';
 import { desktopProviders } from './desktop';
+import { QuietStartBackend } from './desktop-updates';
 import { provideTauriHost } from './provide-tauri-host';
 import {
   type DesktopCommands,
@@ -106,6 +108,7 @@ function fakeCommands() {
   const setMenu = vi.fn<DesktopCommands['setMenu']>(async () => {});
   const setTitle = vi.fn<DesktopCommands['setTitle']>(async () => {});
   const reportShown = vi.fn<DesktopCommands['reportShown']>(async () => {});
+  const updatesItself = vi.fn<DesktopCommands['updatesItself']>(async () => false);
   const commands: DesktopCommands = {
     recentFiles: async () => recent.map((id) => ({ id, name: id.split('/').at(-1)! })),
     openRecent: async (id) => {
@@ -229,6 +232,7 @@ function fakeCommands() {
     setTitle,
     print: async () => {},
     appVersion: async () => '1.2.3',
+    updatesItself,
     reportShown,
   };
 
@@ -237,6 +241,7 @@ function fakeCommands() {
     setUnsaved,
     setTitle,
     reportShown,
+    updatesItself,
     setMenu,
     click: (id: string) => clicked?.(id),
     disk,
@@ -541,6 +546,7 @@ describe('tauriCommands', () => {
     await commands.setTitle('a — Cartouche');
     await commands.appVersion();
     await commands.reportShown(3);
+    await commands.updatesItself();
 
     expect(calls).toEqual([
       ['open_files', { filters: [], multiple: true }],
@@ -568,6 +574,7 @@ describe('tauriCommands', () => {
       ['set_title', { title: 'a — Cartouche' }],
       ['app_version', {}],
       ['report_shown', { id: 3 }],
+      ['updates_itself', {}],
     ]);
   });
 });
@@ -608,6 +615,37 @@ describe('the desktop app', () => {
     document.store.apply((model) => ({ ...(model as object) }));
     await settle();
     expect(setUnsaved).toHaveBeenLastCalledWith(true);
+  });
+
+  it('takes no command of the native menu while it installs an update', async () => {
+    const { commands, updatesItself, setMenu, click } = fakeCommands();
+    updatesItself.mockResolvedValue(true);
+    const updater: HxUpdateBackend = {
+      check: async () => ({ version: '9.0.0', notes: null, date: null }),
+      install: () => new Promise(() => {}),
+      relaunch: async () => {},
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig.providers,
+        provideTauriHost(commands),
+        { provide: HX_UPDATE_BACKEND, useValue: new QuietStartBackend(updater) },
+      ],
+    });
+    const run = vi.fn<() => void>();
+    const host = TestBed.inject(HOST);
+    host.setCommands?.([{ id: 'x', label: 'X', group: 'File', enabled: true, run }]);
+    const service = TestBed.inject(HxUpdateService);
+    await vi.waitFor(() => expect(service.state().status).toBe('available'));
+    expect(setMenu).toHaveBeenCalled();
+
+    click('x');
+    void service.installAndRestart();
+    await vi.waitFor(() => expect(service.state().status).toBe('installing'));
+    click('x');
+
+    expect(run).toHaveBeenCalledTimes(1);
+    document.body.inert = false;
   });
 
   it('names the document shown in the title of the window', async () => {

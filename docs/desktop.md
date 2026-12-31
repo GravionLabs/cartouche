@@ -1,6 +1,6 @@
 # The desktop app
 
-`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 context and container diagrams, data flow diagrams, mind maps and flowcharts, opens and saves their files directly, has a native menu, keeps the recent files and the open file tabs and the size and place of its window. Its status bar shows the version.
+`apps/desktop` is a [Tauri 2](https://tauri.app) app around the build of the web app ([ADR 0004](adr/0004-desktop-shell.md)). It edits class, sequence, state, activity, component, use case, deployment, entity-relationship and C4 context and container diagrams, data flow diagrams, mind maps and flowcharts, opens and saves their files directly, has a native menu, keeps the recent files and the open file tabs and the size and place of its window. Its status bar shows the version and offers [updates](#updates).
 
 ## Build and run
 
@@ -16,7 +16,7 @@ pnpm --filter @gravionlabs/cartouche-desktop build   # builds apps/desktop/src-t
 
 ## The check of the start
 
-With the environment variable `CARTOUCHE_START_CHECK` set to the path of a result file, the app writes into that file the path of the diagram it was started with, once the canvas has drawn its elements, and ends with exit code 0. It writes nothing for a diagram that cannot be read or shown or has no elements, or after an unexpected error, and then does not end by itself. A result file that cannot be written ends it with exit code 1. Without the variable it writes no such file and does not end by itself.
+With the environment variable `CARTOUCHE_START_CHECK` set to the path of a result file, the app writes into that file the path of the diagram it was started with, once the canvas has drawn its elements, and ends with exit code 0. It writes nothing for a diagram that cannot be read or shown or has no elements, or after an unexpected error, and then does not end by itself. A result file that cannot be written ends it with exit code 1. With the variable set it looks for no [update](#updates). Without the variable it writes no such file and does not end by itself.
 
 [`desktop.yml`](../.github/workflows/desktop.yml) starts the app it has built this way, on Linux, with a sample:
 
@@ -37,7 +37,19 @@ Each [release](https://github.com/GravionLabs/cartouche/releases/latest) carries
 | Windows | `Cartouche_<version>_x64-setup.exe` |
 | Linux | `Cartouche_<version>_amd64.deb`, `Cartouche_<version>_amd64.AppImage` |
 
-The Windows installer is not signed: SmartScreen warns, and "More info" → "Run anyway" starts it. The macOS app is signed and notarized once the [Apple secrets](releasing.md#sign-the-macos-app) are set; until then macOS opens it only after System Settings → Privacy & Security → "Open Anyway". The app does not update itself (#50).
+The Windows installer is not signed: SmartScreen warns, and "More info" → "Run anyway" starts it. The macOS app is signed and notarized once the [Apple secrets](releasing.md#sign-the-macos-app) are set; until then macOS opens it only after System Settings → Privacy & Security → "Open Anyway". The app [updates itself](#updates), except when it was installed from the `.deb`.
+
+## Updates
+
+The app looks for an update once at each start, and when you press "Check for updates" in the status bar. A newer version shows there beside the version, as "Update <version>". It is downloaded and installed only when you then press "Install and restart"; the app restarts with the new version.
+
+- **Unsaved documents.** With one, nothing is installed, and the message says to save or close them first. While an update is installed, the window takes no input.
+- **Without a network** the app starts as usual. A look at the start that fails is not shown; one you asked for says what failed.
+- **What it sends.** A look asks GitHub for `latest.json` of the latest release ([the update files](releasing.md#update-files)), and an installation downloads the file named there. The requests carry nothing about you or your documents, not even the version or the system: only the name and version of Tauri's updater as the user agent. GitHub sees your IP address, as with every download.
+- **Safety.** The downloaded file is installed only if it is signed with the key whose public half is part of the app. A download that fails or breaks off changes nothing: the installed version stays.
+- **Linux, `.deb`.** The app looks for nothing and offers no update, as it cannot replace a package of the system. Download the `.deb` of the [latest release](https://github.com/GravionLabs/cartouche/releases/latest) and install it over the old one, for example with `sudo apt install ./Cartouche_<version>_amd64.deb`.
+
+It also looks for nothing during [the check of the start](#the-check-of-the-start). The web app and the VS Code extension have no updater.
 
 ## Parts
 
@@ -128,7 +140,7 @@ The new content goes into a new file beside the old one, which then takes its pl
 
 ## Permissions
 
-The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) grants the window these commands of the app and nothing else: no permission of Tauri itself or of a plugin. The dialog and clipboard plugins are used only from Rust.
+The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) grants the window these commands of the app and the two of the updater in the [plugin of Helix](https://github.com/GravionLabs/helix), and nothing else: no permission of Tauri itself or of another plugin. The plugin's default set, which would also read and write files, is not granted. The dialog and clipboard plugins are used only from Rust.
 
 | Permission | Lets the web part |
 | :-- | :-- |
@@ -163,8 +175,11 @@ The capability [`main.json`](../apps/desktop/src-tauri/capabilities/main.json) g
 | `allow-open-session-file` | read a file that has a token |
 | `allow-app-version` | read the version of the app |
 | `allow-report-shown` | say that a file is drawn; heeded only by the [check of the start](#the-check-of-the-start) |
+| `allow-updates-itself` | ask whether this installation can [update itself](#updates) |
+| `helix:allow-update-check` | look for an update |
+| `helix:allow-update-install` | download and install the update found, and restart |
 
-The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json)): scripts, styles, pictures and fonts come from the app only, and nothing is loaded from the network. Inline styles are allowed, as Angular and f-flow set them at run time. `'wasm-unsafe-eval'` in `script-src` allows WebAssembly to be compiled, and `'self'` in `connect-src` lets the page fetch files of the app: both are for the parser that reads [C# files](guide/class-diagrams.md#from-c), which is part of the app and loaded only when such a file is opened. JavaScript from text (`'unsafe-eval'`) stays forbidden. [A test](../apps/desktop/scripts/content-policy.test.mjs) compares this policy and that of the [container](self-hosting.md#behind-a-proxy-with-another-path) with the expected text.
+The content security policy is on ([`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json)): scripts, styles, pictures and fonts come from the app only, and the page loads nothing from the network; the [look for an update](#updates) is made by the Rust part. Inline styles are allowed, as Angular and f-flow set them at run time. `'wasm-unsafe-eval'` in `script-src` allows WebAssembly to be compiled, and `'self'` in `connect-src` lets the page fetch files of the app: both are for the parser that reads [C# files](guide/class-diagrams.md#from-c), which is part of the app and loaded only when such a file is opened. JavaScript from text (`'unsafe-eval'`) stays forbidden. [A test](../apps/desktop/scripts/content-policy.test.mjs) compares this policy and that of the [container](self-hosting.md#behind-a-proxy-with-another-path) with the expected text.
 
 ## Closing
 

@@ -447,6 +447,9 @@ importers:
       '@gravionlabs/helix-app':
         specifier: ^23.22.0
         version: 23.22.0(ec4e9a7280f5b34d603ec1cb812356c5)
+      '@gravionlabs/helix-tauri':
+        specifier: 23.22.0
+        version: 23.22.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@gravionlabs/helix-app@23.22.0(ec4e9a7280f5b34d603ec1cb812356c5))(@tauri-apps/api@2.13.0)
       '@gravionlabs/helix-ui':
         specifier: ^23.22.0
         version: 23.22.0(118a3c50df5dc23fb8ebf0df4277b91c)
@@ -1925,6 +1928,14 @@ packages:
     peerDependencies:
       '@astrojs/starlight': ~0.43
       astro: ^7
+
+  '@gravionlabs/helix-tauri@23.22.0':
+    resolution: {integrity: sha512-o8hIvmxkzfnEi8vUTwTrUebWvwR5TSf4uBcrHHiHPY9Zg7qycSWHTo+subcOGJfiMm/0v+eJSPNdwUMizKXdIg==}
+    peerDependencies:
+      '@angular/common': '>=22'
+      '@angular/core': '>=22'
+      '@gravionlabs/helix-app': '>=0.1.0'
+      '@tauri-apps/api': '>=2'
 
   '@gravionlabs/helix-ui@23.22.0':
     resolution: {integrity: sha512-H13DtBaLU5WGZtAsjKdiV+C5HjfOTB5fPbgP8mg9CasLIOf0ybAQul6hAzULKFlTXWGZX719mzy0ZhY8IjGx0A==}
@@ -8710,6 +8721,14 @@ snapshots:
       '@astrojs/starlight': 0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@8.1.1))(astro@7.5.1(@astrojs/markdown-remark@7.4.0(supports-color@8.1.1))(@azure/identity@4.14.1(supports-color@8.1.1))(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))(supports-color@8.1.1)(typescript@6.0.3)
       '@fontsource-variable/inter': 5.3.2
       astro: 7.5.1(@astrojs/markdown-remark@7.4.0(supports-color@8.1.1))(@azure/identity@4.14.1(supports-color@8.1.1))(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1)
+
+  '@gravionlabs/helix-tauri@23.22.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@gravionlabs/helix-app@23.22.0(ec4e9a7280f5b34d603ec1cb812356c5))(@tauri-apps/api@2.13.0)':
+    dependencies:
+      '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
+      '@gravionlabs/helix-app': 23.22.0(ec4e9a7280f5b34d603ec1cb812356c5)
+      '@tauri-apps/api': 2.13.0
+      tslib: 2.9.1
 
   '@gravionlabs/helix-ui@23.22.0(118a3c50df5dc23fb8ebf0df4277b91c)':
     dependencies:

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The commands of this app for its window, and nothing of Tauri or a plugin (docs/desktop.md)",
+  "description": "The commands of this app for its window, the two of the updater of Helix, and nothing else of Tauri or a plugin (docs/desktop.md)",
   "windows": ["main"],
   "permissions": [
     "allow-open-files",
@@ -34,6 +34,9 @@
     "allow-write-session",
     "allow-open-session-file",
     "allow-app-version",
-    "allow-report-shown"
+    "allow-report-shown",
+    "allow-updates-itself",
+    "helix:allow-update-check",
+    "helix:allow-update-install"
   ]
 }

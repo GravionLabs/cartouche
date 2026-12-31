@@ -3,6 +3,7 @@ import {
   effect,
   type EnvironmentProviders,
   inject,
+  Injector,
   makeEnvironmentProviders,
   provideEnvironmentInitializer,
 } from '@angular/core';
@@ -13,8 +14,10 @@ import {
   DocumentRegistry,
   HOST,
 } from '@gravionlabs/cartouche-editor';
+import { HxUpdateService } from '@gravionlabs/helix-app';
 import { windowTitle } from '../window-title';
 import { BrowserHost } from './browser-host';
+import { provideDesktopUpdates } from './desktop-updates';
 import { type DesktopCommands, tauriCommands } from './tauri-commands';
 import { TauriHost } from './tauri-host';
 
@@ -26,7 +29,16 @@ export function provideTauriHost(
   commands: DesktopCommands = tauriCommands(),
 ): EnvironmentProviders {
   return makeEnvironmentProviders([
-    { provide: HOST, useFactory: () => new TauriHost(commands, inject(BrowserHost)) },
+    {
+      provide: HOST,
+      useFactory: () => {
+        // Looked up at the click: the service of the updates needs the documents, which need the host.
+        const injector = inject(Injector);
+        const installing = () => injector.get(HxUpdateService).state().status === 'installing';
+        return new TauriHost(ignoringMenuWhile(installing, commands), inject(BrowserHost));
+      },
+    },
+    provideDesktopUpdates(() => commands.updatesItself()),
     provideEnvironmentInitializer(() => {
       const registry = inject(DocumentRegistry);
       // A computed, so that the window is only told of a title that differs.
@@ -40,6 +52,14 @@ export function provideTauriHost(
       reportShownFiles(commands);
     }),
   ]);
+}
+
+/** The native menu is outside the page, so what makes the page take no input does not stop it. */
+function ignoringMenuWhile(busy: () => boolean, commands: DesktopCommands): DesktopCommands {
+  return {
+    ...commands,
+    watchMenu: (clicked) => commands.watchMenu((id) => (busy() ? undefined : clicked(id))),
+  };
 }
 
 /**

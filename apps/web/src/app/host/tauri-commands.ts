@@ -157,6 +157,8 @@ export interface DesktopCommands {
   setTitle(title: string): Promise<void>;
   /** The version of the desktop app. */
   appVersion(): Promise<string>;
+  /** Whether this installation can update itself: not from a `.deb`, nor in the check of its start. */
+  updatesItself(): Promise<boolean>;
   /** The canvas has drawn the elements of the file `id`, for the check of the start of the app. */
   reportShown(id: number): Promise<void>;
 }
@@ -203,5 +205,6 @@ export function tauriCommands(): DesktopCommands {
     setTitle: (title) => invoke('set_title', { title }),
     appVersion: () => invoke('app_version'),
     reportShown: (id) => invoke('report_shown', { id }),
+    updatesItself: () => invoke('updates_itself'),
   };
 }

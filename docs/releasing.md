@@ -41,7 +41,7 @@ When something fails, use "Re-run failed jobs" (for the [update files](#when-the
 
 ### Update files
 
-With these files an installed app can update itself. `tauri bundle` makes and signs them, only in a run that publishes: [`tauri.updates.conf.json`](../apps/desktop/src-tauri/tauri.updates.conf.json) switches them on, so no other build needs the key.
+With these files an installed app [updates itself](desktop.md#updates). `tauri bundle` makes and signs them, only in a run that publishes: [`tauri.updates.conf.json`](../apps/desktop/src-tauri/tauri.updates.conf.json) switches them on, so no other build needs the key.
 
 | Target | Update file | Name in `latest.json` |
 | :-- | :-- | :-- |
@@ -159,4 +159,4 @@ The next release publishes the extension. Every version, also 0.x, goes to the r
 
 ## Not part of it yet
 
-npm (#89) and the desktop app looking for an update and installing it (#50).
+npm (#89).
