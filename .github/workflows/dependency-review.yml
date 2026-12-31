@@ -57,8 +57,9 @@ jobs:
           fail-on-scopes: runtime, development, unknown
           # Licenses that ask for a notice at most.
           allow-licenses: >-
-            MIT, MIT-0, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, CC0-1.0,
-            Unlicense, BlueOak-1.0.0, Python-2.0, PSF-2.0, CC-BY-4.0, CDLA-Permissive-2.0, Zlib, BSL-1.0, Unicode-3.0
+            MIT, MIT-0, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-2-Clause-Views, BSD-3-Clause, ISC,
+            0BSD, CC0-1.0, Unlicense, BlueOak-1.0.0, Python-2.0, PSF-2.0, CC-BY-4.0, CDLA-Permissive-2.0, Zlib, BSL-1.0,
+            Unicode-3.0
           allow-dependencies-licenses: >-
             pkg:npm/%40vscode/vsce-sign,
             pkg:npm/%40vscode/vsce-sign-alpine-arm64,
