@@ -6,7 +6,15 @@
     },
     { "paths": [".nvmrc", "rust-toolchain.toml"], "why": "the version of a toolchain" },
     {
-      "paths": ["tsconfig.base.json", ".oxlintrc.json", ".oxfmtrc.json", "lint/", ".gitattributes"],
+      "paths": [
+        "tsconfig.base.json",
+        ".oxlintrc.json",
+        ".oxfmtrc.json",
+        "eslint.config.mjs",
+        "stylelint.config.mjs",
+        "lint/",
+        ".gitattributes"
+      ],
       "why": "shared configuration"
     },
     { "paths": [".github/workflows/"], "why": "what CI runs and when" },

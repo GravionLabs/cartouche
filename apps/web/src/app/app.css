@@ -104,18 +104,6 @@ hx-app-toolbar {
   height: 52px;
 }
 
-/*
- * In light, the theme's hover color of a text button is the color of this bar. Set on the buttons of
- * the bar, not on the bar, so that the dialog of New, which is inside it, does not inherit it.
- */
-hx-app-toolbar ::ng-deep .hx-button:not(cx-new-dialog *) {
-  --h-button-text-secondary-hover-background: color-mix(
-    in srgb,
-    var(--h-text-color) 6%,
-    transparent
-  );
-}
-
 /* The messages give way in a narrow window: helix-app keeps the end of the bar at its full width. */
 hx-app-toolbar ::ng-deep .hx-app-toolbar-end {
   flex-shrink: 1;

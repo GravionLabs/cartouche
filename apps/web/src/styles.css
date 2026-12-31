@@ -19,6 +19,14 @@ app-root .hx-app-toolbar-end {
   min-width: 0;
 }
 
+/*
+ * In light, the hover ground of a text button is the color of the frame, so the bar has the ground of
+ * a panel: the ground of the button is Helix's (docs/STYLEGUIDE.md).
+ */
+html:not(.app-dark) app-root .hx-app-toolbar {
+  background: var(--h-surface-panel);
+}
+
 /* A target is at least 24 by 24 px (docs/STYLEGUIDE.md); helix-app makes these 18 px high, in a bar of 22 px. */
 app-root .hx-status-bar {
   height: 24px;

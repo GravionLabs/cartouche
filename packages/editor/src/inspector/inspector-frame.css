@@ -186,7 +186,7 @@ cx-inspector-frame .ghost {
   padding: var(--h-space-1) var(--h-space-3);
   color: var(--h-text-color);
   background: transparent;
-  border: 1px solid var(--h-content-border-color);
+  border: 1px solid var(--h-border-control);
   border-radius: var(--h-border-radius-md);
   font: inherit;
   cursor: pointer;
@@ -198,7 +198,7 @@ cx-inspector-frame .ghost:hover {
 
 cx-inspector-frame .ghost.danger {
   color: var(--h-red-500);
-  border-color: color-mix(in srgb, var(--h-red-500) 30%, var(--h-content-border-color));
+  border-color: var(--h-red-500);
 }
 
 cx-inspector-frame .ghost.danger:hover {

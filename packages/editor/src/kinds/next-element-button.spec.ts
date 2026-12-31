@@ -18,7 +18,7 @@ import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { Shell } from '../shell/shell';
 import { axeFindings, smallTargets } from '../testing/axe';
-import themeCss from '../theme/theme.css' with { loader: 'text' };
+import themeCss from '../testing/theme-css';
 import { Theme, type ThemeName } from '../theme/theme';
 import { activityDiagramEditor } from './activity/activity-diagram-editor';
 import { flowchartEditor } from './flowchart/flowchart-editor';

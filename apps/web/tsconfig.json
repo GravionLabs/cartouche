@@ -13,7 +13,10 @@
         "../../packages/editor/src/kinds/sequence/index.ts"
       ],
       "@gravionlabs/cartouche-editor/testing": ["../../packages/editor/src/host/testing.ts"],
-      "@gravionlabs/cartouche-editor/theme.css": ["../../packages/editor/src/theme/theme.css"]
+      "@gravionlabs/cartouche-editor/theme.css": ["../../packages/editor/src/theme/theme.css"],
+      "@gravionlabs/cartouche-editor/high-contrast.css": [
+        "../../packages/editor/src/theme/high-contrast.css"
+      ]
     }
   },
   "angularCompilerOptions": {

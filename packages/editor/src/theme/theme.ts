@@ -22,7 +22,8 @@ export const THEME_STORAGE_KEY = 'cartouche-theme';
  * over the choice and the system and is not remembered.
  *
  * The theme shows as classes on `<html>`: `app-dark` (the dark tokens of Helix, also under high
- * contrast) and `app-high-contrast`. A program includes `theme.css` of this package for the latter.
+ * contrast) and `app-high-contrast`. A program includes `theme.css` and
+ * `high-contrast.css` of this package for the latter.
  */
 @Injectable({ providedIn: 'root' })
 export class Theme {

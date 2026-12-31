@@ -59,13 +59,10 @@ test('the top bar and the tabs have their sizes', async ({ page }) => {
     expect((await target.locator('cx-icon').first().boundingBox())!.width, id).toBe(18);
   }
 
-  // The icon is muted, and takes the color of the text under the pointer.
-  const icon = button(page, 'open').locator('cx-icon');
-  await page.mouse.move(0, 700);
-  const text = await style(button(page, 'open'), 'color');
-  expect(await style(icon, 'color')).not.toBe(text);
+  // A button under the pointer is set off from the bar.
+  const ground = await style(page.locator('hx-app-toolbar'), 'background-color');
   await button(page, 'open').hover();
-  expect(await style(icon, 'color')).toBe(text);
+  expect(await style(button(page, 'open'), 'background-color')).not.toBe(ground);
 
   const tab = page.locator('cx-document-tabs [role=tab]');
   const box = (await tab.boundingBox())!;
