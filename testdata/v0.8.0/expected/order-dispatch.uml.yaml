@@ -1,0 +1,68 @@
+kind: state-diagram
+version: 1
+name: Order dispatch
+description: A received order waits for stock, then its packing and invoice run side by side and it is dispatched when both are done.
+states:
+  - id: start
+    type: initial
+  - id: received
+    name: Received
+  - id: stock-check
+    type: choice
+  - id: backorder
+    name: Backordered
+    entry: notify the customer
+  - id: split
+    type: fork
+  - id: packing
+    name: Packing
+    do: pick and pack
+  - id: invoicing
+    name: Invoicing
+    do: issue the invoice
+  - id: merge
+    type: join
+  - id: dispatched
+    name: Dispatched
+    entry: hand over to the carrier
+  - id: end
+    type: final
+transitions:
+  - id: create
+    from: start
+    to: received
+  - id: check
+    from: received
+    to: stock-check
+    trigger: order checked
+  - id: in-stock
+    from: stock-check
+    to: split
+    guard: items are in stock
+  - id: out-of-stock
+    from: stock-check
+    to: backorder
+    guard: else
+  - id: restock
+    from: backorder
+    to: stock-check
+    trigger: stock arrives
+  - id: pack
+    from: split
+    to: packing
+  - id: invoice
+    from: split
+    to: invoicing
+  - id: packed
+    from: packing
+    to: merge
+  - id: invoiced
+    from: invoicing
+    to: merge
+  - id: ready
+    from: merge
+    to: dispatched
+  - id: close
+    from: dispatched
+    to: end
+    trigger: carrier confirms pickup

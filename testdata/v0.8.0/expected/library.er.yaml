@@ -1,0 +1,337 @@
+kind: er-diagram
+version: 1
+name: Library
+description: A library lends copies of books to its members and takes reservations and fines.
+entities:
+  - id: publisher
+    name: Publisher
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: name
+        type: text
+        unique: true
+  - id: book
+    name: Book
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: publisher_id
+        type: uuid
+        foreign: true
+      - name: language_code
+        type: text
+        foreign: true
+      - name: isbn
+        type: text
+        unique: true
+      - name: title
+        type: text
+      - name: year
+        type: integer
+        optional: true
+    color: orange
+  - id: author
+    name: Author
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: name
+        type: text
+    color: blue
+  - id: authorship
+    name: Authorship
+    attributes:
+      - name: book_id
+        type: uuid
+        key: true
+        foreign: true
+      - name: author_id
+        type: uuid
+        key: true
+        foreign: true
+      - name: position
+        type: integer
+    color: blue
+  - id: subject
+    name: Subject
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: name
+        type: text
+        unique: true
+  - id: book-subject
+    name: BookSubject
+    attributes:
+      - name: book_id
+        type: uuid
+        key: true
+        foreign: true
+      - name: subject_id
+        type: uuid
+        key: true
+        foreign: true
+  - id: language
+    name: Language
+    attributes:
+      - name: code
+        type: text
+        key: true
+      - name: name
+        type: text
+        unique: true
+  - id: branch
+    name: Branch
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: name
+        type: text
+        unique: true
+      - name: address
+        type: text
+    color: green
+  - id: copy
+    name: Copy
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: book_id
+        type: uuid
+        foreign: true
+      - name: branch_id
+        type: uuid
+        foreign: true
+      - name: barcode
+        type: text
+        unique: true
+      - name: condition
+        type: text
+    color: orange
+  - id: member
+    name: Member
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: branch_id
+        type: uuid
+        foreign: true
+      - name: card_number
+        type: text
+        unique: true
+      - name: name
+        type: text
+      - name: email
+        type: text
+        unique: true
+        optional: true
+    color: purple
+  - id: loan
+    name: Loan
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: copy_id
+        type: uuid
+        foreign: true
+      - name: member_id
+        type: uuid
+        foreign: true
+      - name: librarian_id
+        type: uuid
+        foreign: true
+      - name: lent_at
+        type: timestamp
+      - name: due_on
+        type: date
+      - name: returned_at
+        type: timestamp
+        optional: true
+    color: purple
+  - id: reservation
+    name: Reservation
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: book_id
+        type: uuid
+        foreign: true
+      - name: member_id
+        type: uuid
+        foreign: true
+      - name: reserved_at
+        type: timestamp
+    color: purple
+  - id: fine
+    name: Fine
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: loan_id
+        type: uuid
+        foreign: true
+        unique: true
+      - name: amount
+        type: decimal(8,2)
+      - name: reason
+        type: text
+  - id: payment
+    name: Payment
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: fine_id
+        type: uuid
+        foreign: true
+      - name: amount
+        type: decimal(8,2)
+      - name: paid_at
+        type: timestamp
+  - id: librarian
+    name: Librarian
+    attributes:
+      - name: id
+        type: uuid
+        key: true
+      - name: branch_id
+        type: uuid
+        foreign: true
+      - name: name
+        type: text
+    color: green
+relationships:
+  - id: publisher-books
+    from: publisher
+    to: book
+    label: publishes
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: language-books
+    from: language
+    to: book
+    label: is the language of
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: book-authorships
+    from: book
+    to: authorship
+    label: is written
+    identifying: true
+    cardinality:
+      from: one
+      to: many
+  - id: author-authorships
+    from: author
+    to: authorship
+    label: writes
+    identifying: true
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: book-subjects
+    from: book
+    to: book-subject
+    label: is about
+    identifying: true
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: subject-books
+    from: subject
+    to: book-subject
+    label: covers
+    identifying: true
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: book-copies
+    from: book
+    to: copy
+    label: exists as
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: branch-copies
+    from: branch
+    to: copy
+    label: shelves
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: branch-members
+    from: branch
+    to: member
+    label: registers
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: branch-librarians
+    from: branch
+    to: librarian
+    label: employs
+    cardinality:
+      from: one
+      to: many
+  - id: copy-loans
+    from: copy
+    to: loan
+    label: is lent in
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: member-loans
+    from: member
+    to: loan
+    label: borrows
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: librarian-loans
+    from: librarian
+    to: loan
+    label: records
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: book-reservations
+    from: book
+    to: reservation
+    label: is reserved by
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: member-reservations
+    from: member
+    to: reservation
+    label: makes
+    cardinality:
+      from: one
+      to: zero-or-many
+  - id: loan-fine
+    from: loan
+    to: fine
+    label: costs
+    cardinality:
+      from: one
+      to: zero-or-one
+  - id: fine-payments
+    from: fine
+    to: payment
+    label: is settled by
+    cardinality:
+      from: one
+      to: zero-or-many

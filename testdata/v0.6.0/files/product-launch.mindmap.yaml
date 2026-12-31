@@ -1,0 +1,47 @@
+kind: mindmap
+version: 1
+name: Product launch
+description: What has to be done before a new app goes public.
+root:
+  id: launch
+  text: Product launch
+  children:
+    - id: product
+      text: Product
+      color: blue
+      children:
+        - id: beta
+          text: Beta test
+          children:
+            - id: testers
+              text: Invite testers
+            - id: feedback
+              text: Sort the feedback
+        - id: pricing
+          text: Pricing
+    - id: marketing
+      text: Marketing
+      color: purple
+      children:
+        - id: website
+          text: Website
+        - id: announcement
+          text: Announcement
+        - id: screenshots
+          text: Screenshots for the app stores
+    - id: support
+      text: Support
+      color: green
+      children:
+        - id: help
+          text: Help pages
+        - id: contact
+          text: Contact form
+    - id: operations
+      text: Operations
+      color: orange
+      children:
+        - id: monitoring
+          text: Monitoring
+        - id: backups
+          text: Backups

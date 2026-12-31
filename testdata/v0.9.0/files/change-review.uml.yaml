@@ -1,0 +1,71 @@
+kind: activity-diagram
+version: 1
+name: Review of a change
+description: A change is merged only after its checks pass and a reviewer approves it.
+nodes:
+  - id: start
+    type: initial
+  - id: open
+    name: Open pull request
+  - id: checks
+    name: Run checks
+  - id: green
+    type: decision
+    name: Checks pass?
+  - id: review
+    name: Review the change
+  - id: verdict
+    type: decision
+    name: Verdict?
+  - id: revise
+    name: Revise the change
+  - id: merge
+    name: Merge
+  - id: close
+    name: Close pull request
+  - id: merged
+    type: final
+  - id: rejected
+    type: final
+flows:
+  - id: begin
+    from: start
+    to: open
+  - id: opened
+    from: open
+    to: checks
+  - id: checked
+    from: checks
+    to: green
+  - id: passed
+    from: green
+    to: review
+    guard: yes
+  - id: failed
+    from: green
+    to: revise
+    guard: no
+  - id: reviewed
+    from: review
+    to: verdict
+  - id: approve
+    from: verdict
+    to: merge
+    guard: approved
+  - id: changes
+    from: verdict
+    to: revise
+    guard: changes requested
+  - id: reject
+    from: verdict
+    to: close
+    guard: rejected
+  - id: revised
+    from: revise
+    to: checks
+  - id: done
+    from: merge
+    to: merged
+  - id: closed
+    from: close
+    to: rejected

@@ -1,0 +1,72 @@
+kind: data-flow-diagram
+version: 1
+name: Checkout data flow
+description: Where the data of an order goes, from the shopper to the database and the payment provider.
+direction: left-right
+elements:
+  - id: shopper
+    type: external
+    name: Shopper
+    position:
+      x: 0
+      y: 200
+  - id: cloud
+    type: boundary
+    name: Cloud account
+  - id: shop
+    name: Take the order
+    description: Open to the internet.
+    position:
+      x: 440
+      y: 200
+    parent: cloud
+  - id: private
+    type: boundary
+    name: Private network
+    parent: cloud
+  - id: charge
+    name: Charge the card
+    position:
+      x: 900
+      y: 200
+    parent: private
+  - id: orders
+    type: store
+    name: Orders
+    description: Encrypted at rest.
+    position:
+      x: 900
+      y: 460
+    parent: private
+  - id: provider
+    type: external
+    name: Payment provider
+    position:
+      x: 1400
+      y: 200
+flows:
+  - id: order
+    from: shopper
+    to: shop
+    text: address, cart
+    protocol: HTTPS
+  - id: confirmation
+    from: shop
+    to: shopper
+    text: order number
+    protocol: HTTPS
+  - id: pay
+    from: shop
+    to: charge
+    text: card token, amount
+    protocol: mTLS
+  - id: save
+    from: charge
+    to: orders
+    text: order
+    protocol: SQL over TLS
+  - id: charge-card
+    from: charge
+    to: provider
+    text: card token, amount
+    protocol: HTTPS
