@@ -1,0 +1,33 @@
+/*
+ * The high contrast theme, which Helix does not have: it sets the colors of controls itself, so
+ * `stylelint.config.mjs` allows that for this file. It is included after `theme.css`.
+ */
+/* High contrast is the dark set with black grounds, white lines and a yellow main color. */
+:root.app-dark.app-high-contrast {
+  --h-surface-panel: #000000;
+  --h-surface-card: #000000;
+  --h-surface-overlay: #000000;
+  --h-surface-frame: #000000;
+  --h-surface-hover: #262626;
+  --h-text-color: #ffffff;
+  --h-text-hover-color: #ffffff;
+  --h-text-muted-color: #e0e0e0;
+  --h-text-hover-muted-color: #ffffff;
+  --h-border-panel: #ffffff;
+  --cx-card-border-color: #ffffff;
+  --h-form-field-background: #000000;
+  --h-form-field-border-color: #ffffff;
+  --h-form-field-color: #ffffff;
+  --h-primary-color: #ffd60a;
+  --h-primary-contrast-color: #000000;
+  --h-primary-hover-color: #ffe566;
+  --h-primary-active-color: #fff0a3;
+  --h-highlight-background: #3d3300;
+  --h-highlight-color: #ffffff;
+  --h-tabbar-background: #000000;
+  --h-button-text-secondary-color: #ffffff;
+  --h-button-text-secondary-hover-background: #262626;
+  --h-button-text-secondary-active-background: #333333;
+  /* A dark shadow does not show on black: a light glow does. */
+  --cx-float-shadow: 0 0 12px rgb(255 255 255 / 35%);
+}

@@ -1,4 +1,4 @@
-// The check of the size of AGENTS.md and its reference files, on repositories made for it.
+// The check of the size of every AGENTS.md, on repositories made for it.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,56 +22,43 @@ function check(files) {
   return spawnSync(process.execPath, [script, repo], { encoding: 'utf8' });
 }
 
-const naming = 'Before a release, read `docs/agents-md-refs/release.md`.\n';
-const ref = 'docs/agents-md-refs/release.md';
-
-void test('files of 8,000 characters that are named pass', () => {
+void test('a root file of 8,000 characters and a nested one of 2,000 pass', () => {
   const { status, stderr } = check({
-    'AGENTS.md': naming.padEnd(8000, 'é'),
-    [ref]: '𝄞'.repeat(8000),
-    'packages/a/AGENTS.md': naming,
-    [`packages/a/${ref}`]: 'x',
+    'AGENTS.md': 'é'.repeat(8000),
+    'packages/a/AGENTS.md': '𝄞'.repeat(2000),
   });
   assert.equal(status, 0, stderr);
 });
 
-void test('an AGENTS.md or a reference file over the limit fails and says what to do', () => {
-  const long = 'x'.repeat(8001);
-  for (const [file, todo] of [
-    ['AGENTS.md', /Move what only some tasks need to docs\/agents-md-refs\/<topic>\.md/],
-    ['packages/a/AGENTS.md', /Move what only some tasks need/],
-    [ref, /Split it by topic/],
+void test('an AGENTS.md over its limit fails and names the limit', () => {
+  for (const [file, length, limit] of [
+    ['AGENTS.md', 8001, 8000],
+    ['packages/a/AGENTS.md', 2001, 2000],
   ]) {
-    const files = { 'AGENTS.md': naming, [ref]: 'x' };
-    files[file] = file === 'AGENTS.md' ? naming + long : long;
-    const { status, stderr } = check(files);
+    const { status, stderr } = check({ 'AGENTS.md': 'x', [file]: 'x'.repeat(length) });
     assert.equal(status, 1, file);
-    assert.ok(stderr.includes(`error: ${file} has `), stderr);
-    assert.match(stderr, /at most 8000 are allowed/);
-    assert.match(stderr, todo);
+    assert.ok(stderr.includes(`error: ${file} has ${length} characters`), stderr);
+    assert.ok(stderr.includes(`at most ${limit} are allowed`), stderr);
   }
 });
 
-void test('a reference file that its AGENTS.md does not name fails and says what to do', () => {
-  const nested = `packages/a/${ref}`;
-  for (const { files, message } of [
-    {
-      files: { 'AGENTS.md': 'No file named.\n', [ref]: 'x' },
-      message: `AGENTS.md does not name ${ref}.`,
-    },
-    // The file of a nested one with the same name is another file.
-    {
-      files: { 'AGENTS.md': `read ${nested}\n`, [ref]: 'x' },
-      message: `AGENTS.md does not name ${ref}.`,
-    },
-    {
-      files: { 'AGENTS.md': 'x', 'packages/a/AGENTS.md': 'x', [nested]: 'x' },
-      message: `packages/a/AGENTS.md does not name ${nested}.`,
-    },
-  ]) {
-    const { status, stderr } = check(files);
-    assert.equal(status, 1, stderr);
-    assert.ok(stderr.includes(`error: ${message} Add the line "Before`), stderr);
+void test('an AGENTS.md of a fixture, a template or a skill is not counted', () => {
+  const long = 'x'.repeat(8001);
+  const { status, stderr } = check({
+    'AGENTS.md': 'x',
+    'packages/a/test/fixtures/AGENTS.md': long,
+    'templates/vault/AGENTS.md': long,
+    'testdata/vault/AGENTS.md': long,
+    'skills/a/references/AGENTS.md': long,
+  });
+  assert.equal(status, 0, stderr);
+});
+
+void test('a folder docs/agents-md-refs fails, also a nested one', () => {
+  for (const file of ['docs/agents-md-refs/release.md', 'packages/a/docs/agents-md-refs/x.txt']) {
+    const { status, stderr } = check({ 'AGENTS.md': 'x', [file]: 'x' });
+    assert.equal(status, 1, file);
+    assert.ok(stderr.includes(`error: ${file} is a reference file for agents. Delete it`), stderr);
   }
 });
 

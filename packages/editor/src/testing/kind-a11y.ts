@@ -8,7 +8,7 @@ import { Selection } from '../documents/view-state';
 import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { Shell } from '../shell/shell';
-import themeCss from '../theme/theme.css' with { loader: 'text' };
+import themeCss from './theme-css';
 import { Theme, type ThemeName } from '../theme/theme';
 import { axeFindings, smallTargets } from './axe';
 

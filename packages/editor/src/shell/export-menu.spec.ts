@@ -12,7 +12,7 @@ import { HOST } from '../host/host-token';
 import { MemoryHost } from '../host/memory-host';
 import { axeFindings, smallTargets } from '../testing/axe';
 import { MemoryStorage, provideMemoryStorage } from '../testing/memory-storage';
-import themeCss from '../theme/theme.css' with { loader: 'text' };
+import themeCss from '../testing/theme-css';
 import { Theme, type ThemeName } from '../theme/theme';
 import { type PngOptions, SVG_TO_PNG } from './png';
 import { TestingProgram } from './testing-program';

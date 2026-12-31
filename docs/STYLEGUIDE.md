@@ -10,6 +10,14 @@ The decisions about the frame are in [ADR 0016](adr/0016-application-frame.md).
 
 - The theme is light, dark or high contrast, chosen or following the system, set by `Theme` of `packages/editor`; a color of app CSS reads in all three.
 
+- No app CSS sets the color of a Helix control; `helix-lint`, part of `pnpm lint`, reports one. The exceptions are the high contrast theme (`packages/editor/src/theme/high-contrast.css`) and the colors of VS Code (`apps/vscode/src/webview/styles.css`), each a `helixAllow` entry of `stylelint.config.mjs` with its reason.
+
+## Tests of the contrast of controls
+
+- axe does not measure the border or the ground of a control; `apps/web/e2e/contrast.spec.ts` does, with the check of Helix, on the views of `contrast.views.ts` in light, dark and high contrast. It runs with `pnpm --filter @gravionlabs/cartouche-web e2e contrast` after `pnpm build`, and in CI with the browser tests.
+- A finding is fixed. One that stays is an entry of `apps/web/e2e/contrast-baseline.json`: its key is the last step of the control's selector, with a `reason` that says why the control is still told apart, and `found` with the number of findings per view in light, dark and high contrast. More findings than listed fail, and so do fewer: a stale entry is removed.
+- A new dialog, menu or form of the web app gets its view in `contrast.views.ts`.
+
 ## Components
 
 - The frame (shell, sidebar, palette, settings) is composed in `apps/web`. `packages/editor` imports neither `@gravionlabs/helix-app` nor anything of Tauri; it offers components and services that the frame places.

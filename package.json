@@ -9,7 +9,8 @@
     "pages": "node apps/site/scripts/build-pages.mjs",
     "build": "pnpm -r --filter '!@gravionlabs/cartouche-desktop' --filter '!cartouche-workspace' --if-present run build",
     "test": "pnpm -r --if-present run test",
-    "lint": "oxlint && node lint-probe/check.mjs",
+    "lint": "oxlint && node lint-probe/check.mjs && pnpm run lint:helix && node lint-probe/helix.mjs",
+    "lint:helix": "eslint apps/web/src apps/vscode/src packages/editor/src && stylelint \"{apps/web,apps/vscode,packages/editor}/{src,media}/**/*.{css,ts}\" --ignore-pattern \"**/*.spec.ts\" --ignore-pattern \"**/generated/**\"",
     "typecheck": "pnpm -r --if-present run typecheck",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -17,10 +18,18 @@
     "perf": "pnpm -r --workspace-concurrency=1 --if-present run perf"
   },
   "devDependencies": {
+    "@angular-eslint/template-parser": "^22.9.0",
+    "@gravionlabs/helix-lint": "^23.24.0",
+    "angular-eslint": "^22.9.0",
+    "eslint": "^10.17.0",
     "oxfmt": "0.84.0",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",
+    "postcss": "^8.5.35",
+    "postcss-safe-parser": "^7.1.0",
+    "stylelint": "^18.3.0",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   }
 }

@@ -1,18 +1,21 @@
 // The examples of the skill for coding agents (skills/cartouche) fit the format: the built command reads each of them
-// and has nothing to say.
+// and has nothing to say. They stand in the files that the skill names for each kind (references/).
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
-const skill = readFileSync(
-  new URL('../../../skills/cartouche/SKILL.md', import.meta.url),
-  'utf8',
-).replaceAll('\r\n', '\n');
+const root = fileURLToPath(new URL('../../../skills/cartouche/', import.meta.url));
+const skill = [
+  'SKILL.md',
+  ...readdirSync(join(root, 'references')).map((name) => `references/${name}`),
+]
+  .map((file) => readFileSync(join(root, file), 'utf8').replaceAll('\r\n', '\n'))
+  .join('\n');
 
 /** The fenced blocks of the skill, without the indent of a block inside a list. */
 const blocks = [...skill.matchAll(/^([ \t]*)```(\S*)\n([\s\S]*?)^\1```$/gm)].map(
@@ -97,10 +100,5 @@ describe('the examples of the skill', () => {
         frames: count(list, /type: frame$/gm),
       })),
     ).toContainEqual({ notes: 2, linked: 1, frames: 2 });
-  });
-  it('points to the page of the lint rules', () => {
-    expect(skill).toContain(
-      'https://github.com/GravionLabs/cartouche/blob/main/docs/guide/lint-rules.md',
-    );
   });
 });

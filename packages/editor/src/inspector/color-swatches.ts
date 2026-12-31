@@ -49,7 +49,8 @@ import { NODE_COLORS, type NodeColor } from '@gravionlabs/cartouche-format';
       width: 24px;
       height: 24px;
       padding: 0;
-      border: 2px solid transparent;
+      /* A pale color is hardly seen on the panel without a line (WCAG 1.4.11). */
+      border: 1px solid var(--h-border-control);
       border-radius: 50%;
       cursor: pointer;
     }
@@ -64,7 +65,6 @@ import { NODE_COLORS, type NodeColor } from '@gravionlabs/cartouche-format';
         var(--h-content-border-color) 4px,
         var(--h-content-border-color) 5px
       );
-      border-color: var(--h-content-border-color);
     }
     .swatch[aria-checked='true'],
     .custom.active {

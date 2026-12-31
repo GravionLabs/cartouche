@@ -324,7 +324,7 @@
     "@gravionlabs/cartouche-markdown": "workspace:*",
     "@gravionlabs/cartouche-mindmap": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
-    "@gravionlabs/helix-ui": "^23.22.0",
+    "@gravionlabs/helix-ui": "^23.24.0",
     "@ngrx/signals": "^22.0.1",
     "@resvg/resvg-wasm": "~2.6.2",
     "rxjs": "~7.8.2",

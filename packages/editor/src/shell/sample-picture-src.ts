@@ -2,7 +2,7 @@ import type { SamplePicture } from '../documents/editor-kind';
 import type { ThemeName } from '../theme/theme';
 
 /**
- * The colors of a dark drawing under high contrast, as `theme.css` sets them: black grounds, white
+ * The colors of a dark drawing under high contrast, as `high-contrast.css` sets them: black grounds, white
  * lines and a yellow main color.
  */
 const HIGH_CONTRAST: Readonly<Record<string, string>> = {
