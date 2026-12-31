@@ -1,6 +1,6 @@
 {
   "name": "cartouche",
-  "description": "Write, check and export UML class, sequence, state, activity, component, use case and deployment diagrams (*.uml.yaml), entity-relationship diagrams (*.er.yaml), C4 context and container diagrams (*.c4.yaml), mind maps (*.mindmap.yaml), flowcharts (*.flow.yaml) and data flow diagrams (*.dfd.yaml) with the cartouche command.",
+  "description": "Write, check, compare and export diagrams kept as YAML files with the cartouche command: UML, entity-relationship, C4, data flow, mind map and flowchart.",
   "author": {
     "name": "GravionLabs",
     "url": "https://github.com/GravionLabs"

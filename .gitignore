@@ -4,11 +4,11 @@ dist/
 /git-cliff/
 /.worktrees/
 
-# local agent state: only the installed skills and the project config are tracked
+# local agent state: only the project config and the lessons are tracked
 /.agents/*
-!/.agents/skills/
 !/.agents/config.json
 !/.agents/lessons/
+/.claude/skills/
 /.claude/worktrees/
 
 # copied from assets/icon by apps/web/copy-icons.mjs

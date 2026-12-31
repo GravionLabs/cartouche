@@ -42,7 +42,9 @@ describe('the samples the new dialog lists', () => {
       editors.flatMap(({ samples }) => samples!.map((s) => s.load())),
     );
 
-    expect([...listed].sort()).toEqual([...files].sort());
+    expect([...listed].sort(), 'add each file of samples/ to the samples.ts of its kind').toEqual(
+      [...files].sort(),
+    );
   });
 
   // The id is what a link names (`?sample=<id>`), and the site builds those links from the files.

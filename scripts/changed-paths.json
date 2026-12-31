@@ -294,7 +294,6 @@
       "paths": [
         "SECURITY.md",
         "GitVersion.yml",
-        "skills-lock.json",
         ".claude-plugin/",
         ".devcontainer/",
         ".editorconfig",
