@@ -1,6 +1,6 @@
 # ADR 0122: Code scanning stays the default setup, and a review of dependencies on every pull request
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 - Issues: #122
 
