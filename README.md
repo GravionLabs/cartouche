@@ -22,7 +22,7 @@ An open-source visual editor that keeps each diagram as a YAML file in git.
 | Command line | [`cartouche`](docs/guide/install.md#command-line): `lint`, `export`, `convert` and `diff` |
 | Container image | [the web app on your machine](docs/self-hosting.md), `ghcr.io/gravionlabs/cartouche` |
 
-It is at an early stage: there is no package on npm yet. The extension is in the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=gravionlabs.cartouche-vscode).
+It is at an early stage: there is no package on npm yet. The extension is in the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=gravionlabs.cartouche-vscode). [What stays stable](docs/guide/stability.md) says what you can rely on from 1.0 on.
 
 ## Diagrams
 
