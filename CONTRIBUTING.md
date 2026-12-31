@@ -1,6 +1,6 @@
 # Contributing to Cartouche
 
-[README.md](README.md) says what Cartouche is. [AGENTS.md](AGENTS.md) holds the rules that every task needs, for people and coding agents alike, and names the files in [docs/agents-md-refs/](docs/agents-md-refs/) that hold the others; this page is the way in. Report a vulnerability privately, as the [security policy](SECURITY.md) says, never in a public issue.
+[README.md](README.md) says what Cartouche is. [AGENTS.md](AGENTS.md) holds the rules that every task needs, for people and coding agents alike; an `AGENTS.md` in a folder holds the rules for the work in it. This page is the way in. Report a vulnerability privately, as the [security policy](SECURITY.md) says, never in a public issue.
 
 Docs, issues, commits and code are written in US English.
 
@@ -83,7 +83,7 @@ Every change of code comes with tests. Before a commit, run the tests of what yo
 scripts/verify.sh --changed --local
 ```
 
-It runs what your change reaches and leaves the rest to CI (the head of [the script](scripts/verify.sh) describes the forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format and the size of `AGENTS.md`, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium (its main path also in Firefox and WebKit) the packed package in Chromium and the extension in VS Code, and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in five parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browsers and the VS Code it downloads in caches named by their versions. What the browser tests need on a machine is in [docs/agents-md-refs/browser-tests.md](docs/agents-md-refs/browser-tests.md). `pnpm format` fixes the format of all files except Markdown.
+It runs what your change reaches and leaves the rest to CI (the head of [the script](scripts/verify.sh) describes the forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format and the size of `AGENTS.md`, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium (its main path also in Firefox and WebKit) the packed package in Chromium and the extension in VS Code, and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in five parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browsers and the VS Code it downloads in caches named by their versions. `pnpm format` fixes the format of all files except Markdown.
 
 To run one part on a machine, for example the one that failed in CI:
 

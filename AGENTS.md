@@ -14,9 +14,5 @@ The gate is `scripts/verify.sh --changed --local`; the head of the script descri
 
 ## Read before
 
-- Before adding a package, app, directory or dependency, read `docs/agents-md-refs/workspace.md`.
-- Before adding a kind of diagram or changing a format or the command `cartouche`, read `docs/agents-md-refs/kinds.md`.
-- Before changing UI or using the icon, read `docs/agents-md-refs/ui.md`.
-- Before writing an ADR, read `docs/agents-md-refs/adr.md`.
-- Before running or changing the browser tests of the web app, read `docs/agents-md-refs/browser-tests.md`.
+- Before changing UI, read `docs/STYLEGUIDE.md` and the base guide it names.
 - Before changing `apps/vscode` or running its tests, read `apps/vscode/DEVELOPING.md`.
