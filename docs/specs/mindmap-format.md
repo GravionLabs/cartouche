@@ -132,7 +132,7 @@ A tree has at most **49 levels of branches** below the root: the children of the
 - A note without `to`, or with an empty one, and one with a `position` are errors. Whether `to` and `around` name a node that exists is a matter of [validation](#validation).
 - An optional text that is empty is the same as an absent one. A required text must not be empty.
 - A newer `version` is refused with a request to update Cartouche.
-- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+- Version 1 only gains optional fields and values, also from Cartouche 1.0 on; a breaking change raises `version` ([ADR 1134](../adr/1134-formats-from-1-0-on.md)). So a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
 ## Validation
 

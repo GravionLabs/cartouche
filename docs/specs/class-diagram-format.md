@@ -295,7 +295,7 @@ The Markdown page of every kind with notes or frames ends with a section "Notes 
 - Whether `package`, `parent`, `from`, `to` and `around` name something that exists is not a matter of the format: such a diagram opens, and validation reports it.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
-- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+- Version 1 only gains optional fields and values, also from Cartouche 1.0 on; a breaking change raises `version` ([ADR 1134](../adr/1134-formats-from-1-0-on.md)). So a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
 ## Validation
 

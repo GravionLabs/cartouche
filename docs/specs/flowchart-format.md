@@ -157,7 +157,7 @@ A `dotted` or `thick` line is drawn as such, and an arrow is drawn where `arrow`
 - What `parent`, `from`, `to` and `around` name is not checked while reading: neither that it exists, nor that a parent is a group, nor that groups do not lie in each other in a circle, nor that a line does not lead into its own group. Such a diagram opens and has [findings](#findings).
 - An optional text that is empty is the same as an absent one. A required text must not be empty.
 - A newer `version` is refused with a request to update Cartouche.
-- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+- Version 1 only gains optional fields and values, also from Cartouche 1.0 on; a breaking change raises `version` ([ADR 1134](../adr/1134-formats-from-1-0-on.md)). So a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
 ## Findings
 

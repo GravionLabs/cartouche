@@ -20,7 +20,7 @@ The owner decided on 2026-12-26:
 5. A node has a **free text `stereotype`** instead of fixed types.
 6. There are **two relations**, each with an optional text: a `communication-path` between nodes and a `depends-on` between artifacts.
 7. There are **no properties** such as replicas or region; the `description` carries them.
-8. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows until Cartouche 1.0.
+8. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows, also from Cartouche 1.0 on ([ADR 1134](1134-formats-from-1-0-on.md)).
 
 Further, as for component diagrams:
 

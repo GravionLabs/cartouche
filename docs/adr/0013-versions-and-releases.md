@@ -1,6 +1,6 @@
 # ADR 0013: Versions and releases
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-25
 - Issues: #128, #49, #89, #129
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0004](0004-desktop-shell.md)
