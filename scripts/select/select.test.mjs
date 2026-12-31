@@ -79,7 +79,7 @@ void test('packages/drawing reaches every package that depends on it', () => {
   }
   assert.deepEqual(
     [...selection.e2e].toSorted((a, b) => a.localeCompare(b)),
-    ['apps/vscode', 'apps/web'],
+    ['apps/vscode', 'apps/web', 'packages/cartouche'],
   );
 });
 

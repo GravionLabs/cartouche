@@ -10,4 +10,7 @@ import '@gravionlabs/cartouche-markdown';
 import '@gravionlabs/cartouche-editor'; // forbidden
 import '@gravionlabs/cartouche-editor-protocol'; // forbidden
 import '@gravionlabs/cartouche'; // forbidden
+import '@gravionlabs/cartouche/viewer';
+import '@gravionlabs/cartouche/viewer/angular'; // forbidden
+import '@gravionlabs/cartouche/remark'; // forbidden
 import '@gravionlabs/cartouche-drawing'; // forbidden

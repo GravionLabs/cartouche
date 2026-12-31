@@ -643,8 +643,12 @@
           {
             "patterns": [
               {
-                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-code|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche|@gravionlabs/cartouche-viewer)(/|$)",
+                "regex": "^(@gravionlabs/cartouche-drawing|@gravionlabs/cartouche-editor|@gravionlabs/cartouche-code|@gravionlabs/cartouche-editor-protocol|@gravionlabs/cartouche-viewer)(/|$)",
                 "message": "Not allowed by the import directions of ADR 0001."
+              },
+              {
+                "regex": "^@gravionlabs/cartouche($|/([^v]|viewer/))",
+                "message": "The site imports only the entry /viewer of the published package (ADR 0001)."
               },
               {
                 "regex": "^(\\.\\./)+(apps|packages)/|^(\\.\\./){2,}(format|drawing|uml|er|c4|mindmap|flowchart|dfd|code|markdown|editor|editor-protocol|cartouche|viewer|web|vscode|desktop|site)/",

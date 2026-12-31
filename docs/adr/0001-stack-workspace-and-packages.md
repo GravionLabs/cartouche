@@ -107,3 +107,4 @@ Reused from Ariadne: the parts of its core that are not about sagas (YAML limits
 - **Published.** Still only `@gravionlabs/cartouche`. Beside the functions and the command it offers the entries `/viewer` (the element) and `/viewer/angular` (the wrapper), with Angular as an optional peer dependency.
 - **No Angular and no DOM** holds for `format`, `uml`, the functions and the command of `cartouche`. The viewer uses the DOM, and its wrapper Angular.
 - The viewer is a program of its own and registers the kinds in its `kinds.ts`.
+- `apps/site` may import the published entry `@gravionlabs/cartouche/viewer`, and no other of that package: its demo page shows the viewer as a reader gets it.

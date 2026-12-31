@@ -89,6 +89,11 @@
       "why": "their tests and the browser tests of the web app open the examples"
     },
     {
+      "paths": ["docs/guide/viewer.md"],
+      "tests": ["packages/cartouche"],
+      "why": "its browser test runs the page and the script of the guide"
+    },
+    {
       "paths": ["docs/guide/shortcuts.md"],
       "tests": ["packages/editor"],
       "why": "compared with the shortcuts of the editor"
@@ -280,6 +285,7 @@
   ],
   "browser_tests": {
     "apps/web": "apps/web/e2e/",
-    "apps/vscode": "apps/vscode/test/"
+    "apps/vscode": "apps/vscode/test/",
+    "packages/cartouche": "packages/cartouche/test/browser/"
   }
 }
