@@ -37,6 +37,7 @@ export const files = {
   'apps/desktop/src-tauri/tauri.macos.conf.json': { desktop: [macArm, macIntel] },
   'apps/desktop/src-tauri/tauri.windows.conf.json': { desktop: [windows] },
   'apps/desktop/src-tauri/tauri.linux.conf.json': { desktop: [linux] },
+  'apps/desktop/src-tauri/tauri.updates.conf.json': { desktop },
   'apps/desktop/src-tauri/icons/**': { desktop },
   'apps/desktop/linux/**': { desktop: [linux] },
   'apps/desktop/scripts/check-deb.mjs': { desktop: [linux] },

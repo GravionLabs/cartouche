@@ -7,6 +7,7 @@
 | What | Where |
 | :-- | :-- |
 | the [desktop app](desktop.md#installers) for macOS, Windows and Linux | GitHub release |
+| the [update files](#update-files) of the desktop app, each with its signature, and `latest.json` | GitHub release |
 | the VS Code extension, `cartouche-vscode-<version>.vsix` | GitHub release; the same file on the Visual Studio Marketplace and Open VSX, once [their secrets](#publish-the-extension-to-the-stores) are set |
 | the command, `gravionlabs-cartouche-<version>.tgz`, and the same file as `cartouche.tgz` | GitHub release |
 | `SHA256SUMS`, with an attestation of each file it lists, and the list of the dependencies, `sbom.spdx.json` | GitHub release |
@@ -36,7 +37,31 @@ Each commit is one entry. Its type chooses the group, and the groups are in this
 4. The extension of the release goes to the Visual Studio Marketplace and to Open VSX, each in its own job ([ADR 0129](adr/0129-extension-stores.md)). A store without its secret is skipped with a notice.
 5. Beside them, the job "Check what users get" tries the release as a user does, with [`scripts/check-release.sh`](../scripts/check-release.sh): it pulls the image of the version without a login and starts it, installs the command from the [address of the guide](guide/command-line.md#install) and compares `cartouche --version` with the tag, and verifies the checksum and the attestation of every file that `SHA256SUMS` lists. `SHA256SUMS` itself and the image have no attestation.
 
-When something fails, use "Re-run failed jobs": before step 3 there is no release and no tag. When a store fails, the release is out already; the second run publishes only what the store does not have. It takes the file of the first run, which is kept for seven days; after that the next release publishes. A tag cannot be moved or deleted, so a bad release is followed by a new one.
+When something fails, use "Re-run failed jobs" (for the [update files](#when-the-update-files-fail) see below): before step 3 there is no release and no tag. When a store fails, the release is out already; the second run publishes only what the store does not have. It takes the file of the first run, which is kept for seven days; after that the next release publishes. A tag cannot be moved or deleted, so a bad release is followed by a new one.
+
+### Update files
+
+With these files an installed app can update itself. `tauri bundle` makes and signs them, only in a run that publishes: [`tauri.updates.conf.json`](../apps/desktop/src-tauri/tauri.updates.conf.json) switches them on, so no other build needs the key.
+
+| Target | Update file | Name in `latest.json` |
+| :-- | :-- | :-- |
+| macOS, Apple silicon | `Cartouche_<version>_aarch64.app.tar.gz` | `darwin-aarch64` |
+| macOS, Intel | `Cartouche_<version>_x64.app.tar.gz` | `darwin-x86_64` |
+| Windows | `Cartouche_<version>_x64-setup.exe`, the installer itself | `windows-x86_64` |
+| Linux, AppImage | `Cartouche_<version>_amd64.AppImage`, the AppImage itself | `linux-x86_64-appimage` |
+
+Beside each file lies its signature, `<file>.sig`. `latest.json` has the version and, for each target, the address of the file in this release and the signature. [`scripts/update-files.mjs`](../scripts/update-files.mjs) writes it, and all of these files are in `SHA256SUMS`. There is no `linux-x86_64`: an app installed from the `.deb` would take that entry, and get the AppImage as its update.
+
+The app looks at `releases/latest/download/latest.json` and trusts only the public key in `plugins.updater` of [`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json). The script verifies each signature against that key twice: in the job of each installer, before anything is public, and in the job that publishes the release, before it does.
+
+### When the update files fail
+
+Nothing is released yet. The message names the file or the secret:
+
+- **Missing for the signature of the update files**: a [secret](#sign-the-update-files) is not set. Set it, then "Re-run failed jobs".
+- **is signed with another key**: `TAURI_SIGNING_PRIVATE_KEY` is not the key of `plugins.updater.pubkey`. Set the right one from the password manager, then "Re-run failed jobs". Never change the public key to make it fit: apps that are installed trust only the old one.
+- **failed to decode secret key**, from `tauri bundle`: the key is damaged or `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` is not its password. Set both again, then "Re-run failed jobs".
+- **does not fit its signature**, **is signed as version …**, **is missing** or **tauri bundle made no …**: a build went wrong. When "Re-run all jobs" gives the same, Tauri names or signs its files differently now, and `scripts/update-files.mjs` has to follow.
 
 ### When the check of the release fails
 
@@ -104,6 +129,19 @@ Without the secrets the run warns, and the app is not signed. With all six it is
 gh secret set APPLE_CERTIFICATE --repo GravionLabs/cartouche   # asks for the value
 ```
 
+### Sign the update files
+
+A release needs both secrets and fails without them. Only the step that packs the installers gets them, and only in a run that publishes:
+
+`TAURI_SIGNING_PRIVATE_KEY` (the content of the key file), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+
+```sh
+gh secret set TAURI_SIGNING_PRIVATE_KEY --repo GravionLabs/cartouche   # asks for the value
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --repo GravionLabs/cartouche
+```
+
+The key was made with `tauri signer generate` (#764) and belongs to this app alone. It and its password are also in the password manager of the owner. When they are lost, no installed app can be updated any more: a new key needs a new public key in `tauri.conf.json`, and every user has to install the next version by hand.
+
 ### Publish the extension to the stores
 
 Both stores know the extension as `gravionlabs.cartouche-vscode`. The publisher and the namespace are shared with Ariadne, so they are made once.
@@ -121,4 +159,4 @@ The next release publishes the extension. Every version, also 0.x, goes to the r
 
 ## Not part of it yet
 
-npm (#89) and updates inside the desktop app (#50).
+npm (#89) and the desktop app looking for an update and installing it (#50).
