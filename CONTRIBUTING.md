@@ -144,3 +144,4 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0993: class diagrams from source code](docs/adr/0993-class-diagrams-from-code.md)
 - [1011: bends of lines](docs/adr/1011-bends-of-lines.md)
 - [1017: opening the diagram a reference names](docs/adr/1017-open-a-referenced-diagram.md)
+- [1134: how the formats change from Cartouche 1.0 on](docs/adr/1134-formats-from-1-0-on.md)

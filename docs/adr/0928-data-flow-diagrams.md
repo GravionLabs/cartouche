@@ -27,7 +27,7 @@ Further, settled with the format:
 7. What `parent`, `from` and `to` name is not checked while reading, so that such a diagram can be opened and repaired.
 8. Which boundaries a flow crosses is **not a field**. It follows from where its ends lie, so the file cannot contradict itself.
 9. The diagram has the optional `direction` and `spacing` of the other kinds with a layout.
-10. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows until Cartouche 1.0.
+10. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows, also from Cartouche 1.0 on ([ADR 1134](1134-formats-from-1-0-on.md)).
 
 ## Amendment to ADR 0001
 

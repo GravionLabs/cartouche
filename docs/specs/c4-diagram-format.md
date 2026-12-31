@@ -146,7 +146,7 @@ The list `annotations` holds notes and colored frames around a group of elements
 - Whether `parent`, `from`, `to` and `around` name something that exists, and something of a fitting type, is not checked while reading: such a diagram opens, with [findings](#findings).
 - An optional text that is empty is otherwise the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
-- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+- Version 1 only gains optional fields and values, also from Cartouche 1.0 on; a breaking change raises `version` ([ADR 1134](../adr/1134-formats-from-1-0-on.md)). So a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
 ## Findings
 

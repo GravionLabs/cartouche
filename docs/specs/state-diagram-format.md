@@ -197,7 +197,7 @@ The text alternative of the picture says how many notes and frames it shows. [`c
 - Whether `parent`, `from` and `to` name something that exists is not a matter of the format, and neither is whether states lie in each other in a circle: such a diagram opens.
 - An optional text that is empty is the same as an absent one.
 - A newer `version` is refused with a request to update Cartouche.
-- Version 1 only gains optional fields and values until Cartouche 1.0, so a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
+- Version 1 only gains optional fields and values, also from Cartouche 1.0 on; a breaking change raises `version` ([ADR 1134](../adr/1134-formats-from-1-0-on.md)). So a file of an earlier release stays readable, and a file with a newer field needs a newer Cartouche.
 
 ## Validation
 
