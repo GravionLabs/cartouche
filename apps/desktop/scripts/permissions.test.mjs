@@ -37,16 +37,26 @@ const hostSources = readdirSync(host, { recursive: true, withFileTypes: true })
 const handled = registered(read('../src-tauri/src/main.rs'));
 const built = [...read('../src-tauri/build.rs').matchAll(/^ {4}"(\w+)",$/gm)].map((m) => m[1]);
 const granted = JSON.parse(read('../src-tauri/capabilities/main.json')).permissions;
-const documented = [...read('../../../docs/desktop.md').matchAll(/^\| `(allow-[\w-]+)` \|/gm)].map(
-  (m) => m[1],
-);
+const documented = [
+  ...read('../../../docs/desktop.md').matchAll(/^\| `((?:helix:)?allow-[\w-]+)` \|/gm),
+].map((m) => m[1]);
+// The only permissions of a plugin. Its default set would also read and write files.
+const updater = ['helix:allow-update-check', 'helix:allow-update-install'];
 const permissions = handled.map((command) => `allow-${command.replaceAll('_', '-')}`);
 
 void test('every command of the app is declared, permitted and documented', () => {
   assert.ok(handled.length > 0);
   assert.deepEqual(built, handled);
-  assert.deepEqual(granted, permissions);
-  assert.deepEqual(documented, permissions);
+  assert.deepEqual(granted, [...permissions, ...updater]);
+  assert.deepEqual(documented, [...permissions, ...updater]);
+});
+
+void test('the crate and the package of the updater are of the same version of Helix', () => {
+  const tag = /^tauri-plugin-helix = .*tag = "v([\d.]+)"/m.exec(
+    read('../src-tauri/Cargo.toml'),
+  )?.[1];
+  const web = JSON.parse(read('../../web/package.json'));
+  assert.equal(tag, web.dependencies['@gravionlabs/helix-tauri']);
 });
 
 void test('every command the web app invokes is registered', () => {

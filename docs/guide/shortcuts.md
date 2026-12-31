@@ -9,7 +9,7 @@ The keys used most:
 - `N` adds the next element (mind maps take `Enter` and `Tab`; sequence diagrams have no such key).
 - `C` draws a relation or line from the selected element (not in mind maps and sequence diagrams).
 - `T` adds a note to the selected element, `Shift+F` a frame around the selected ones.
-- `Enter` or a double click on a selected note goes to its text in the inspector, on a frame to its name.
+- `Enter`, `F2` or a double click on a selected note opens its text on the canvas; there `Mod+Enter` keeps it and `Esc` gives it up. `Enter` or a double click on a frame goes to its name in the inspector.
 - `F2` renames the selection, `Delete` removes it.
 - `Ctrl+F` finds an element, `0` fits the diagram to the screen, `+` and `-` zoom.
 - `Ctrl+K` opens the command palette, `?` the list of all keys.

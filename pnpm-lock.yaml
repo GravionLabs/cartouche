@@ -184,7 +184,7 @@ settings:
 overrides:
   svgo>css-select: ^7.0.0
   svgo>css-what: ^8.1.0
-  '@vscode/vsce>minimatch': ^11.0.8
+  '@vscode/vsce>minimatch': ^11.0.25
 
 importers:
 
@@ -447,6 +447,9 @@ importers:
       '@gravionlabs/helix-app':
         specifier: ^23.22.0
         version: 23.22.0(ec4e9a7280f5b34d603ec1cb812356c5)
+      '@gravionlabs/helix-tauri':
+        specifier: 23.22.0
+        version: 23.22.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@gravionlabs/helix-app@23.22.0(ec4e9a7280f5b34d603ec1cb812356c5))(@tauri-apps/api@2.13.0)
       '@gravionlabs/helix-ui':
         specifier: ^23.22.0
         version: 23.22.0(118a3c50df5dc23fb8ebf0df4277b91c)
@@ -621,9 +624,15 @@ importers:
       '@gravionlabs/cartouche-viewer':
         specifier: workspace:*
         version: link:../viewer
+      '@playwright/test':
+        specifier: ~1.66.0
+        version: 1.66.0
       '@types/node':
         specifier: ^26.6.0
         version: 26.6.12
+      esbuild:
+        specifier: ~0.28.2
+        version: 0.28.2
       markdown-it:
         specifier: ^15.0.0
         version: 15.1.0
@@ -1926,6 +1935,14 @@ packages:
       '@astrojs/starlight': ~0.43
       astro: ^7
 
+  '@gravionlabs/helix-tauri@23.22.0':
+    resolution: {integrity: sha512-o8hIvmxkzfnEi8vUTwTrUebWvwR5TSf4uBcrHHiHPY9Zg7qycSWHTo+subcOGJfiMm/0v+eJSPNdwUMizKXdIg==}
+    peerDependencies:
+      '@angular/common': '>=22'
+      '@angular/core': '>=22'
+      '@gravionlabs/helix-app': '>=0.1.0'
+      '@tauri-apps/api': '>=2'
+
   '@gravionlabs/helix-ui@23.22.0':
     resolution: {integrity: sha512-H13DtBaLU5WGZtAsjKdiV+C5HjfOTB5fPbgP8mg9CasLIOf0ybAQul6hAzULKFlTXWGZX719mzy0ZhY8IjGx0A==}
     peerDependencies:
@@ -2396,8 +2413,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@isaacs/nonrecursive-glob-match@1.1.0':
-    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+  '@isaacs/nonrecursive-glob-match@1.1.13':
+    resolution: {integrity: sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -4464,8 +4481,8 @@ packages:
   boundary@2.0.0:
     resolution: {integrity: sha512-rJKn5ooC9u8q13IMCrW0RSp31pxBCHE3y9V/tp3TdWSLf8Em3p6Di4NBpfzbJge9YjjFEsD0RtFEjtvHL5VyEA==}
 
-  brace-expansion@5.1.4:
-    resolution: {integrity: sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==}
+  brace-expansion@5.1.6:
+    resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
   browserify-zlib@0.1.4:
@@ -6057,8 +6074,8 @@ packages:
     resolution: {integrity: sha512-VP79XUPxV2CigYP3jWwAUFSku2aKqBH7uTAapFWCBqutsbmDo96KY5o8uh6U+/YSIn5OxJnXp73beVkpqMIGhA==}
     engines: {node: '>=18'}
 
-  minimatch@11.0.13:
-    resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
+  minimatch@11.0.25:
+    resolution: {integrity: sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -8711,6 +8728,14 @@ snapshots:
       '@fontsource-variable/inter': 5.3.2
       astro: 7.5.1(@astrojs/markdown-remark@7.4.0(supports-color@8.1.1))(@azure/identity@4.14.1(supports-color@8.1.1))(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1)
 
+  '@gravionlabs/helix-tauri@23.22.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@gravionlabs/helix-app@23.22.0(ec4e9a7280f5b34d603ec1cb812356c5))(@tauri-apps/api@2.13.0)':
+    dependencies:
+      '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
+      '@gravionlabs/helix-app': 23.22.0(ec4e9a7280f5b34d603ec1cb812356c5)
+      '@tauri-apps/api': 2.13.0
+      tslib: 2.9.1
+
   '@gravionlabs/helix-ui@23.22.0(118a3c50df5dc23fb8ebf0df4277b91c)':
     dependencies:
       '@angular/cdk': 22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/forms@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2)
@@ -9093,7 +9118,7 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.12
 
-  '@isaacs/nonrecursive-glob-match@1.1.0': {}
+  '@isaacs/nonrecursive-glob-match@1.1.13': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -10411,7 +10436,7 @@ snapshots:
       jsonc-parser: 3.3.1
       marked: 18.4.2
       mime: 1.6.0
-      minimatch: 11.0.13
+      minimatch: 11.0.25
       parse5: 8.1.1
       proper-lockfile: 4.1.2
       read: 1.0.7
@@ -10712,7 +10737,7 @@ snapshots:
 
   boundary@2.0.0: {}
 
-  brace-expansion@5.1.4:
+  brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
 
@@ -12814,10 +12839,10 @@ snapshots:
 
   mimic-function@5.0.1: {}
 
-  minimatch@11.0.13:
+  minimatch@11.0.25:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.1.4
+      '@isaacs/nonrecursive-glob-match': 1.1.13
+      brace-expansion: 5.1.6
 
   minimist@1.2.8: {}
 

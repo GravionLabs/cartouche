@@ -40,6 +40,7 @@ import {
   HxAppShell,
   HxAppToolbar,
   HxStatusBar,
+  HxStatusUpdate,
   HxStatusVersion,
   HxStatusZoom,
 } from '@gravionlabs/helix-app/workbench';
@@ -51,6 +52,7 @@ import { DiagramsView } from './diagrams-view';
 import { Explorer } from './explorer/explorer';
 import { APP_VERSION } from './host/app-version';
 import { BrowserHost } from './host/browser-host';
+import { DESKTOP_UPDATES } from './host/updates-offered';
 import { QUESTION_DIALOG } from './host/question-dialog-loader';
 import { NoticeToasts } from './notice-toasts';
 import { type RightPanel, RightPanelState } from './right-panel-state';
@@ -94,6 +96,7 @@ const SETTINGS_ICON =
     HxAppToolbar,
     HxPaletteButton,
     HxStatusBar,
+    HxStatusUpdate,
     HxStatusVersion,
     HxStatusZoom,
     Icon,
@@ -227,6 +230,7 @@ export class App {
   protected readonly zoom = computed(() => Math.round((this.canvas()?.scale() ?? 1) * 100));
   protected readonly zoomMinimum = ZOOM_LIMITS.min * 100;
   protected readonly zoomMaximum = ZOOM_LIMITS.max * 100;
+  protected readonly updates = inject(DESKTOP_UPDATES);
   /** Stays undefined where the host has no version, as in the browser. */
   protected readonly version = signal<string | undefined>(undefined);
 

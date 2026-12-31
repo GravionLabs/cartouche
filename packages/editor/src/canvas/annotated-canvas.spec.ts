@@ -17,6 +17,7 @@ import { Canvas } from './canvas';
 import { CanvasControls } from './canvas-controls';
 import type { CanvasDrag, CanvasMove } from './canvas-model';
 import { GridPreference } from './grid-preference';
+import { ViewMode } from './view-mode';
 
 // jsdom has no ResizeObserver; f-flow uses it to track node sizes.
 globalThis.ResizeObserver ??= class {
@@ -60,6 +61,7 @@ const model = signal<Annotated>({ annotations: ANNOTATIONS });
 const support = { ...annotationSupport<Annotated>(() => ['a', 'b']), linkedNotesOnly: false };
 const change = (edit: (before: Annotated) => Annotated) => model.update(edit);
 const shown = signal<ReadonlyMap<string, Rect>>(ELEMENTS);
+const locked = signal(false);
 
 @Component({
   imports: [Canvas],
@@ -85,6 +87,7 @@ const shown = signal<ReadonlyMap<string, Rect>>(ELEMENTS);
         model,
         apply: change,
         amend: change,
+        locked,
         kind: { layout: () => ({ elements: ELEMENTS }), annotations: support },
       },
     },
@@ -120,6 +123,7 @@ describe('Canvas with notes and frames', () => {
     shown.set(ELEMENTS);
     model.set({ annotations: ANNOTATIONS });
     support.linkedNotesOnly = false;
+    locked.set(false);
     TestBed.configureTestingModule({ providers: [provideMemoryStorage()] });
     fixture = TestBed.createComponent(TestHost);
     element = fixture.nativeElement;
@@ -199,53 +203,195 @@ describe('Canvas with notes and frames', () => {
     expect(selection().ids()).toEqual(['phase']);
   });
 
-  it.each([
-    ['.cx-note', 'why'],
-    ['.cx-frame', 'phase'],
-  ])('asks for the field of %s with Enter', async (part, id) => {
-    const controls = fixture.debugElement.children[0]!.injector.get(CanvasControls);
-    const enter = () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+  const controls = () => fixture.debugElement.children[0]!.injector.get(CanvasControls);
+  const field = () => element.querySelector<HTMLTextAreaElement>('.cx-note textarea');
+  const doubleClick = async (part: string, init: MouseEventInit = {}) => {
+    find(part).dispatchEvent(new MouseEvent('dblclick', { bubbles: true, ...init }));
+    await settle();
+  };
 
-    selection().set([id]);
+  it('asks for the name of a frame with Enter', async () => {
+    selection().set(['phase']);
     await settle();
     await press('Enter');
-    expect(controls.fieldWanted()).toBe(id);
+    expect(controls().fieldWanted()).toBe('phase');
 
-    controls.fieldTaken();
+    controls().fieldTaken();
     selection().clear();
-    find(part).dispatchEvent(enter());
+    find('.cx-frame').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await settle();
-    expect(controls.fieldWanted()).toBe(id);
-    expect(selection().ids()).toEqual([id]);
+    expect(controls().fieldWanted()).toBe('phase');
+    expect(selection().ids()).toEqual(['phase']);
   });
 
-  it('asks for no field with Enter on an element, on several or with a modifier', async () => {
-    const controls = fixture.debugElement.children[0]!.injector.get(CanvasControls);
+  it('asks for the name of a frame with a double click', async () => {
+    await doubleClick('.cx-frame-name', { ctrlKey: true });
+    expect(controls().fieldWanted()).toBeNull();
+
+    await doubleClick('.cx-frame-name');
+    expect(controls().fieldWanted()).toBe('phase');
+    expect(selection().ids()).toEqual(['phase']);
+    expect(field()).toBeNull();
+  });
+
+  it('opens no field with Enter or F2 on an element, on several or with a modifier', async () => {
     for (const ids of [['a'], ['why', 'phase'], []]) {
       selection().set(ids);
       await settle();
       await press('Enter');
+      await press('F2');
     }
     selection().set(['why']);
     await settle();
     await press('Enter', { ctrlKey: true });
+    await press('F2', { shiftKey: true });
 
-    expect(controls.fieldWanted()).toBeNull();
+    expect(controls().fieldWanted()).toBeNull();
+    expect(field()).toBeNull();
   });
 
-  it.each([
-    ['.cx-note-text', 'why'],
-    ['.cx-frame-name', 'phase'],
-  ])('asks for the field with a double click on %s', async (part, id) => {
-    const controls = fixture.debugElement.children[0]!.injector.get(CanvasControls);
-    find(part).dispatchEvent(new MouseEvent('dblclick', { bubbles: true, ctrlKey: true }));
-    expect(controls.fieldWanted()).toBeNull();
+  describe('the field of a note', () => {
+    const open = async () => {
+      selection().set(['why']);
+      await settle();
+      await press('Enter');
+    };
+    const type = async (key: string, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+      field()!.dispatchEvent(event);
+      await settle();
+      return event;
+    };
+    const textOfNote = () => (model().annotations![0] as { text: string }).text;
 
-    find(part).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    await settle();
+    it.each(['Enter', 'F2'])('opens with %s, with its text selected', async (key) => {
+      selection().set(['why']);
+      await settle();
+      await press(key);
 
-    expect(controls.fieldWanted()).toBe(id);
-    expect(selection().ids()).toEqual([id]);
+      expect(field()!.value).toBe('Because');
+      expect([field()!.selectionStart, field()!.selectionEnd]).toEqual([0, 7]);
+      expect(field()!.getAttribute('aria-label')).toBe('Note text');
+      expect(document.activeElement).toBe(field());
+      expect(controls().fieldWanted()).toBeNull();
+    });
+
+    it('opens with F2 also while nothing has the focus', async () => {
+      selection().set(['why']);
+      await settle();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      await settle();
+
+      expect(field()).not.toBeNull();
+    });
+
+    it('opens with a double click, but not with a modifier', async () => {
+      await doubleClick('.cx-note-text', { shiftKey: true });
+      expect(field()).toBeNull();
+
+      await doubleClick('.cx-note-text');
+      expect(field()!.value).toBe('Because');
+      expect(selection().ids()).toEqual(['why']);
+    });
+
+    it.each([{ ctrlKey: true }, { metaKey: true }])(
+      'keeps the text with Enter and %o and gives the focus back',
+      async (modifier) => {
+        const applied = vi.spyOn(model, 'update');
+        await open();
+        field()!.value = 'First\nSecond';
+        await type('Enter', modifier);
+
+        expect(textOfNote()).toBe('First\nSecond');
+        expect(applied).toHaveBeenCalledTimes(1);
+        expect(field()).toBeNull();
+        expect(document.activeElement).toBe(find('f-flow'));
+        applied.mockRestore();
+      },
+    );
+
+    it('keeps the text when it is left, and gives the focus back to the diagram', async () => {
+      await open();
+      field()!.value = 'Left';
+      field()!.blur();
+      await settle();
+
+      expect(textOfNote()).toBe('Left');
+      expect(field()).toBeNull();
+      expect(document.activeElement).toBe(find('f-flow'));
+    });
+
+    it('leaves Enter to the text', async () => {
+      await open();
+      const event = await type('Enter');
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(field()).not.toBeNull();
+    });
+
+    it('gives the text up with Escape', async () => {
+      await open();
+      field()!.value = 'Other';
+      await type('Escape');
+
+      expect(textOfNote()).toBe('Because');
+      expect(field()).toBeNull();
+      expect(document.activeElement).toBe(find('f-flow'));
+    });
+
+    it.each(['', '  \n ', 'Because'])('makes no step for %j', async (value) => {
+      const applied = vi.spyOn(model, 'update');
+      await open();
+      field()!.value = value;
+      await type('Enter', { ctrlKey: true });
+
+      expect(applied).not.toHaveBeenCalled();
+      expect(textOfNote()).toBe('Because');
+      applied.mockRestore();
+    });
+
+    it('takes the text for a save while it stays open', async () => {
+      await open();
+      field()!.value = 'Saved';
+      field()!.dispatchEvent(new Event('cxpreview'));
+      await settle();
+
+      expect(textOfNote()).toBe('Saved');
+      expect(field()!.value).toBe('Saved');
+    });
+
+    it('keeps its keys and the pointer from the canvas', async () => {
+      await open();
+      for (const key of ['ArrowUp', 'Delete', 't', 'F2']) await type(key);
+      field()!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+
+      expect(selection().ids()).toEqual(['why']);
+      expect(model()).toStrictEqual({ annotations: ANNOTATIONS });
+      expect(find('.cx-note').classList).toContain('f-node-dragging-disabled');
+    });
+
+    it.each([
+      ['view mode', () => TestBed.inject(ViewMode).toggle()],
+      ['a locked document', () => locked.set(true)],
+    ])('does not open in %s', async (_, forbid) => {
+      forbid();
+      await open();
+      await press('F2');
+      await doubleClick('.cx-note-text');
+
+      expect(field()).toBeNull();
+      expect(controls().fieldWanted()).toBeNull();
+    });
+
+    it('goes with its note, and does not come back with it', async () => {
+      await open();
+      model.set({ annotations: [ANNOTATIONS[1]!] });
+      await settle();
+      model.set({ annotations: ANNOTATIONS });
+      await settle();
+
+      expect(field()).toBeNull();
+    });
   });
 
   it('hides the note of an element that the view leaves out', async () => {

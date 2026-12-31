@@ -14,11 +14,14 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 
 Installs the command of the latest release; `cartouche --version` prints which one it is.
 
+[What stays stable](https://github.com/GravionLabs/cartouche/blob/main/docs/guide/stability.md) says which commands, outputs,
+functions and parts of the viewer stay in every 1.x.
+
 ```sh
 cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
 ```
 
-Prints the findings with file and line. Exit codes: `0` no errors, `1` errors, `2` wrong use. `--max-warnings <n>` also exits `1` when the files have more than `n` warnings in all (a whole number from `0`; infos do not count) and says how many on standard error.
+Prints the findings with file and line; [the fields of `--format json`](https://github.com/GravionLabs/cartouche/blob/main/docs/guide/command-line.md#findings-as-json) are in the guide. Exit codes: `0` no errors, `1` errors, `2` wrong use. `--max-warnings <n>` also exits `1` when the files have more than `n` warnings in all (a whole number from `0`; infos do not count) and says how many on standard error.
 
 `--format github` prints one workflow command per finding, which GitHub Actions shows as an annotation at its line:
 `::error file=…,line=…,col=…,title=<code>::<message>`, with `warning` and `notice` (for an info) likewise. Run it in the
@@ -224,57 +227,76 @@ the topic it moved below; `null` for the central topic), `branches` (the new ord
 branch included) or `within` (the fragment, and branch, that holds a message or fragment; where old and new have the
 same words, the new one starts with `another` or ends with `(another branch)`).
 
-The package also exports the functions behind the command, among them `openDocument`, `kindRegistry` and `lintDocument`.
-For entity-relationship diagrams it exports `erDiagramKind`, `parseErDiagram`, `validateErDiagram`, `layoutErDiagram`,
-`serializeErDiagram`, `renderErDiagramMermaid`, `renderErDiagramPlantUml`, `renderErDiagramMarkdown` and the types of the model (the attribute is
-`ErAttribute`). Their JSON schema, for editors, is `@gravionlabs/cartouche/er-diagram.schema.json`.
-For class diagrams it exports `classDiagramKind`, `renderClassDiagramMermaid`, `renderClassDiagramPlantUml`,
-`renderClassDiagramMarkdown` and more.
-For sequence diagrams it exports `sequenceDiagramKind`, `parseSequenceDiagram`, `validateSequenceDiagram`,
-`layoutSequenceDiagram`, `serializeSequenceDiagram`, `renderSequenceDiagramMermaid`, `renderSequenceDiagramPlantUml`,
-`renderSequenceDiagramMarkdown`
-and the types of the model. Their JSON schema is `@gravionlabs/cartouche/sequence-diagram.schema.json`.
-For state diagrams it exports `stateDiagramKind`, `parseStateDiagram`, `validateStateDiagram`, `layoutStateDiagram`,
-`serializeStateDiagram`, `renderStateDiagramMermaid`, `renderStateDiagramPlantUml`,
-`renderStateDiagramMarkdown` and the types of the model. Their
-JSON schema is `@gravionlabs/cartouche/state-diagram.schema.json`.
-For activity diagrams it exports `activityDiagramKind`, `parseActivityDiagram`, `validateActivityDiagram`,
-`layoutActivityDiagram`, `serializeActivityDiagram`, `renderActivityDiagramMermaid`, `renderActivityDiagramPlantUml`,
-`renderActivityDiagramMarkdown`
-and the types of the model. Their JSON schema is `@gravionlabs/cartouche/activity-diagram.schema.json`.
-For component diagrams it exports `componentDiagramKind`, `parseComponentDiagram`, `validateComponentDiagram`,
-`layoutComponentDiagram`, `serializeComponentDiagram`, `renderComponentDiagramMermaid`, `renderComponentDiagramPlantUml`,
-`renderComponentDiagramMarkdown`
-and the types of the model. Their JSON schema is `@gravionlabs/cartouche/component-diagram.schema.json`.
-For use case diagrams it exports `useCaseDiagramKind`, `parseUseCaseDiagram`, `validateUseCaseDiagram`,
-`layoutUseCaseDiagram`, `serializeUseCaseDiagram`, `renderUseCaseDiagramMermaid`, `renderUseCaseDiagramPlantUml`,
-`renderUseCaseDiagramMarkdown`
-and the types of the model. Their JSON schema is `@gravionlabs/cartouche/use-case-diagram.schema.json`.
-For C4 context and container diagrams it exports `c4DiagramKind`, `parseC4Diagram`, `validateC4Diagram`,
-`layoutC4Diagram`, `serializeC4Diagram`, `renderC4DiagramMermaid`, `renderC4DiagramPlantUml`,
-`renderC4DiagramMarkdown` and the types of the model.
-Their JSON schema is `@gravionlabs/cartouche/c4-diagram.schema.json`.
-For deployment diagrams it exports `deploymentDiagramKind`, `parseDeploymentDiagram`, `validateDeploymentDiagram`,
-`layoutDeploymentDiagram`, `serializeDeploymentDiagram`, `renderDeploymentDiagramMermaid`,
-`renderDeploymentDiagramPlantUml`, `renderDeploymentDiagramMarkdown` and the types of the model. Their JSON schema is
-`@gravionlabs/cartouche/deployment-diagram.schema.json`.
-For mind maps it exports `mindMapKind`, `parseMindMap`, `validateMindMap`, `layoutMindMap`, `serializeMindMap`,
-`renderMindMapMermaid`, `renderMindMapPlantUml`,
-`renderMindMapMarkdown` and the types of the model. Their JSON schema is
-`@gravionlabs/cartouche/mindmap.schema.json`.
-For flowcharts it exports `flowchartKind`, `parseFlowchart`, `validateFlowchart`, `layoutFlowchart`,
-`serializeFlowchart`, `renderFlowchartMermaid`, `renderFlowchartPlantUml`, `renderFlowchartMarkdown` and the types of the
-model. Their JSON schema is `@gravionlabs/cartouche/flowchart.schema.json`.
-For data flow diagrams it exports `dataFlowDiagramKind`, `parseDataFlowDiagram`, `validateDataFlowDiagram`,
-`layoutDataFlowDiagram`, `serializeDataFlowDiagram`, `renderDataFlowDiagramMermaid`, `renderDataFlowDiagramPlantUml`,
-`renderDataFlowDiagramMarkdown` and the types of the model. Their JSON schema is
-`@gravionlabs/cartouche/data-flow-diagram.schema.json`.
+## In a program
 
-The JSON schemas of class and sequence diagrams are `@gravionlabs/cartouche/class-diagram.schema.json` and
-`@gravionlabs/cartouche/sequence-diagram.schema.json`, and `@gravionlabs/cartouche/uml.schema.json` covers every
-`*.uml.yaml` file. Each schema is also at `https://gravionlabs.github.io/cartouche/schemas/<file name>`, its `$id`; a
-file binds itself to it with a first line such as
-`# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/uml.schema.json`.
+The entry `@gravionlabs/cartouche` has the functions behind the command. It needs no browser and no framework. This
+program opens a file, checks it and writes the SVG:
+
+```js
+import { readFile, writeFile } from 'node:fs/promises';
+import { kindRegistry, lintDocument, openDocument } from '@gravionlabs/cartouche';
+
+const text = await readFile('shop.uml.yaml', 'utf8');
+const findings = lintDocument(text);
+for (const { line, column, severity, code, message } of findings) {
+  console.log(`shop.uml.yaml:${line}:${column}: ${severity} ${code}: ${message}`);
+}
+if (findings.some(({ severity }) => severity === 'error')) {
+  process.exitCode = 1;
+} else {
+  const { kind, model } = openDocument(text, kindRegistry);
+  await writeFile('shop.svg', kind.svg(model, { theme: 'light' }));
+}
+```
+
+### For every kind
+
+| Name | Does |
+| :-- | :-- |
+| `openDocument(text, kindRegistry)` | reads a text of any kind and gives its `kind`, its `model` and the `notes` of the reading |
+| `kindRegistry` | all kinds of diagrams; `kindRegistry.get(id)` gives one, `kindRegistry.all()` all |
+| `lintDocument(text)` | the findings of a text with line and column, as `lint` prints them, also for a text that cannot be read |
+| `diffDocuments(before, after, options)` | what changed between two diagrams of one kind, each given as `{ file, text }`; `file` names it in messages |
+| `drawDocumentDiff(before, after, options)` | the picture of that comparison: its `svg`, and whether the two `differs` |
+
+### By kind
+
+`parse…` reads a text into a model, `serialize…` writes it back, `validate…` gives its findings, `layout…` places its
+elements, and the `render…` functions write it as Mermaid, PlantUML and Markdown. `…Kind` does all of this for a kind
+that is not known before, and draws the SVG with `svg(model, options)`.
+
+| Kind | Kind object | Read | Write | Check | Layout | Text | Schema |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| Class diagram | `classDiagramKind` | `parseClassDiagram` | `serializeClassDiagram` | `validateClassDiagram` | `layoutClassDiagram` | `renderClassDiagramMermaid`<br>`renderClassDiagramPlantUml`<br>`renderClassDiagramMarkdown` | `class-diagram` |
+| Sequence diagram | `sequenceDiagramKind` | `parseSequenceDiagram` | `serializeSequenceDiagram` | `validateSequenceDiagram` | `layoutSequenceDiagram` | `renderSequenceDiagramMermaid`<br>`renderSequenceDiagramPlantUml`<br>`renderSequenceDiagramMarkdown` | `sequence-diagram` |
+| State diagram | `stateDiagramKind` | `parseStateDiagram` | `serializeStateDiagram` | `validateStateDiagram` | `layoutStateDiagram` | `renderStateDiagramMermaid`<br>`renderStateDiagramPlantUml`<br>`renderStateDiagramMarkdown` | `state-diagram` |
+| Activity diagram | `activityDiagramKind` | `parseActivityDiagram` | `serializeActivityDiagram` | `validateActivityDiagram` | `layoutActivityDiagram` | `renderActivityDiagramMermaid`<br>`renderActivityDiagramPlantUml`<br>`renderActivityDiagramMarkdown` | `activity-diagram` |
+| Component diagram | `componentDiagramKind` | `parseComponentDiagram` | `serializeComponentDiagram` | `validateComponentDiagram` | `layoutComponentDiagram` | `renderComponentDiagramMermaid`<br>`renderComponentDiagramPlantUml`<br>`renderComponentDiagramMarkdown` | `component-diagram` |
+| Use case diagram | `useCaseDiagramKind` | `parseUseCaseDiagram` | `serializeUseCaseDiagram` | `validateUseCaseDiagram` | `layoutUseCaseDiagram` | `renderUseCaseDiagramMermaid`<br>`renderUseCaseDiagramPlantUml`<br>`renderUseCaseDiagramMarkdown` | `use-case-diagram` |
+| Deployment diagram | `deploymentDiagramKind` | `parseDeploymentDiagram` | `serializeDeploymentDiagram` | `validateDeploymentDiagram` | `layoutDeploymentDiagram` | `renderDeploymentDiagramMermaid`<br>`renderDeploymentDiagramPlantUml`<br>`renderDeploymentDiagramMarkdown` | `deployment-diagram` |
+| Entity-relationship diagram | `erDiagramKind` | `parseErDiagram` | `serializeErDiagram` | `validateErDiagram` | `layoutErDiagram` | `renderErDiagramMermaid`<br>`renderErDiagramPlantUml`<br>`renderErDiagramMarkdown` | `er-diagram` |
+| C4 diagram | `c4DiagramKind` | `parseC4Diagram` | `serializeC4Diagram` | `validateC4Diagram` | `layoutC4Diagram` | `renderC4DiagramMermaid`<br>`renderC4DiagramPlantUml`<br>`renderC4DiagramMarkdown` | `c4-diagram` |
+| Mind map | `mindMapKind` | `parseMindMap` | `serializeMindMap` | `validateMindMap` | `layoutMindMap` | `renderMindMapMermaid`<br>`renderMindMapPlantUml`<br>`renderMindMapMarkdown` | `mindmap` |
+| Flowchart | `flowchartKind` | `parseFlowchart` | `serializeFlowchart` | `validateFlowchart` | `layoutFlowchart` | `renderFlowchartMermaid`<br>`renderFlowchartPlantUml`<br>`renderFlowchartMarkdown` | `flowchart` |
+| Data flow diagram | `dataFlowDiagramKind` | `parseDataFlowDiagram` | `serializeDataFlowDiagram` | `validateDataFlowDiagram` | `layoutDataFlowDiagram` | `renderDataFlowDiagramMermaid`<br>`renderDataFlowDiagramPlantUml`<br>`renderDataFlowDiagramMarkdown` | `data-flow-diagram` |
+
+The name of a type of a model starts with its kind, such as `ClassAttribute`, `StateTransition`, `SequenceNote` or
+`ErEntity`; a single class is a `ClassNode` and a single state a `StateNode`.
+
+The JSON schema of a kind, for editors, is `@gravionlabs/cartouche/<schema>.schema.json`, `<schema>` as in the table, and
+`@gravionlabs/cartouche/uml.schema.json` covers every `*.uml.yaml` file. Each schema is also at
+`https://gravionlabs.github.io/cartouche/schemas/<file name>`, its `$id`; a file binds itself to it with a first line
+such as `# yaml-language-server: $schema=https://gravionlabs.github.io/cartouche/schemas/uml.schema.json`.
+
+### Errors
+
+| Error | Is thrown |
+| :-- | :-- |
+| `DiagramFormatError` | by `openDocument`, the `parse…` functions and the `parse` of a kind, when a text is not a readable diagram: it is no valid YAML or JSON, is too large or too deeply nested, is of no known kind or of another one, or has a missing or wrong field. `path` leads to the value; `range` has line and column when the reader of the text knows them, as for a syntax error |
+| `DiagramVersionError` | by the same, when the file has a newer format `version` than this Cartouche reads; `version` is that of the file. It is a `DiagramFormatError`, so test for it first |
+| `DiffError` | by `diffDocuments` and `drawDocumentDiff`, when a text cannot be read, the two are of different kinds or their kind cannot be compared. The message is complete; for a text that cannot be read it has the line that `lint` prints |
+
+`lintDocument` throws none of them for a bad text: it gives a finding with the code `format`.
 
 ## Markdown
 
@@ -383,7 +405,71 @@ defineCartoucheDiagram();
 <cartouche-diagram src="shop.uml.yaml" theme="auto"></cartouche-diagram>
 ```
 
-`src` is loaded with `fetch`. Set the property `fetcher`, `(url, signal) => Promise<string>`, to load it in another way.
+The element is 320 pixels high and as wide as its place, unless CSS says otherwise. The user zooms with the wheel, a
+pinch, the buttons, `+` and `-`, pans by dragging or with the arrow keys and fits with `0`. Tab goes through the elements
+of the diagram, Enter or Space picks one, picking it again or Escape clears the selection.
+
+The package also exports the class `CartoucheDiagramElement` and the types `DiagramLoadDetail`, `DiagramSelectDetail`,
+`ViewerError`, `ViewerFetcher` and `ViewerTheme`.
+
+### Attributes and properties
+
+| Name | As | Type | Is |
+| :-- | :-- | :-- | :-- |
+| `src` | attribute, property | `string \| null` | the address of a diagram file, loaded with `fetch` or with `fetcher` |
+| `source` | attribute, property | `string \| null` | the text of a diagram; wins over `src` |
+| `theme` | attribute, property | `'light' \| 'dark' \| 'auto'` | the colors; `auto`, the default, also for any other value, follows `prefers-color-scheme`; setting `null` removes the attribute |
+| `selection` | property | `string \| null` | the id of the picked element. Setting it fires no `select`. Set before the diagram is loaded, it is kept, unless the diagram has no element with this id. A new `src` or `source` clears it |
+| `fetcher` | property | `(url: string, signal: AbortSignal) => Promise<string>` | loads `src` in another way than `fetch`; set it before the file is loaded. `signal` aborts when the file is no longer wanted; a `status` number of a rejection is shown as the HTTP status |
+
+### Methods
+
+| Name | Does |
+| :-- | :-- |
+| `zoomIn()` | zooms one step in, around the middle |
+| `zoomOut()` | zooms one step out |
+| `fit()` | shows the whole diagram, centered |
+
+### Events
+
+Each is a `CustomEvent` with a `detail`.
+
+| Name | When | `detail` |
+| :-- | :-- | :-- |
+| `load` | the diagram was read and drawn | `{ kind }`, the id of its kind, such as `class-diagram` |
+| `error` | nothing is shown | `{ reason, message, status }`: `reason` is `load`, `read` or `draw`; `message` is a short text; `status` is the HTTP status of a `load` that got an answer, else not set |
+| `select` | the user picked an element or cleared the selection | `{ selection }`: `null`, or `{ id, path }`, the id of the element and its place in the file, such as `['classes', 0]` |
+
+`select` bubbles and leaves shadow roots; `load` and `error` stay on the element, like those of an image.
+
+### CSS properties
+
+Each sets one color of the viewer, in both themes.
+
+| Name | Colors |
+| :-- | :-- |
+| `--cartouche-background` | the background |
+| `--cartouche-card` | the boxes of the diagram and the buttons |
+| `--cartouche-border` | the border of the viewer and of the buttons, and lines of this tone in the diagram |
+| `--cartouche-text` | the text |
+| `--cartouche-muted` | lines and text that stand back |
+| `--cartouche-primary` | what the theme accents |
+| `--cartouche-focus` | the outline of what has the keyboard focus |
+| `--cartouche-selection` | the outline of the picked element |
+
+A color that a diagram file sets itself stays.
+
+### Parts
+
+Each is styled with `cartouche-diagram::part(<name>)`.
+
+| Name | Is |
+| :-- | :-- |
+| `viewport` | the area that is zoomed and panned, with the border and the background |
+| `diagram` | the drawing |
+| `toolbar` | the bar of the buttons |
+| `button` | each of the three buttons |
+| `status` | the message while loading and after an error |
 
 ## Angular
 

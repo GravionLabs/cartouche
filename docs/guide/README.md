@@ -7,6 +7,7 @@ Cartouche keeps diagrams as small YAML files in git. Draw them in the editor in 
 - [Getting started](getting-started.md): try the editor, install it, write a diagram and check it.
 - [Install](install.md): the desktop app, the VS Code extension, the command and the container image.
 - [Compare](compare.md): Cartouche next to other diagram tools, and when another one fits better.
+- [What stays stable](stability.md): what a 1.x keeps, what may change, and which versions get fixes.
 
 ## Diagrams
 
@@ -39,6 +40,7 @@ Cartouche keeps diagrams as small YAML files in git. Draw them in the editor in 
 - [Reviews of diagrams](reviews.md): lint, check exports and see the changes of a pull request as pictures.
 - [Coding agents](agents.md): let an agent write the diagrams.
 - [Documentation sites](documentation-sites.md): draw diagrams on the pages of a Starlight or VitePress site.
+- [The viewer](viewer.md): show a diagram read-only on a web page or in an Angular app.
 
 ## Reference
 

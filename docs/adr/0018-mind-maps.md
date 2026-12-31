@@ -24,7 +24,7 @@ Further:
 
 5. There is one `root`. A node has an `id`, unique in the document, a `text`, an optional `color` and optional `children` in order. There are no positions and no relations.
 6. The depth is limited by the one limit of all documents (ADR 0002, rule 14): 49 levels of branches below the root.
-7. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows until Cartouche 1.0.
+7. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows, also from Cartouche 1.0 on ([ADR 1134](1134-formats-from-1-0-on.md)).
 
 ## Amendment to ADR 0001
 

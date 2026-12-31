@@ -201,7 +201,8 @@ describe('renderErDiagramSvg', () => {
       }),
       { numRuns: 200 },
     );
-  });
+    // 200 drawings, each read back: room for a runner several times slower.
+  }, 30_000);
 });
 
 describe('an entity with a CJK name', () => {

@@ -36,8 +36,6 @@ export interface DiagramSelectDetail {
     readonly id: string;
     /** Its place in the file. */
     readonly path: DocumentPath;
-    /** Its value in the model of its kind. */
-    readonly value: unknown;
   } | null;
 }
 
@@ -314,7 +312,7 @@ export class CartoucheDiagramElement extends Base {
     this.selection = id;
     const element = this.#elements.find((e) => e.id === id);
     this.#emit<DiagramSelectDetail>('select', {
-      selection: element ? { id: element.id, path: element.path, value: element.value } : null,
+      selection: element ? { id: element.id, path: element.path } : null,
     });
   }
 

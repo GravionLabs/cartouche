@@ -1,7 +1,9 @@
-// What keys and double clicks do with notes and frames: Enter and a double click go to the field of
-// one, and arrows step to and from them.
+// What keys and double clicks do with notes and frames: Enter and a double click open the field of a
+// note on the canvas (F2 too) and go to the name of a frame in the inspector, and arrows step to and
+// from them.
 import type { Rect } from '@gravionlabs/cartouche-format';
 import type { Selection } from '../documents/view-state';
+import { mayRun, shortcutById, shortcutOf } from '../shortcuts/shortcuts';
 import { annotationStep, type ArrowKey, isArrow, stepToAnnotation } from './annotation-steps';
 import { type CanvasAnnotations, NO_ANNOTATIONS } from './canvas-annotations';
 import type { CanvasControls } from './canvas-controls';
@@ -19,7 +21,11 @@ export interface AnnotationCanvas {
   /** An element is picked up by key or a line is being drawn, so the keys are meant for that. */
   busy(): boolean;
   doubleClicked(): boolean;
+  /** Opens the field of a note where it is drawn, if it may be changed. */
+  editNote(id: string): void;
 }
+
+const RENAME = shortcutById('rename')!;
 
 export class AnnotationInput {
   constructor(private readonly canvas: AnnotationCanvas) {}
@@ -27,6 +33,17 @@ export class AnnotationInput {
   /** Takes Enter or an arrow that is meant for a note or frame, and says whether it did. */
   key(event: KeyboardEvent): boolean {
     return this.enters(event) || this.steps(event);
+  }
+
+  /** For keys on the document: F2 opens the field of the note that alone is selected. */
+  rename(event: KeyboardEvent): void {
+    const shortcut = shortcutOf(event, [RENAME]);
+    if (!shortcut || !mayRun(event, shortcut, this.canvas.element.ownerDocument)) return;
+    const [id, ...more] = this.canvas.selection?.ids() ?? [];
+    if (id === undefined || more.length > 0 || this.canvas.busy()) return;
+    if (!this.canvas.annotations().notes.some((note) => note.id === id)) return;
+    event.preventDefault();
+    this.edit(id);
   }
 
   /** As Enter, for a double click on a note or frame. */
@@ -43,7 +60,7 @@ export class AnnotationInput {
     return this.step(key, stepToAnnotation);
   }
 
-  /** Enter on a note or frame, or on the diagram with only one of them selected, goes to its field. */
+  /** Enter on a note or frame, or on the diagram with only one of them selected, edits it. */
   private enters(event: KeyboardEvent): boolean {
     const { key, target, repeat, altKey, ctrlKey, metaKey, shiftKey } = event;
     if (key !== 'Enter' || repeat || altKey || ctrlKey || metaKey || shiftKey) return false;
@@ -59,14 +76,15 @@ export class AnnotationInput {
     return id !== undefined && this.edit(id);
   }
 
-  /** Selects the note or frame and asks for its field; whether `id` is one. */
+  /** Selects the note or frame and opens or asks for its field; whether `id` is one. */
   private edit(id: string): boolean {
     const { selection, controls } = this.canvas;
     const { frames, notes } = this.canvas.annotations();
-    const found = frames.some((frame) => frame.id === id) || notes.some((note) => note.id === id);
-    if (!found || !selection || !controls) return false;
+    const note = notes.some((found) => found.id === id);
+    if (!selection || !controls || !(note || frames.some((frame) => frame.id === id))) return false;
     selection.set([id]);
-    controls.wantField(id);
+    if (note) this.canvas.editNote(id);
+    else controls.wantField(id);
     return true;
   }
 

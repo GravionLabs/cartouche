@@ -1,0 +1,93 @@
+kind: c4-diagram
+version: 1
+name: Ticketing containers
+description: The applications and data stores a shop for event tickets consists of.
+direction: left-right
+elements:
+  - id: visitor
+    type: person
+    name: Visitor
+  - id: organizer
+    type: person
+    name: Organizer
+  - id: ticketing
+    type: boundary
+    name: Ticketing
+  - id: web
+    type: container
+    name: Web app
+    technology: Angular
+    description: Shop and back office in the browser.
+    parent: ticketing
+  - id: api
+    type: container
+    name: Ticketing API
+    technology: ASP.NET Core
+    description: Sells seats and manages events.
+    parent: ticketing
+  - id: database
+    type: container
+    name: Database
+    technology: PostgreSQL
+    shape: database
+    description: Events, seats and orders.
+    parent: ticketing
+  - id: orders
+    type: container
+    name: Paid orders
+    technology: RabbitMQ
+    shape: queue
+    parent: ticketing
+  - id: mailer
+    type: container
+    name: Ticket mailer
+    technology: .NET worker
+    description: Makes the tickets and sends them.
+    parent: ticketing
+  - id: payments
+    name: Payment provider
+    external: true
+  - id: email
+    name: Email service
+    external: true
+relations:
+  - id: buys
+    from: visitor
+    to: web
+    text: Buys tickets
+    technology: HTTPS
+  - id: publishes
+    from: organizer
+    to: web
+    text: Publishes events
+    technology: HTTPS
+  - id: calls
+    from: web
+    to: api
+    text: Calls
+    technology: JSON over HTTPS
+  - id: stores
+    from: api
+    to: database
+    text: Reads and writes
+    technology: SQL
+  - id: charges
+    from: api
+    to: payments
+    text: Charges and refunds
+    technology: HTTPS
+  - id: announces
+    from: api
+    to: orders
+    text: Announces paid orders
+    technology: AMQP
+  - id: consumes
+    from: orders
+    to: mailer
+    text: Delivers paid orders
+    technology: AMQP
+  - id: sends
+    from: mailer
+    to: email
+    text: Sends tickets by mail
+    technology: SMTP

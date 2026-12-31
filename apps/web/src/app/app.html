@@ -125,6 +125,9 @@
         [max]="zoomMaximum"
       />
     }
+    @if (updates()) {
+      <hx-status-update slot="end" [alwaysVisible]="true" />
+    }
     @if (version(); as version) {
       <hx-status-version slot="end" [version]="version" />
     }

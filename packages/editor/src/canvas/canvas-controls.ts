@@ -34,10 +34,10 @@ export class CanvasControls {
   }
 
   private readonly wanted = signal<string | null>(null);
-  /** The note or frame whose text or name is to be typed, until an inspector has taken it up. */
+  /** The frame whose name, or note whose text, an inspector is to go to, until it has done so. */
   readonly fieldWanted = this.wanted.asReadonly();
 
-  /** Asks the inspector to go to the text of a note or the name of a frame. */
+  /** Asks the inspector to go to that field; the canvas itself has the one for the text of a note. */
   wantField(id: string): void {
     this.wanted.set(id);
   }

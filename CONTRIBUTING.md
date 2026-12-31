@@ -82,14 +82,14 @@ Every change of code comes with tests. Before a commit, run the tests of what yo
 scripts/verify.sh --changed --local
 ```
 
-It runs what your change reaches and leaves the rest to CI (the head of [the script](scripts/verify.sh) describes the forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format and the size of `AGENTS.md`, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium (its main path also in Firefox and WebKit) and the extension in VS Code, and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in five parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browsers and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium, Firefox and WebKit of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium firefox webkit`; on Linux, `--with-deps` after `install` also installs the system libraries they need. On a machine where Firefox or WebKit cannot be started, the tests run without it and say so; in CI they fail. `pnpm format` fixes the format of all files except Markdown.
+It runs what your change reaches and leaves the rest to CI (the head of [the script](scripts/verify.sh) describes the forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format and the size of `AGENTS.md`, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium (its main path also in Firefox and WebKit) the packed package in Chromium and the extension in VS Code, and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in five parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browsers and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium, Firefox and WebKit of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium firefox webkit`; on Linux, `--with-deps` after `install` also installs the system libraries they need. On a machine where Firefox or WebKit cannot be started, the tests run without it and say so; in CI they fail. `pnpm format` fixes the format of all files except Markdown.
 
 To run one part on a machine, for example the one that failed in CI:
 
 ```sh
 scripts/verify.sh --part static    # format, lint, ADR numbers, AGENTS.md size, SVG files, own scripts, type check, Rust
 scripts/verify.sh --part unit      # build and tests
-scripts/verify.sh --part browser   # build and browser tests of the web app
+scripts/verify.sh --part browser   # build and browser tests of the web app and the packed package
 scripts/verify.sh --part vscode    # build and tests in a real VS Code
 scripts/verify.sh --part budgets   # build and performance budgets
 ```
@@ -106,6 +106,13 @@ Two things run in full only before a release, in the gate that the [release work
 - The body of the pull request says `Closes #<PBI>`.
 - `main` only receives the release pull request, made from a commit of `release/next`, as a merge commit. That merge publishes a [release](docs/releasing.md).
 - A release puts the VS Code extension on the Visual Studio Marketplace when the variable `PUBLISH_MARKETPLACE` is `true`, and on Open VSX when the secret `OVSX_PAT` is set; [the first steps by hand](docs/releasing.md#publish-the-extension-to-the-stores).
+
+## Dependencies
+
+The check `Dependency review` of a pull request fails when it brings in a dependency with a known gap of severity `high` or worse, or with a license outside the list in [its workflow](.github/workflows/dependency-review.yml) ([ADR 0122](docs/adr/0122-code-scanning-and-dependency-review.md)). The log of the job names the package and the reason.
+
+- **A gap:** take a version without it. When that version is younger than the 7 days of `minimumReleaseAge`, name it under `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, with the date after which the line can go. When there is none, take another package or wait; a person decides about anything else.
+- **A license:** take another package when you can. When not, check what the license asks for (the license GitHub shows can be wrong or unreadable). A license that asks for a notice at most goes into `allow-licenses`; otherwise the package is an exception in `allow-dependencies-licenses`, with a comment that names it, its license and whether Cartouche ships it. Say so in the description of the pull request.
 
 ## Decisions
 
@@ -132,6 +139,7 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0019: the copies from Ariadne stay](docs/adr/0019-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository
 - [0020: the folder explorer](docs/adr/0020-folder-explorer.md)
 - [0021: lanes of activity diagrams](docs/adr/0021-lanes-of-activity-diagrams.md)
+- [0122: code scanning and dependency review](docs/adr/0122-code-scanning-and-dependency-review.md)
 - [0129: the extension in the stores of VS Code](docs/adr/0129-extension-stores.md)
 - [0569: the schema line at the top of a file is kept](docs/adr/0569-keep-the-schema-line.md)
 - [0809: a note over several participants](docs/adr/0809-notes-over-several-participants.md)
@@ -144,3 +152,4 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0993: class diagrams from source code](docs/adr/0993-class-diagrams-from-code.md)
 - [1011: bends of lines](docs/adr/1011-bends-of-lines.md)
 - [1017: opening the diagram a reference names](docs/adr/1017-open-a-referenced-diagram.md)
+- [1134: how the formats change from Cartouche 1.0 on](docs/adr/1134-formats-from-1-0-on.md)

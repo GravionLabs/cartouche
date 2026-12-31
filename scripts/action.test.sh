@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The tests of scripts/action.sh with stand-ins for curl, npm and node, so that they need no release and no network.
+# The tests of scripts/action.sh with stand-ins for curl, git, npm and node, so that they need no release and no network.
 # .github/workflows/action-test.yml runs them, and uses the action with the real ones.
 # shellcheck disable=SC2016 # the single quotes keep "$" from the shell, which is what is tested
 set -euo pipefail
@@ -25,11 +25,24 @@ while [ $# -gt 1 ]; do
 done
 echo "$1" >>"$STUB/urls"
 case $1 in
-  */releases/latest) printf 'https://github.com/GravionLabs/cartouche/releases/tag/v9.8.7' ;;
+  */releases/latest)
+    [ "${LATEST_STATUS:-0}" -eq 0 ] || exit "$LATEST_STATUS"
+    printf 'https://github.com/GravionLabs/cartouche/releases/tag/v9.8.7'
+    ;;
   *) cp "$STUB/release/${1##*/}" "$out" ;;
 esac
 STUB
 printf '#!/usr/bin/env bash\necho "$PWD" >"$STUB/installed"\n' >"$work/bin/npm"
+# git: lists the tags of "$STUB/tags", as ls-remote writes them.
+cat >"$work/bin/git" <<'STUB'
+#!/usr/bin/env bash
+echo "$* prompt=${GIT_TERMINAL_PROMPT:-}" >"$STUB/git.args"
+[ "${GIT_STATUS:-0}" -eq 0 ] || exit "$GIT_STATUS"
+while read -r tag; do printf '%040d\trefs/tags/%s\n' 0 "$tag"; done <"$STUB/tags"
+STUB
+# tagged <tag>...: the tags of the repository.
+tagged() { printf '%s\n' "$@" >"$work/tags"; }
+tagged v0.9.0
 # node: the command. It records its arguments, one per line, and ends as the test says.
 cat >"$work/bin/node" <<'STUB'
 #!/usr/bin/env bash
@@ -48,7 +61,7 @@ chmod +x "$work/bin/"*
 # Runs the script with the variables given as NAME=value; sets out and status.
 run() {
   rm -f "${work:?}/urls" "${work:?}/installed" "${work:?}/lint.args" "${work:?}/export.args" \
-    "${work:?}/summary" "${work:?}/output" "${work:?}/diff.cli"
+    "${work:?}/summary" "${work:?}/output" "${work:?}/diff.cli" "${work:?}/git.args"
   status=0
   out=$(cd "$work/repo" && env PATH="$work/bin:$PATH" STUB="$work" RUNNER_TEMP="$work/runner" \
     GITHUB_STEP_SUMMARY="$work/summary" GITHUB_OUTPUT="$work/output" ACTION_REF= INPUT_FILES=a.uml.yaml \
@@ -57,7 +70,9 @@ run() {
 }
 urls() { cat "$work/urls"; }
 
-# The release: the input, else the tag of the action, else the latest one.
+# The release: the input, else the tag of the action, else the newest one of the major version, else the latest one.
+# A 1.x.y is there, so that the input and the tag are seen to win over it.
+tagged v1.5.0
 run INPUT_VERSION=1.2.3 ACTION_REF=v4.5.6
 [ "$status" -eq 0 ] || fail "ended with $status"
 contains "$(urls)" /download/v1.2.3/cartouche.tgz
@@ -67,10 +82,41 @@ contains "$(urls)" /download/v1.2.3/cartouche.tgz
 run ACTION_REF=v4.5.6
 contains "$(urls)" /download/v4.5.6/cartouche.tgz
 lacks "$(urls)" /releases/latest
+[ ! -e "$work/git.args" ] || fail "the tags were looked up for a ref that names a release"
+
+# As long as there is no release of the major version, the latest one.
+tagged v0.9.0 v1.0.0-rc.1 v10.0.0 v1
 for ref in '' main release/next 8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce v1; do
   run ACTION_REF="$ref"
   contains "$(urls)" /download/v9.8.7/cartouche.tgz
 done
+# The newest release of the major version: by number, without pre-releases and without other major versions.
+tagged v0.9.0 v1.9.0 v1.10.0 v1.10.1-rc.1 v1.11.0-rc.1 v1.2.30 v2.0.0 v10.99.0 v1
+for ref in '' main release/next 8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce v1; do
+  run ACTION_REF="$ref"
+  [ "$status" -eq 0 ] || fail "ended with $status"
+  contains "$(urls)" /download/v1.10.0/cartouche.tgz
+  contains "$(urls)" /download/v1.10.0/SHA256SUMS
+  lacks "$(urls)" /releases/latest
+done
+tagged v1.3.9 v1.3.10
+run
+contains "$(urls)" /download/v1.3.10/cartouche.tgz
+# Without a token, and outside of the repository.
+contains "$(cat "$work/git.args")" "-C $work/runner/cartouche."
+contains "$(cat "$work/git.args")" "ls-remote --tags --refs https://github.com/GravionLabs/cartouche prompt=0"
+
+# A look-up that fails names the way out, and nothing is installed.
+tagged v0.9.0
+for failure in GIT_STATUS=128 LATEST_STATUS=22; do
+  run "$failure"
+  [ "$status" -eq 1 ] || fail "$failure: ended with $status"
+  contains "$out" 'input "version"'
+  contains "$(cat "$work/summary")" 'input "version"'
+  [ ! -e "$work/installed" ] || fail "$failure: installed"
+  [ -z "$(ls -A "$work/runner")" ] || fail "$failure: a folder was left behind"
+done
+
 run INPUT_VERSION='1.2.3/../../x'
 [ "$status" -eq 1 ] && [ ! -e "$work/urls" ] || fail "a version that is none was used"
 

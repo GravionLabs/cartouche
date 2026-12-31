@@ -32,6 +32,11 @@
       "why": "its PlantUML reader has to refuse their golden files"
     },
     {
+      "paths": ["packages/cartouche/README.md"],
+      "tests": ["packages/viewer"],
+      "why": "a test of the viewer compares the names in its section on the viewer with the element"
+    },
+    {
       "paths": ["docs/guide/lint-rules.md"],
       "tests": [
         "packages/format",
@@ -61,6 +66,16 @@
       "why": "the site is built from docs/, and its tests read it"
     },
     {
+      "paths": ["docs/guide/vscode.md"],
+      "tests": ["apps/vscode"],
+      "why": "a test of the extension compares its command ids with the guide"
+    },
+    {
+      "paths": ["apps/vscode/package.json"],
+      "tests": ["apps/site"],
+      "why": "a test of the site compares the oldest VS Code with the page on stability"
+    },
+    {
       "paths": ["docs/specs/*.schema.json"],
       "changes": ["apps/vscode", "packages/cartouche"],
       "why": "the extension and the published package ship the schemas"
@@ -84,6 +99,11 @@
       "why": "their tests and the browser tests of the web app open the examples"
     },
     {
+      "paths": ["docs/guide/viewer.md"],
+      "tests": ["packages/cartouche"],
+      "why": "its browser test runs the page and the script of the guide"
+    },
+    {
       "paths": ["docs/guide/shortcuts.md"],
       "tests": ["packages/editor"],
       "why": "compared with the shortcuts of the editor"
@@ -97,6 +117,11 @@
       "paths": ["apps/web/src/app/host/"],
       "tests": ["apps/desktop"],
       "why": "a test of the desktop app compares the commands the web app calls with its permissions"
+    },
+    {
+      "paths": ["apps/web/package.json"],
+      "tests": ["apps/desktop"],
+      "why": "a test of the desktop app compares the version of Helix with that of its crate"
     },
     {
       "paths": ["packages/format/src/read.ts"],
@@ -230,7 +255,11 @@
         "scripts/check-agents-md.test.mjs",
         "scripts/ci-workflow.test.mjs",
         "scripts/check-release.sh",
-        "scripts/check-release.test.mjs"
+        "scripts/check-release.test.mjs",
+        "scripts/publish-npm.sh",
+        "scripts/publish-npm.test.mjs",
+        "scripts/update-files.mjs",
+        "scripts/update-files.test.mjs"
       ],
       "why": "they always run"
     },
@@ -266,6 +295,7 @@
   ],
   "browser_tests": {
     "apps/web": "apps/web/e2e/",
-    "apps/vscode": "apps/vscode/test/"
+    "apps/vscode": "apps/vscode/test/",
+    "packages/cartouche": "packages/cartouche/test/browser/"
   }
 }

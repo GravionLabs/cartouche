@@ -1,0 +1,65 @@
+kind: component-diagram
+version: 1
+name: Web shop services
+description: A web shop with a storefront, its services, their database and an outside payment provider.
+direction: left-right
+elements:
+  - id: storefront
+    name: Storefront
+    stereotype: web app
+  - id: ordering-api
+    type: interface
+    name: Ordering
+  - id: catalog-api
+    type: interface
+    name: Catalog
+  - id: orders
+    name: Orders
+    stereotype: service
+  - id: catalog
+    name: Catalog
+    stereotype: service
+  - id: payments-api
+    type: interface
+    name: Payments
+  - id: payments
+    name: Payment provider
+    stereotype: external
+  - id: database
+    name: Shop database
+    stereotype: database
+relations:
+  - id: storefront-ordering
+    kind: requires
+    from: storefront
+    to: ordering-api
+  - id: storefront-catalog
+    kind: requires
+    from: storefront
+    to: catalog-api
+  - id: orders-ordering
+    kind: provides
+    from: orders
+    to: ordering-api
+  - id: catalog-catalog
+    kind: provides
+    from: catalog
+    to: catalog-api
+  - id: orders-payments
+    kind: requires
+    from: orders
+    to: payments-api
+  - id: provider-payments
+    kind: provides
+    from: payments
+    to: payments-api
+  - id: orders-database
+    kind: depends-on
+    from: orders
+    to: database
+    label: stores orders
+  - id: catalog-database
+    kind: depends-on
+    from: catalog
+    to: database
+    label: reads products

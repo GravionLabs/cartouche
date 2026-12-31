@@ -44,6 +44,36 @@ Each finding is one line, `file:line:column: severity code: message`; nothing is
 | `1` | errors |
 | `2` | wrong use, such as a file that does not exist |
 
+### Findings as JSON
+
+`--format json` prints one object with the list `findings`, empty when there is nothing to say:
+
+```jsonc
+{
+  "findings": [
+    {
+      "file": "shop.uml.yaml",
+      "line": 12,
+      "column": 5,
+      "severity": "error",
+      "code": "unknown-class",
+      "message": "The relation \"places\" refers to the unknown class \"invoice\" in \"to\"",
+      "elementId": "places"
+    }
+  ]
+}
+```
+
+| Field | Is | May be missing |
+| :-- | :-- | :-- |
+| `file` | the file as it was given or as a glob found it; `<stdin>` for standard input | no |
+| `line` | the line in the file, from 1; `1` when the place cannot be told | no |
+| `column` | the column in that line, from 1; `1` when the place cannot be told | no |
+| `severity` | `error`, `warning` or `info` | no |
+| `code` | the [code of the rule](lint-rules.md); `format` for a file that cannot be read as a diagram | no |
+| `message` | what is wrong, for a person; its words may change | no |
+| `elementId` | the id of the element the finding is about | yes: for a finding about the diagram as a whole, and for `format` |
+
 ### The file of a reference
 
 A reference of a sequence diagram can name another sequence diagram in `file`. `lint` warns when that file does not exist (`file-not-found`) or is no sequence diagram (`file-not-a-sequence-diagram`), at the line of the reference. The path is taken from the folder of the checked file, not from the one the command runs in, and may go up with `../`.
@@ -304,7 +334,7 @@ The action of this repository lints the diagrams and checks their committed expo
 | `diff` | `true` | whether a pull request [gets its changed diagrams drawn](reviews.md#the-changed-diagrams-of-a-pull-request), `true` or `false` |
 | `artifact-name` | `cartouche-diagrams` | the name of the artifact with those pictures, unique within a run |
 
-- Without `version` it is the release whose tag the action is used with (`@v1.2.3`), and otherwise, as with a commit or a branch, the latest one. Another version of the command may draw differently: `version`, or the tag without it, has to be the one the exports were written with.
+- Without `version` it is the release whose tag the action is used with (`@v1.2.3`). Otherwise, as with a commit, a branch or a tag such as `v1`, it is the newest release of the major version of the action, so that an action of 1.x never installs 2.0.0; pre-releases do not count. As long as that major version has no release, it is the latest one. Another version of the command may draw differently: `version`, or the tag without it, has to be the one the exports were written with.
 - The action downloads `cartouche.tgz` of that release, compares it with the `SHA256SUMS` of the release and fails when it differs. The dependencies of the command come from npm within the ranges of the package; the checksum does not cover them.
 - It runs [`lint --format github`](#annotations) and, with `out-dir`, [`export --check`](#check-committed-exports) on the same files. Both run also when the first one fails; the step fails when one does, and its log and the job summary say which. Its outputs `lint` and `export` are `passed` or `failed`, `export` also `skipped`; [`diff-report` and `artifact-url`](reviews.md#the-changed-diagrams-of-a-pull-request) are about the changes.
 - Light and dark pictures are two steps, each with its `theme` and `name: '{name}-{theme}'`. Give one of them `diff: 'false'`, or both an `artifact-name` of their own.

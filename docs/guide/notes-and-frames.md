@@ -18,7 +18,9 @@ A click on a note, or on the border or name of a frame, selects it; a press insi
 
 ## Change
 
-The inspector changes a selected note or frame; `Enter` or a double click on a note goes to its text, on a frame to its name.
+A double click on a note, or `Enter` or `F2` with only the note selected, opens its text where it stands, all of it selected. `Enter` breaks the line; `Ctrl`/`Cmd` + `Enter` or leaving the field keeps the text, `Esc` keeps the old one, and so does a text that was emptied. In [view mode](shortcuts.md#view-mode) no field opens.
+
+The inspector also changes a selected note or frame; `Enter` or a double click on a frame goes to its name there.
 
 - A note has its text over several lines, its color and the element it leads to, chosen by name; a note need not lead to one, except in sequence diagrams and mind maps. A text that was emptied comes back.
 - A frame has its name, its color and the list of its elements, each with a button that takes it out, and **Add element**. The last element cannot be taken out; delete the frame instead.

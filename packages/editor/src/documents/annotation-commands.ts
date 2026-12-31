@@ -34,6 +34,17 @@ const ADD_TO_FRAME_ICON =
 /** A note cannot be without a text. */
 const NEW_TEXT = 'Note';
 
+/** A text as a text area holds it. */
+export const asTyped = (text: string): string => text.replace(/\r\n?/g, '\n');
+
+/**
+ * The text a note gets from a text area that started with `before`; `undefined` where it keeps the
+ * one it has, as a field nobody typed in or one that was emptied does not change it.
+ */
+export function typedNoteText(before: string, typed: string): string | undefined {
+  return typed === asTyped(before) ? undefined : typed.trim() || undefined;
+}
+
 interface Editing {
   readonly store: DocumentStore;
   readonly selection: Selection;

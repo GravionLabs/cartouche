@@ -1,6 +1,6 @@
 # ADR 0013: Versions and releases
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-25
 - Issues: #128, #49, #89, #129
 - Builds on: [ADR 0001](0001-stack-workspace-and-packages.md), [ADR 0004](0004-desktop-shell.md)
@@ -24,7 +24,7 @@ A push to `main` published only the site. The desktop app, the VS Code extension
 - A merge into `main` cannot be a rehearsal; the run by hand is.
 - A release needs the slowest build, the installers, and one failing system stops all of it.
 - With the first release users hold files, so the rule for changes of the formats (#404) becomes urgent.
-- Updates inside the app (#50) need `latest.json` with signed update files, which this workflow does not write.
+- Updates inside the app (#50) need `latest.json` with signed update files. The workflow writes them since #765, and a release fails without the secrets that sign them.
 
 ## Alternatives
 

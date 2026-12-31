@@ -195,7 +195,7 @@ describe('CartoucheDiagram', () => {
 
     drawn(element, 'item')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await stable(fixture);
-    expect(host.selects.map((detail) => detail.selection?.id)).toEqual(['item']);
+    expect(host.selects).toStrictEqual([{ selection: { id: 'item', path: ['classes', 1] } }]);
   });
 
   it('takes the theme of the settings unless a diagram has its own', async () => {

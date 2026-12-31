@@ -319,7 +319,7 @@
         [fNodeId]="note.id"
         [attr.data-cx-id]="note.id"
         [fNodePosition]="note.position"
-        [fNodeDraggingDisabled]="annotationMoves.isFixed(note.id)"
+        [fNodeDraggingDisabled]="annotationMoves.isFixed(note.id) || !!noteEditing.edited(note.id)"
         (pointerdown)="onElementPointerDown(note.id, $event)"
         (dblclick)="annotationInput.doubleClick($event, note.id)"
         [attr.aria-label]="labelOf(note)"
@@ -336,7 +336,17 @@
             />
           </svg>
         }
-        <div class="cx-note-text">{{ note.text }}</div>
+        @if (noteEditing.edited(note.id); as edited) {
+          <cx-note-field
+            [text]="edited.text"
+            (kept)="noteEditing.keep(note.id, $event)"
+            (keptByKey)="noteEditing.keep(note.id, $event, true)"
+            (previewed)="noteEditing.preview(note.id, $event)"
+            (givenUp)="noteEditing.giveUp()"
+          />
+        } @else {
+          <div class="cx-note-text">{{ note.text }}</div>
+        }
       </div>
     }
   </f-canvas>

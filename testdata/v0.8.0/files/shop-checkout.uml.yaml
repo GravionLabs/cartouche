@@ -1,0 +1,189 @@
+kind: sequence-diagram
+version: 1
+name: Checkout
+description: A customer pays for a cart, with the stock reserved in a critical region and the payment described elsewhere.
+participants:
+  - id: customer
+    name: Customer
+    kind: actor
+  - id: web
+    name: Web shop
+    kind: boundary
+  - id: checkout
+    name: Checkout service
+    kind: control
+  - id: stock
+    name: Stock
+    kind: database
+  - id: pay
+    name: Payment service
+    kind: participant
+  - id: mail
+    name: Mailer
+    kind: participant
+messages:
+  - id: open
+    from: customer
+    to: web
+    text: open checkout
+    kind: sync
+    activate: true
+  - id: load
+    from: web
+    to: checkout
+    text: getCart()
+    kind: sync
+    activate: true
+  - id: cart
+    from: checkout
+    to: web
+    text: cart and total
+    kind: reply
+  - id: show
+    from: web
+    to: customer
+    text: summary
+    kind: reply
+  - id: address
+    from: customer
+    to: web
+    text: enter address
+    kind: sync
+    activate: true
+  - id: save
+    from: web
+    to: checkout
+    text: setAddress(address)
+    kind: sync
+    activate: true
+  - id: rates
+    from: checkout
+    to: web
+    text: shipping options
+    kind: reply
+  - id: options
+    from: web
+    to: customer
+    text: choose shipping
+    kind: reply
+  - id: confirm
+    from: customer
+    to: web
+    text: confirm order
+    kind: sync
+    activate: true
+  - id: place
+    from: web
+    to: checkout
+    text: placeOrder()
+    kind: sync
+    activate: true
+  - fragment: critical
+    label: reserve the stock
+    messages:
+      - id: reserve
+        from: checkout
+        to: stock
+        text: reserve(items)
+        kind: sync
+        activate: true
+      - id: held
+        from: stock
+        to: checkout
+        text: reservation
+        kind: reply
+    else:
+      - label: sold out
+        messages:
+          - id: missing
+            from: stock
+            to: checkout
+            text: missing items
+            kind: reply
+          - id: backorder
+            from: checkout
+            to: stock
+            text: backOrder(missing)
+            kind: sync
+            activate: true
+          - id: backordered
+            from: stock
+            to: checkout
+            text: reservation
+            kind: reply
+  - id: take-payment
+    ref: Take the payment
+    over:
+      - checkout
+      - pay
+  - id: create
+    from: checkout
+    to: stock
+    text: createOrder(reservation)
+    kind: sync
+    activate: true
+  - id: created
+    from: stock
+    to: checkout
+    text: order number
+    kind: reply
+  - fragment: opt
+    label: newsletter wanted
+    messages:
+      - id: subscribe
+        from: checkout
+        to: mail
+        text: subscribe(email)
+        kind: async
+  - id: receipt
+    from: checkout
+    to: mail
+    text: sendConfirmation(order)
+    kind: async
+  - id: done
+    from: checkout
+    to: web
+    text: order number
+    kind: reply
+  - id: thanks
+    from: web
+    to: customer
+    text: thank you page
+    kind: reply
+  - id: track
+    from: customer
+    to: web
+    text: open order status
+    kind: sync
+    activate: true
+  - id: status
+    from: web
+    to: checkout
+    text: getStatus(order)
+    kind: sync
+    activate: true
+  - id: state
+    from: checkout
+    to: stock
+    text: findOrder(order)
+    kind: sync
+    activate: true
+  - id: found
+    from: stock
+    to: checkout
+    text: order state
+    kind: reply
+  - id: answer
+    from: checkout
+    to: web
+    text: being packed
+    kind: reply
+  - id: view
+    from: web
+    to: customer
+    text: status page
+    kind: reply
+notes:
+  - on: stock
+    after: held
+    text: The reservation ends after fifteen minutes.

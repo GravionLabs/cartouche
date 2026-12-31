@@ -27,7 +27,7 @@ Further, settled with the format:
 7. The shape `process` can be written by hand and is dropped on saving. A solid line and an arrow at the end have no value: they are the absence of `style` and `arrow`.
 8. A group that others lie in **has no position**: the reader refuses one, and the writer leaves it out. Positions are those of **the whole diagram**, not relative to the parent.
 9. What `parent`, `from` and `to` name is not checked while reading, so that such a diagram can be opened and repaired. That a line does not lead into its own group is a matter of validation.
-10. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows until Cartouche 1.0.
+10. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows, also from Cartouche 1.0 on ([ADR 1134](1134-formats-from-1-0-on.md)).
 
 ## Amendment to ADR 0001
 

@@ -1,0 +1,102 @@
+kind: class-diagram
+version: 1
+name: Ordering packages
+description: The core of an order service with its packages inside one another, and the adapters outside of it.
+packages:
+  - id: core
+    name: Core
+  - id: application
+    name: Application
+    parent: core
+  - id: domain
+    name: Domain
+    parent: core
+  - id: orders
+    name: Orders
+    parent: domain
+  - id: customers
+    name: Customers
+    parent: domain
+  - id: adapters
+    name: Adapters
+classes:
+  - id: place-order
+    name: PlaceOrder
+    package: application
+    methods:
+      - visibility: +
+        name: execute
+        params: "customerId: string"
+        returns: Order
+  - id: order
+    name: Order
+    package: orders
+    attributes:
+      - visibility: "-"
+        name: placedAt
+        type: Date
+    methods:
+      - visibility: +
+        name: total
+        returns: Money
+    color: blue
+  - id: order-line
+    name: OrderLine
+    package: orders
+    attributes:
+      - visibility: "-"
+        name: quantity
+        type: number
+  - id: order-repository
+    name: OrderRepository
+    package: orders
+    stereotype: interface
+    methods:
+      - visibility: +
+        name: save
+        params: "order: Order"
+        returns: void
+  - id: customer
+    name: Customer
+    package: customers
+    attributes:
+      - visibility: "-"
+        name: name
+        type: string
+    color: green
+  - id: sql-order-repository
+    name: SqlOrderRepository
+    package: adapters
+    methods:
+      - visibility: +
+        name: save
+        params: "order: Order"
+        returns: void
+relations:
+  - id: creates
+    kind: dependency
+    from: place-order
+    to: order
+    label: creates
+  - id: uses-repository
+    kind: association
+    from: place-order
+    to: order-repository
+    navigable: to
+  - id: order-lines
+    kind: composition
+    from: order
+    to: order-line
+    multiplicity:
+      from: "1"
+      to: 1..*
+  - id: ordered-by
+    kind: association
+    from: order
+    to: customer
+    navigable: to
+    label: ordered by
+  - id: stores-orders
+    kind: realization
+    from: sql-order-repository
+    to: order-repository

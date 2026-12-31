@@ -27,7 +27,7 @@ Further:
 7. A container, and nothing else, has a `technology` and a `shape` (`application`, the default, `database`, `queue`).
 8. A boundary that other elements lie in **has no position**: the reader refuses one, and the writer leaves it out. Positions are those of **the whole diagram**, not relative to the parent.
 9. What `parent`, `from` and `to` name is not checked while reading, so that such a diagram can be opened and repaired.
-10. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows until Cartouche 1.0.
+10. [ADR 0014](0014-changes-of-version-1-until-1-0.md) applies to the kind: version 1 only grows, also from Cartouche 1.0 on ([ADR 1134](1134-formats-from-1-0-on.md)).
 
 ## Amendment to ADR 0001
 

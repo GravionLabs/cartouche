@@ -7,7 +7,7 @@ import {
 } from '@gravionlabs/cartouche-markdown';
 import { kindRegistry } from './kinds';
 
-export type { MarkdownItInstance, SiteOptions };
+export type { SiteOptions };
 
 /**
  * A plugin of markdown-it: `md.use(cartoucheMarkdownIt, options)`. It draws the diagrams of a page, in
