@@ -230,7 +230,9 @@
         "scripts/check-agents-md.test.mjs",
         "scripts/ci-workflow.test.mjs",
         "scripts/check-release.sh",
-        "scripts/check-release.test.mjs"
+        "scripts/check-release.test.mjs",
+        "scripts/update-files.mjs",
+        "scripts/update-files.test.mjs"
       ],
       "why": "they always run"
     },
