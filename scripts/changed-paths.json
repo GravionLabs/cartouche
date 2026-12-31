@@ -241,6 +241,8 @@
         "scripts/ci-workflow.test.mjs",
         "scripts/check-release.sh",
         "scripts/check-release.test.mjs",
+        "scripts/publish-npm.sh",
+        "scripts/publish-npm.test.mjs",
         "scripts/update-files.mjs",
         "scripts/update-files.test.mjs"
       ],

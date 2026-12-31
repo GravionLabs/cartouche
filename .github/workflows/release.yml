@@ -8,11 +8,12 @@
 # The release pull request itself builds nothing. The files of a run that does not publish are its artifacts for seven
 # days. All parts, for a release:
 #
-#   version -> checks (the gate) + vsix + cli + desktop + image-test -> image -> release -> marketplace + open-vsx + check-release
+#   version -> checks (the gate) + vsix + cli + desktop + image-test -> image -> release -> marketplace + open-vsx + npm + check-release
 #
 # Nothing is public before everything is built: the image goes to ghcr.io/gravionlabs/cartouche, then the GitHub release
 # gets the files and is published, and only that creates the tag, on the commit that was built. Last, the extension of the
-# release goes to the Visual Studio Marketplace and to Open VSX, and one job checks that users get the release. A failed run can be started again ("Re-run failed jobs").
+# release goes to the Visual Studio Marketplace and to Open VSX, the package of the command to npm (the job `npm`), and
+# one job checks that users get the release. A failed run can be started again ("Re-run failed jobs").
 #
 # Secrets a release needs: TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD sign the update files of the
 # desktop app (scripts/update-files.mjs); without them the run fails.
@@ -20,7 +21,8 @@
 # Optional secrets: APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_API_ISSUER,
 # APPLE_API_KEY, APPLE_API_KEY_CONTENT. With all six the macOS app is signed and notarized, without any it is not and the
 # run warns; some of them alone are an error. OVSX_PAT for Open VSX: without it the store is skipped with a notice. Only a
-# run that publishes reads them. The Marketplace needs no secret, the variable PUBLISH_MARKETPLACE switches it on.
+# run that publishes reads them. The Marketplace and npm need no secret,
+# the variables PUBLISH_MARKETPLACE and PUBLISH_NPM switch them on.
 name: Release
 
 on:
@@ -512,6 +514,33 @@ jobs:
         run: pnpm --filter cartouche-vscode exec ovsx publish --skip-duplicate --packagePath "$RUNNER_TEMP"/vsix/*.vsix
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+  # The .tgz of the release, not a new one, as for the stores above.
+  npm:
+    name: Publish the package to npm
+    needs: [version, release]
+    if: needs.version.outputs.publish == 'true' && vars.PUBLISH_NPM == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # trusted publishing and provenance: npm knows this repository and this file, there is no stored token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Its npm does trusted publishing (11.5.1 or newer). No cache and nothing installed beside the permission above.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cli
+          path: ${{ runner.temp }}/cli
+      - run: scripts/publish-npm.sh "$VERSION" "$RUNNER_TEMP/cli"
+        env:
+          VERSION: ${{ needs.version.outputs.semver }}
 
   # What users get (scripts/check-release.sh): a red job says that the release, which is out already, cannot be installed.
   check-release:
