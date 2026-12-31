@@ -32,6 +32,11 @@
       "why": "its PlantUML reader has to refuse their golden files"
     },
     {
+      "paths": ["packages/cartouche/README.md"],
+      "tests": ["packages/viewer"],
+      "why": "a test of the viewer compares the names in its section on the viewer with the element"
+    },
+    {
       "paths": ["docs/guide/lint-rules.md"],
       "tests": [
         "packages/format",
@@ -97,6 +102,11 @@
       "paths": ["apps/web/src/app/host/"],
       "tests": ["apps/desktop"],
       "why": "a test of the desktop app compares the commands the web app calls with its permissions"
+    },
+    {
+      "paths": ["apps/web/package.json"],
+      "tests": ["apps/desktop"],
+      "why": "a test of the desktop app compares the version of Helix with that of its crate"
     },
     {
       "paths": ["packages/format/src/read.ts"],
@@ -230,7 +240,9 @@
         "scripts/check-agents-md.test.mjs",
         "scripts/ci-workflow.test.mjs",
         "scripts/check-release.sh",
-        "scripts/check-release.test.mjs"
+        "scripts/check-release.test.mjs",
+        "scripts/update-files.mjs",
+        "scripts/update-files.test.mjs"
       ],
       "why": "they always run"
     },

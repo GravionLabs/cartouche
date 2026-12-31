@@ -26,6 +26,7 @@
     "@gravionlabs/cartouche-format": "workspace:*",
     "@gravionlabs/cartouche-uml": "workspace:*",
     "@gravionlabs/helix-app": "^23.22.0",
+    "@gravionlabs/helix-tauri": "23.22.0",
     "@gravionlabs/helix-ui": "^23.22.0",
     "@ngrx/signals": "^22.0.1",
     "@tauri-apps/api": "^2.13.0",

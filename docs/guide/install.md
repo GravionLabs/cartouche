@@ -15,7 +15,7 @@ The editor as an app that opens and saves files directly. Download the file for 
 
 - On Windows the installer is not signed: SmartScreen warns, and "More info" → "Run anyway" starts it.
 - On macOS, when the system refuses to open the app, allow it under System Settings → Privacy & Security → "Open Anyway".
-- The app does not update itself: to update, install the newer release.
+- The app looks for a newer version at its start and installs it when you ask it to ([updates](../desktop.md#updates)). Installed from the `.deb`, it does not: install the newer `.deb` over it.
 
 [The desktop app](../desktop.md) says more, such as which files it can reach.
 

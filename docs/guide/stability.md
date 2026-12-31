@@ -18,12 +18,12 @@ So people who share files should use a Cartouche at least as new as the one that
 | Part | What stays |
 | :-- | :-- |
 | [Command line](command-line.md) | the commands `lint`, `export`, `convert`, `import` and `diff`, their documented options with their defaults, and their exit codes |
-| Output for other programs | the form of a line of [`lint`](command-line.md#check) and of its [annotations](command-line.md#annotations), and the fields of [`diff --format json`](../../packages/cartouche/README.md) |
+| Output for other programs | the form of a line of [`lint`](command-line.md#check) and of its [annotations](command-line.md#annotations), the fields of a finding in [`lint --format json`](command-line.md#findings-as-json), and the fields of [`diff --format json`](../../packages/cartouche/README.md) |
 | [Lint rules](lint-rules.md) | the code of a rule, what it means and its severity |
 | [GitHub action](command-line.md#in-github-actions) | its inputs with their defaults and its outputs; without `version` and a tag of a release, an action of 1.x installs a release of 1.x, the newest one, once there is one |
-| [Package `@gravionlabs/cartouche`](../../packages/cartouche/README.md) | the functions its README names and the JSON schemas, under the same import paths |
+| [Package `@gravionlabs/cartouche`](../../packages/cartouche/README.md) | the functions its README names, the names of the TypeScript types it exports and the JSON schemas, under the same import paths |
 | [Plugins for documentation sites](documentation-sites.md) | `cartoucheMarkdownIt` and `remarkCartouche`, the options `root` and `onError`, and the stylesheet `markdown.css` |
-| [Viewer](../../packages/cartouche/README.md#viewer) | the element `<cartouche-diagram>` with `src`, `theme` and `fetcher`, its events `load`, `error` and `select`, and `defineCartoucheDiagram` |
+| [Viewer](../../packages/cartouche/README.md#viewer) | `defineCartoucheDiagram` and the element `<cartouche-diagram>` with the attributes, properties, methods, events and their details, `--cartouche-*` CSS properties and parts that its README describes |
 | [Viewer for Angular](../../packages/cartouche/README.md#angular) | the component `CartoucheDiagram` with its documented inputs and outputs, and `provideCartoucheViewer` with `theme` |
 | [VS Code extension](vscode.md) | what its documented commands do, and the setting `cartouche.defaultView` with its values and its default |
 
@@ -36,6 +36,8 @@ These may change too, also in a patch version when it fixes a mistake:
 - **The look and the layout of pictures.** An element without a position may be placed elsewhere, and the text of an export may differ. Write and [check committed exports](command-line.md#check-committed-exports) with the same version.
 - **The texts of messages**, in the command, the editor and the viewer. Go by exit codes and rule codes, not by the words.
 - **New findings of `lint`.** A file without findings may get one, also an error, from a new rule. A CI job that must not change by itself should [name the version](command-line.md#in-github-actions) it uses.
+- **The fields of the TypeScript types**: a minor version may add fields to them.
+- **The contents of a layout**, what the `layout…` functions return: its fields and what is in them.
 - **The editor**: its windows, menus and names of commands.
 - **Everything that is not documented**, such as files inside the package, the HTML inside the viewer or an export that no page describes.
 
@@ -43,9 +45,6 @@ These may change too, also in a patch version when it fixes a mistake:
 
 These are documented in part, or may still change before 1.0.0, so they are not promised:
 
-- the fields of a finding in `lint --format json`;
-- the names and fields of the TypeScript types, among them the results of the functions and the details of the viewer's events;
-- the CSS properties, parts and methods of the viewer, and `source` and `selection` on the element without Angular;
 - the ids of the VS Code commands, as used in `keybindings.json`;
 - the oldest Node.js, Angular and VS Code that a 1.x runs with.
 

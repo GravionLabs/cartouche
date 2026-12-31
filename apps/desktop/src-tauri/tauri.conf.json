@@ -24,6 +24,12 @@
       "dangerousDisableAssetCspModification": ["style-src"]
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDREMTI1NEQwNzRDQjcwMzEKUldReGNNdDAwRlFTVFRLcml4WTNBMWV1WEJWVnlyZ09kb0hDR0s4cHowSXBTYmxVcnhaVEpkdWwK",
+      "endpoints": ["https://github.com/GravionLabs/cartouche/releases/latest/download/latest.json"]
+    }
+  },
   "bundle": {
     "active": true,
     "publisher": "GravionLabs",

@@ -2,9 +2,11 @@
 //! user chose the file; a path comes only from a dialog of the system, a drop or the command line.
 //! `open_linked` alone takes the relative path of a reference, which `cartouche_files::linked` checks.
 
+use crate::updates;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
+use tauri::utils::platform::bundle_type;
 
 use cartouche_files::{
     Code, Error, Expect, Grants, Id, LIMITS, LastFolder, Listed, Recent, Session, Tab,
@@ -702,6 +704,12 @@ fn name_of(path: &Path) -> String {
 #[tauri::command]
 pub fn app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
+}
+
+/// Whether the web part may look for an update of the app.
+#[tauri::command]
+pub fn updates_itself(check: State<'_, StartCheck>) -> bool {
+    updates::offered(check.result.is_some(), bundle_type())
 }
 
 /// The canvas has drawn the elements of the file `id`. Does nothing without the check of the start;

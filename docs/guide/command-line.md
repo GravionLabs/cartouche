@@ -44,6 +44,36 @@ Each finding is one line, `file:line:column: severity code: message`; nothing is
 | `1` | errors |
 | `2` | wrong use, such as a file that does not exist |
 
+### Findings as JSON
+
+`--format json` prints one object with the list `findings`, empty when there is nothing to say:
+
+```jsonc
+{
+  "findings": [
+    {
+      "file": "shop.uml.yaml",
+      "line": 12,
+      "column": 5,
+      "severity": "error",
+      "code": "unknown-class",
+      "message": "The relation \"places\" refers to the unknown class \"invoice\" in \"to\"",
+      "elementId": "places"
+    }
+  ]
+}
+```
+
+| Field | Is | May be missing |
+| :-- | :-- | :-- |
+| `file` | the file as it was given or as a glob found it; `<stdin>` for standard input | no |
+| `line` | the line in the file, from 1; `1` when the place cannot be told | no |
+| `column` | the column in that line, from 1; `1` when the place cannot be told | no |
+| `severity` | `error`, `warning` or `info` | no |
+| `code` | the [code of the rule](lint-rules.md); `format` for a file that cannot be read as a diagram | no |
+| `message` | what is wrong, for a person; its words may change | no |
+| `elementId` | the id of the element the finding is about | yes: for a finding about the diagram as a whole, and for `format` |
+
 ### The file of a reference
 
 A reference of a sequence diagram can name another sequence diagram in `file`. `lint` warns when that file does not exist (`file-not-found`) or is no sequence diagram (`file-not-a-sequence-diagram`), at the line of the reference. The path is taken from the folder of the checked file, not from the one the command runs in, and may go up with `../`.
