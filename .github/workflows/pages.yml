@@ -38,6 +38,11 @@ jobs:
         with:
           package-manager: pnpm
       - run: pnpm install --frozen-lockfile
+      # The site shows the app as it is now; the committed pictures are for the README.
+      - name: Take the pictures of the guide
+        run: |
+          pnpm --filter @gravionlabs/cartouche-web exec playwright install --with-deps chromium
+          pnpm --filter @gravionlabs/cartouche-web capture
       - run: pnpm run pages
       - name: Upload the site
         if: github.event_name != 'pull_request'
