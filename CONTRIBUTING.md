@@ -107,6 +107,13 @@ Two things run in full only before a release, in the gate that the [release work
 - `main` only receives the release pull request, made from a commit of `release/next`, as a merge commit. That merge publishes a [release](docs/releasing.md).
 - A release puts the VS Code extension on the Visual Studio Marketplace when the variable `PUBLISH_MARKETPLACE` is `true`, and on Open VSX when the secret `OVSX_PAT` is set; [the first steps by hand](docs/releasing.md#publish-the-extension-to-the-stores).
 
+## Dependencies
+
+The check `Dependency review` of a pull request fails when it brings in a dependency with a known gap of severity `high` or worse, or with a license outside the list in [its workflow](.github/workflows/dependency-review.yml) ([ADR 0122](docs/adr/0122-code-scanning-and-dependency-review.md)). The log of the job names the package and the reason.
+
+- **A gap:** take a version without it. When that version is younger than the 7 days of `minimumReleaseAge`, name it under `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, with the date after which the line can go. When there is none, take another package or wait; a person decides about anything else.
+- **A license:** take another package when you can. When not, check what the license asks for (the license GitHub shows can be wrong or unreadable). A license that asks for a notice at most goes into `allow-licenses`; otherwise the package is an exception in `allow-dependencies-licenses`, with a comment that names it, its license and whether Cartouche ships it. Say so in the description of the pull request.
+
 ## Decisions
 
 Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the number of the issue that brings it, with at least four digits, such as `0444-folder-explorer.md` for #444, so that two issues in work never need the same one. The numbers have gaps, and an existing ADR keeps its number; `scripts/verify.sh` fails when two share one. A new ADR has the status `Proposed` until the owner of the repository accepts it. The owner does so as soon as they decide that it holds; an ADR that only writes down a decision the owner has already made is `Accepted` from the start. Merging an ADR or the code it decides does not accept it. Read these before you change what they decide:
@@ -132,6 +139,7 @@ Decisions are recorded in [docs/adr](docs/adr/). The number of a new ADR is the 
 - [0019: the copies from Ariadne stay](docs/adr/0019-copies-from-ariadne-stay.md): a fix that matters for both projects is carried over by hand, as an issue in the other repository
 - [0020: the folder explorer](docs/adr/0020-folder-explorer.md)
 - [0021: lanes of activity diagrams](docs/adr/0021-lanes-of-activity-diagrams.md)
+- [0122: code scanning and dependency review](docs/adr/0122-code-scanning-and-dependency-review.md)
 - [0129: the extension in the stores of VS Code](docs/adr/0129-extension-stores.md)
 - [0569: the schema line at the top of a file is kept](docs/adr/0569-keep-the-schema-line.md)
 - [0809: a note over several participants](docs/adr/0809-notes-over-several-participants.md)

@@ -1,0 +1,120 @@
+name: Dependency review
+
+# A pull request that brings in a dependency with a known gap of severity high or worse, or with a license outside the
+# list, fails (ADR 0122; CONTRIBUTING.md says what to do then). No filter by paths: the rulesets require the job by its
+# name, and a check that does not run blocks a pull request. Needs the dependency graph of GitHub.
+on:
+  pull_request:
+    branches: [main, 'release/**']
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Dependency review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The exceptions of `allow-dependencies-licenses`, each exempt from the license check only, never from the check
+      # for gaps. A purl has no version, so that a new version of an excepted package passes. A comment cannot stand
+      # inside the folded value, so the reasons are here:
+      #
+      # Proprietary license of Microsoft:
+      #   @vscode/vsce-sign, and vsce-sign-{alpine,darwin,linux,win32}-* for each processor: signing in `vsce publish`.
+      #     Not shipped.
+      # EPL-2.0:
+      #   ovsx: publishes the .vsix to Open VSX from the release job. Not shipped.
+      #   elkjs (EPL-2.0 OR GPL-3.0-or-later): layout of mermaid, which only tests use. Not shipped.
+      # LGPL-3.0-or-later, image processing of the site build (Astro) and of the capture scripts. Not shipped:
+      #   @img/sharp-libvips-{darwin,linux,linuxmusl}-* for each processor: the prebuilt libvips.
+      #   @img/sharp-wasm32, @img/sharp-win32-{arm64,ia32,x64}: builds of sharp that contain libvips.
+      # MPL-2.0 (the source of its files must stay available):
+      #   @resvg/resvg-wasm: the PNG export. Shipped, unchanged, with the npm package and the .vsix.
+      #   axe-core: accessibility checks in tests. Not shipped.
+      #   lightningcss, and lightningcss-* for each platform: CSS of the builds and of the test runner. Not shipped.
+      #   option-ext (Cargo): part of the directory lookup of Tauri. Shipped, unchanged, in the desktop app.
+      #   cssparser, cssparser-macros, dtoa-short, selectors (Cargo): used while Tauri compiles the desktop app. Not
+      #     shipped.
+      # Artistic-2.0, pulled in by `vsce` to package the extension. Not shipped:
+      #   binaryextensions, editions, istextorbinary, textextensions, version-range.
+      # OFL-1.1, fonts:
+      #   @expo-google-fonts/inter: the font of the PNG export. Shipped with the npm package and the .vsix.
+      #   @fontsource-variable/inter: the font of the site theme. Shipped with the public site.
+      # A license that GitHub cannot read as one of the list:
+      #   dbus, libdbus-sys (Cargo, "Apache-2.0/MIT"): D-Bus of the window library. Shipped in the desktop app for Linux.
+      #   dejavu-fonts-ttf (Bitstream Vera and public domain): font of the capture scripts. Not shipped.
+      #   robust-predicates (Unlicense and public domain): geometry in mermaid, which only tests use. Not shipped.
+      #   typed-rest-client (MIT and notices of parts it contains): used by `vsce` to publish. Not shipped.
+      #   xmlbuilder (MIT): used by `vsce` to write the manifest of a .vsix. Not shipped.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # Without this only dependencies of the runtime are looked at.
+          fail-on-scopes: runtime, development, unknown
+          # Licenses that ask for a notice at most.
+          allow-licenses: >-
+            MIT, MIT-0, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, CC0-1.0,
+            Unlicense, BlueOak-1.0.0, Python-2.0, PSF-2.0, CC-BY-4.0, CDLA-Permissive-2.0, Zlib, BSL-1.0, Unicode-3.0
+          allow-dependencies-licenses: >-
+            pkg:npm/%40vscode/vsce-sign,
+            pkg:npm/%40vscode/vsce-sign-alpine-arm64,
+            pkg:npm/%40vscode/vsce-sign-alpine-x64,
+            pkg:npm/%40vscode/vsce-sign-darwin-arm64,
+            pkg:npm/%40vscode/vsce-sign-darwin-x64,
+            pkg:npm/%40vscode/vsce-sign-linux-arm,
+            pkg:npm/%40vscode/vsce-sign-linux-arm64,
+            pkg:npm/%40vscode/vsce-sign-linux-x64,
+            pkg:npm/%40vscode/vsce-sign-win32-arm64,
+            pkg:npm/%40vscode/vsce-sign-win32-x64,
+            pkg:npm/ovsx,
+            pkg:npm/elkjs,
+            pkg:npm/%40img/sharp-libvips-darwin-arm64,
+            pkg:npm/%40img/sharp-libvips-darwin-x64,
+            pkg:npm/%40img/sharp-libvips-linux-arm,
+            pkg:npm/%40img/sharp-libvips-linux-arm64,
+            pkg:npm/%40img/sharp-libvips-linux-ppc64,
+            pkg:npm/%40img/sharp-libvips-linux-riscv64,
+            pkg:npm/%40img/sharp-libvips-linux-s390x,
+            pkg:npm/%40img/sharp-libvips-linux-x64,
+            pkg:npm/%40img/sharp-libvips-linuxmusl-arm64,
+            pkg:npm/%40img/sharp-libvips-linuxmusl-x64,
+            pkg:npm/%40img/sharp-wasm32,
+            pkg:npm/%40img/sharp-win32-arm64,
+            pkg:npm/%40img/sharp-win32-ia32,
+            pkg:npm/%40img/sharp-win32-x64,
+            pkg:npm/%40resvg/resvg-wasm,
+            pkg:npm/axe-core,
+            pkg:npm/lightningcss,
+            pkg:npm/lightningcss-android-arm64,
+            pkg:npm/lightningcss-darwin-arm64,
+            pkg:npm/lightningcss-darwin-x64,
+            pkg:npm/lightningcss-freebsd-x64,
+            pkg:npm/lightningcss-linux-arm-gnueabihf,
+            pkg:npm/lightningcss-linux-arm64-gnu,
+            pkg:npm/lightningcss-linux-arm64-musl,
+            pkg:npm/lightningcss-linux-x64-gnu,
+            pkg:npm/lightningcss-linux-x64-musl,
+            pkg:npm/lightningcss-win32-arm64-msvc,
+            pkg:npm/lightningcss-win32-x64-msvc,
+            pkg:cargo/option-ext,
+            pkg:cargo/cssparser,
+            pkg:cargo/cssparser-macros,
+            pkg:cargo/dtoa-short,
+            pkg:cargo/selectors,
+            pkg:npm/binaryextensions,
+            pkg:npm/editions,
+            pkg:npm/istextorbinary,
+            pkg:npm/textextensions,
+            pkg:npm/version-range,
+            pkg:npm/%40expo-google-fonts/inter,
+            pkg:npm/%40fontsource-variable/inter,
+            pkg:cargo/dbus,
+            pkg:cargo/libdbus-sys,
+            pkg:npm/dejavu-fonts-ttf,
+            pkg:npm/robust-predicates,
+            pkg:npm/typed-rest-client,
+            pkg:npm/xmlbuilder
