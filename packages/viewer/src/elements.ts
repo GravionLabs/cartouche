@@ -12,8 +12,6 @@ export interface PickableElement {
   readonly id: string;
   /** Its place in the file. */
   readonly path: DocumentPath;
-  /** Its value in the model of its kind. */
-  readonly value: unknown;
   /** For screen readers. */
   readonly label: string;
   readonly rect: Rect;
@@ -50,7 +48,7 @@ export function pickableElements(
     if (!path) return [];
     const value = valueAt(path);
     const line = lines.get(id);
-    return [{ id, path, value, label: labelOf(kind.id, id, path, value, nameOf), rect, line }];
+    return [{ id, path, label: labelOf(kind.id, id, path, value, nameOf), rect, line }];
   });
   const area = ({ rect }: PickableElement) => rect.width * rect.height;
   /** As they are drawn: frames behind everything, notes over it. */
