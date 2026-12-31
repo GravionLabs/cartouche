@@ -1,0 +1,55 @@
+---
+// The viewer, to try. Not a page of `docs`: it has the element itself. Only this page loads its script.
+import { resolve } from 'node:path';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { readSamples } from '../lib/samples';
+import { demoSamples, pickedText } from '../lib/viewer-demo';
+
+// The build runs in the folder of the site.
+const samples = demoSamples(readSamples(resolve(process.cwd(), '../..')));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<StarlightPage frontmatter={{ title: 'Viewer demo', editUrl: false }}>
+  <p>
+    The <code>&lt;cartouche-diagram&gt;</code> of <a href={`${base}/guide/viewer/`}>the viewer</a>.
+    Zoom with the wheel or the buttons, drag to pan and click an element to pick it. It is light or
+    dark as the site is.
+  </p>
+  <p>
+    <label>
+      Sample{' '}
+      <select id="demo-sample">
+        {samples.map(({ label, text }) => (
+          <option value={text}>{label}</option>
+        ))}
+      </select>
+    </label>
+  </p>
+  <cartouche-diagram id="demo-diagram" source={samples[0]?.text}></cartouche-diagram>
+  <p>
+    <output id="demo-picked">{pickedText(null)}</output>
+  </p>
+</StarlightPage>
+
+<style>
+  cartouche-diagram {
+    height: 32rem;
+  }
+</style>
+
+<script>
+  import { defineCartoucheDiagram } from '@gravionlabs/cartouche/viewer';
+  import { connectDemo, type Demo } from '../lib/viewer-demo';
+
+  defineCartoucheDiagram();
+  const root = document.documentElement;
+  connectDemo({
+    diagram: document.querySelector('#demo-diagram') as unknown as Demo['diagram'],
+    choice: document.querySelector('#demo-sample') as HTMLSelectElement,
+    picked: document.querySelector('#demo-picked') as HTMLOutputElement,
+    siteTheme: () => root.dataset['theme'],
+    onSiteTheme: (changed) =>
+      new MutationObserver(changed).observe(root, { attributeFilter: ['data-theme'] }),
+  });
+</script>

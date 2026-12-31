@@ -40,6 +40,7 @@ Cartouche keeps diagrams as small YAML files in git. Draw them in the editor in 
 - [Reviews of diagrams](reviews.md): lint, check exports and see the changes of a pull request as pictures.
 - [Coding agents](agents.md): let an agent write the diagrams.
 - [Documentation sites](documentation-sites.md): draw diagrams on the pages of a Starlight or VitePress site.
+- [The viewer](viewer.md): show a diagram read-only on a web page or in an Angular app.
 
 ## Reference
 
