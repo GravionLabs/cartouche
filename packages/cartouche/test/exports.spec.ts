@@ -59,40 +59,31 @@ const otherValues = [
   'DiagramFormatError',
   'DiagramVersionError',
   'DiffError',
-  'SEVERITIES',
-  'createKindRegistry',
-  'diffClassDiagrams',
   'diffDocuments',
-  'diffSequenceDiagrams',
   'drawDocumentDiff',
-  'formatPath',
   'kindRegistry',
   'lintDocument',
-  'locatePath',
   'openDocument',
-  'readDocumentKind',
   'renderActivityDiagramPlantUml',
   'renderC4DiagramPlantUml',
-  'renderClassDiagramDiffSvg',
   'renderClassDiagramPlantUml',
   'renderErDiagramPlantUml',
   'renderUseCaseDiagramPlantUml',
   'renderComponentDiagramPlantUml',
   'renderDeploymentDiagramPlantUml',
-  'renderSequenceDiagramDiffSvg',
   'renderSequenceDiagramPlantUml',
   'renderStateDiagramPlantUml',
 ];
 
 const types = `
   DiagramDiff DiagramKind DiffOptions ElementChange FieldChange DiagramLayout DocumentPath ExportOptions Exporter
-  Finding Imported Importer InputFile KindRegistry OpenedDocument OutputFile Point Rect Severity Size SourceRange
+  Finding Imported Importer InputFile KindRegistry LinkedFile OpenedDocument OutputFile Point Rect Severity Size SourceRange
   SvgOptions DiffDrawing DiffInput DocumentDiff LocatedFinding
 
   Attribute Class ClassDiagram ClassDiagramLayout ClassFinding ClassFindingCode Method Multiplicity Navigability
   Package Relation RelationKind Visibility
 
-  Activation Branch Fragment FragmentKind InteractionRef Lifeline Message MessageKind Note Participant ParticipantKind
+  Branch Fragment FragmentKind InteractionRef Message MessageKind Note Participant ParticipantKind
   SequenceDiagram SequenceDiagramLayout SequenceEntry SequenceFinding SequenceFindingCode SequenceItem
 
   State StateDiagram StateDiagramLayout StateFinding StateFindingCode StateType Transition
@@ -111,7 +102,7 @@ const types = `
 
   Cardinalities Cardinality Entity ErAttribute ErDiagram ErDiagramLayout ErFinding ErFindingCode Relationship
 
-  C4Diagram C4DiagramLayout C4Element C4ElementType C4Finding C4FindingCode C4Legend C4LegendEntry C4Look C4Relation
+  C4Diagram C4DiagramLayout C4Element C4ElementType C4Finding C4FindingCode C4Relation
   C4Shape
 
   MindMap MindMapFinding MindMapFindingCode MindMapLayout MindMapNode
@@ -127,6 +118,20 @@ const types = `
 
 const values = [...kindNames, ...otherValues];
 
+/** What the built declarations of one entry export. */
+function declarations(entry: string) {
+  const file = join(packageDir, `dist/${entry}.d.ts`);
+  const program = ts.createProgram([file], {
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    noEmit: true,
+  });
+  const checker = program.getTypeChecker();
+  const module = checker.getSymbolAtLocation(program.getSourceFile(file)!)!;
+  const exported = checker.getExportsOfModule(module);
+  return { checker, exported, names: exported.map((symbol) => symbol.name).sort() };
+}
+
 describe('the exports of the package', () => {
   it('has these functions and constants', async () => {
     const built = (await import(join(packageDir, 'dist/index.js'))) as object;
@@ -135,15 +140,24 @@ describe('the exports of the package', () => {
 
   // Types are gone at run time, so they are read from the declarations.
   it('declares these names, types included', () => {
-    const file = join(packageDir, 'dist/index.d.ts');
-    const program = ts.createProgram([file], {
-      module: ts.ModuleKind.NodeNext,
-      moduleResolution: ts.ModuleResolutionKind.NodeNext,
-      noEmit: true,
-    });
-    const checker = program.getTypeChecker();
-    const module = checker.getSymbolAtLocation(program.getSourceFile(file)!)!;
-    const names = checker.getExportsOfModule(module).map((symbol) => symbol.name);
-    expect(names.sort()).toEqual([...values, ...types].sort());
+    expect(declarations('index').names).toEqual([...values, ...types].sort());
+  });
+
+  it.each([
+    ['markdown-it', 'cartoucheMarkdownIt'],
+    ['remark', 'remarkCartouche'],
+  ])('declares only the plugin and its options in ./%s', (entry, plugin) => {
+    expect(declarations(entry).names).toEqual(['SiteOptions', plugin]);
+  });
+
+  it('says that DiagramKind is there to be called and may get members', () => {
+    const { checker, exported } = declarations('index');
+    const alias = exported.find((symbol) => symbol.name === 'DiagramKind')!;
+    const comment = ts.displayPartsToString(
+      checker.getAliasedSymbol(alias).getDocumentationComment(checker),
+    );
+    expect(comment.replace(/\s+/g, ' ')).toContain(
+      'It is there to be called, as `kindRegistry` gives it, not to be implemented outside Cartouche: a minor version may add members.',
+    );
   });
 });
