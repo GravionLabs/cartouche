@@ -5,9 +5,8 @@ The stack, the packages and who may import whom are decided in [ADR 0001](../adr
 A new package or app:
 
 - has the scripts `typecheck`, `test` and, when it is built, `build`; the gate and CI then include it without a change;
-- with browser tests (`e2e`), names their folder in `browser_tests` of `scripts/changed-paths.json`;
 - lists every package it imports in its own `package.json`, those of the workspace as `workspace:*`;
-- keeps to the import directions of ADR 0001. They are the `overrides` of `.oxlintrc.json`; `lint-probe/` proves that they hold. A new directory gets an override and a probe file there.
+- gets, for each new directory, an override of the import directions in `.oxlintrc.json` and a probe file in `lint-probe/`.
 
 An Angular app that imports components of a workspace package maps that package to its source in `paths` of its `tsconfig.json`; without it the test build does not compile their templates.
 
