@@ -1,6 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/GravionLabs/skills/main/skills/shared/implementation/schema/config.schema.json",
   "gate": "scripts/verify.sh --changed --local",
+  "checks": [
+    { "name": "file sizes", "command": "node scripts/ratchets/file-size.mjs", "fast": true },
+    { "name": "examples of the docs", "command": "node scripts/checks.mjs examples", "fast": true },
+    { "name": "size budget of the viewer", "command": "node scripts/checks.mjs viewer", "fast": true }
+  ],
   "deliver": {
     "mergeProtected": true
   }
