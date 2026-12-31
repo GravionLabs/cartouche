@@ -278,8 +278,8 @@
       "why": "only scripts/ci-workflow.test.mjs reads it, which always runs"
     },
     {
-      "paths": ["AGENTS.md"],
-      "why": "only the check of its size and its test read it, which always run"
+      "paths": ["AGENTS.md", "packages/AGENTS.md"],
+      "why": "only the check of their size and its test read them, which always run"
     },
     {
       "paths": ["Dockerfile"],
@@ -294,7 +294,6 @@
       "paths": [
         "SECURITY.md",
         "GitVersion.yml",
-        "skills-lock.json",
         ".claude-plugin/",
         ".devcontainer/",
         ".editorconfig",
