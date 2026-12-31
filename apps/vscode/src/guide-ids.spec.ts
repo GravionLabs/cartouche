@@ -9,7 +9,7 @@ const editors = contributes.customEditors.map(({ viewType }) => viewType);
 const section = read('../../../docs/guide/vscode.md')
   .split('\n## Commands\n')[1]!
   .split('\n## ')[0]!;
-const examples = [...section.matchAll(/```json\n([\s\S]*?)```/g)].map(
+const examples = [...section.matchAll(/```jsonc\n([\s\S]*?)```/g)].map(
   ([, json]) => JSON.parse(json!) as unknown,
 );
 

@@ -80,7 +80,7 @@ A command has the id of the table. The editor that shows a diagram has the id `c
 
 A key for a command goes into `keybindings.json` (**Preferences: Open Keyboard Shortcuts (JSON)**). This one shows the text of the diagram you are in:
 
-```json
+```jsonc
 [
   {
     "key": "ctrl+alt+t",
@@ -92,7 +92,7 @@ A key for a command goes into `keybindings.json` (**Preferences: Open Keyboard S
 
 `workbench.editorAssociations` in `settings.json` says which editor VS Code opens a file with. This one names Cartouche for `*.uml.yaml` files, for when something else opens them:
 
-```json
+```jsonc
 {
   "workbench.editorAssociations": {
     "*.uml.yaml": "cartouche.diagram"
