@@ -80,6 +80,10 @@ Its last line names what failed:
 
 A tag cannot be moved or deleted: what is wrong in the files is fixed by the next release.
 
+## A new major version
+
+Without the input `version` and a tag of a release, [the action](guide/command-line.md#in-github-actions) installs the newest release of its own major version, `major` in [`scripts/action.sh`](../scripts/action.sh). A new major version raises it, in a change that is part of its first release; until that release is out, the action installs the latest one.
+
 ## Keep the files of the release
 
 Each release adds its folder `testdata/v<version>/`, with which the gate checks that the release's files stay readable ([ADR 0014](adr/0014-changes-of-version-1-until-1-0.md)). The files of a folder are never edited. After the release, in a pull request into `release/next`, with its tag fetched:
