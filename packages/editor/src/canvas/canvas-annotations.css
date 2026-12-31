@@ -132,6 +132,33 @@ cx-canvas .cx-note .cx-note-text {
   color: var(--h-text-color);
 }
 
+/* In the place of the text, with the same rows. */
+cx-canvas .cx-note .cx-note-field {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 6px 10px;
+  resize: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--h-form-field-color);
+  background: var(--h-form-field-background);
+  border: 0;
+  border-radius: inherit;
+  outline: 2px solid var(--h-focus-ring-color);
+  cursor: text;
+}
+
+cx-canvas .cx-note cx-note-field {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
 /* From the note to its element, so drawn outside of its box. */
 cx-canvas .cx-note .cx-note-line {
   position: absolute;

@@ -24,7 +24,13 @@ import {
 } from '@gravionlabs/cartouche-format/annotation-edits';
 import { CanvasControls } from '../canvas/canvas-controls';
 import { ViewMode } from '../canvas/view-mode';
-import { deleteWithAnnotations, FRAME_ICON, NOTE_ICON } from '../documents/annotation-commands';
+import {
+  asTyped,
+  deleteWithAnnotations,
+  FRAME_ICON,
+  NOTE_ICON,
+  typedNoteText,
+} from '../documents/annotation-commands';
 import { DocumentStore } from '../documents/document-store';
 import type { SearchableElement } from '../documents/editor-kind';
 import { Selection } from '../documents/view-state';
@@ -48,9 +54,6 @@ type Shown =
   | { readonly type: 'note'; readonly note: NoteAnnotation }
   | { readonly type: 'frame'; readonly frame: FrameAnnotation }
   | { readonly type: 'several'; readonly count: number };
-
-/** A text as a text area holds it. */
-const asTyped = (text: string): string => text.replace(/\r\n?/g, '\n');
 
 /** A text as a field of one line holds it. */
 const oneLine = (text: string): string => text.replace(/[\r\n]/g, '');
@@ -162,8 +165,7 @@ export class AnnotationInspector {
 
   /** A note needs a text: a field that was emptied gets it back. */
   protected setText(note: NoteAnnotation, field: HTMLTextAreaElement): void {
-    if (field.value === asTyped(note.text)) return;
-    const text = field.value.trim();
+    const text = typedNoteText(note.text, field.value);
     if (text) this.change(note.id, { text });
     else field.value = asTyped(note.text);
   }

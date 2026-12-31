@@ -85,6 +85,8 @@ import { DOUBLE_CLICK_TIME, Gesture, pointOf, SelectingClick, SettledClick } fro
 import { GridPreference } from './grid-preference';
 import { LineBendHandles } from './line-bend-handles';
 import { LineInsertButton } from './line-insert-button';
+import { NoteEditing } from './note-editing';
+import { NoteField } from './note-field';
 import { holdOffSystemMenu } from './system-menu';
 import { ViewMode } from './view-mode';
 
@@ -115,6 +117,7 @@ import { ViewMode } from './view-mode';
  * Notes and frames stand where `annotations` says, with the texts of the document; a press inside a
  * frame goes to what is below. They are selected and moved as nodes are, unless the kind places all
  * notes itself. A frame that is moved takes its elements along, which are reported as moved instead.
+ * The canvas also edits the text of a note in place, see {@link NoteEditing}.
  *
  * With `menu`, a right click, Shift+F10 or the menu key opens the context menu, on an element,
  * which gets selected unless it is, or on the empty canvas. Text fields keep that of the system.
@@ -134,6 +137,7 @@ import { ViewMode } from './view-mode';
     LineBendHandles,
     LineInsertButton,
     NgTemplateOutlet,
+    NoteField,
   ],
   templateUrl: './canvas.html',
   styleUrls: ['./canvas.css', './canvas-lines.css', './canvas-annotations.css'],
@@ -308,6 +312,14 @@ export class Canvas implements OnDestroy {
     places: () => this.places(),
     busy: () => this.grab.active || this.connecting(),
     doubleClicked: () => this.doubleClicked(),
+    editNote: (id) => this.noteEditing.start(id),
+  });
+  protected readonly noteEditing = new NoteEditing({
+    store: this.store,
+    viewMode: this.viewMode,
+    element: this.element.nativeElement,
+    annotations: () => this.annotated(),
+    reveal: (rect) => this.reveal(rect, false),
   });
   protected readonly annotationMoves = new AnnotationMoves({
     store: this.store,
@@ -403,6 +415,7 @@ export class Canvas implements OnDestroy {
     element.addEventListener('pointerdown', (event) => this.onPointerDown(event), { signal });
     element.addEventListener('contextmenu', (event) => this.onContextMenu(event), { signal });
     document.addEventListener('keydown', (event) => this.onMenuKey(event), { signal });
+    document.addEventListener('keydown', (event) => this.annotationInput.rename(event), { signal });
     document.addEventListener('pointerup', (event) => this.onPointerEnd(event), { signal });
     document.addEventListener('pointercancel', (event) => this.onPointerEnd(event), { signal });
     this.destroyRef.onDestroy(() => {
