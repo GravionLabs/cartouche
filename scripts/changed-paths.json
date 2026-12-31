@@ -99,6 +99,11 @@
       "why": "a test of the desktop app compares the commands the web app calls with its permissions"
     },
     {
+      "paths": ["apps/web/package.json"],
+      "tests": ["apps/desktop"],
+      "why": "a test of the desktop app compares the version of Helix with that of its crate"
+    },
+    {
       "paths": ["packages/format/src/read.ts"],
       "tests": ["apps/desktop"],
       "why": "a Rust test compares its size limit with the one of the desktop app"

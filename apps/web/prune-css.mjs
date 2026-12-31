@@ -25,6 +25,10 @@ const SECTIONS = {
   HxStatusBar: [],
   HxStatusZoom: [],
   HxStatusVersion: [],
+  // The updates of the desktop app; their styles are in `styles.css` of `helix-app`.
+  HxStatusUpdate: [],
+  HxUpdateBackend: [],
+  HxUpdateService: [],
   HxCommandPalette: ['dialog', 'button', 'quick-pick', 'kbd'],
   HxCommandRegistry: [],
   HxPaletteRegistry: [],
