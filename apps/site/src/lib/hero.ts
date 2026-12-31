@@ -16,3 +16,13 @@ export function heroPictures(base: string) {
     className: theme === 'light' ? 'dark:sl-hidden' : 'light:sl-hidden',
   }));
 }
+
+/** The pictures as the html of the hero's media. */
+export function heroHtml(base: string): string {
+  return heroPictures(base)
+    .map(
+      ({ src, className, width, height, alt }) =>
+        `<img class="${className}" src="${src}" width="${width}" height="${height}" alt="${alt}" loading="eager" decoding="async">`,
+    )
+    .join('');
+}

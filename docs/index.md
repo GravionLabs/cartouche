@@ -8,6 +8,8 @@ vpHero:
   name: Cartouche
   text: Draw diagrams. Review them like code.
   tagline: An open-source visual editor that keeps each diagram as a YAML file in git.
+  backdrop: true
+  frame: true
 hero:
   actions:
     - text: Try the editor
@@ -31,4 +33,17 @@ features:
     link: /guide/agents/
 ---
 
-Cartouche runs in the [browser](guide/getting-started.md#try-it-online), in [VS Code](guide/vscode.md), as a [desktop app](guide/install.md#desktop-app), on the [command line](guide/command-line.md) and in a [container](guide/install.md#container-image).
+## Diagrams
+
+[Class](guide/class-diagrams.md), [Sequence](guide/sequence-diagrams.md), [State](guide/state-diagrams.md), [Activity](guide/activity-diagrams.md), [Component](guide/component-diagrams.md), [Use case](guide/use-case-diagrams.md), [Deployment](guide/deployment-diagrams.md), [Entity-relationship](guide/er-diagrams.md), [C4](guide/c4-diagrams.md), [Mind map](guide/mind-maps.md), [Flowchart](guide/flowcharts.md) and [Data flow](guide/data-flow-diagrams.md). [Samples](https://gravionlabs.github.io/cartouche/samples/) shows one of each.
+
+## Install
+
+- **Browser:** nothing to install. [Try it online](guide/getting-started.md#try-it-online)
+- **VS Code extension:** run `code --install-extension gravionlabs.cartouche-vscode`. [Cartouche in VS Code](guide/vscode.md)
+- **Desktop app:** for macOS, Windows and Linux. [Desktop app](guide/install.md#desktop-app)
+- **Command line** (Node 22.17 or later):
+  `npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download/cartouche.tgz`.
+  [Command line](guide/command-line.md)
+- **Container:** `docker run -p 127.0.0.1:8080:8080 ghcr.io/gravionlabs/cartouche:latest`, then open
+  `http://localhost:8080`. [Container image](guide/install.md#container-image)
