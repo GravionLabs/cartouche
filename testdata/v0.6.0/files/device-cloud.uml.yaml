@@ -1,0 +1,56 @@
+kind: deployment-diagram
+version: 1
+name: Device and cloud backend
+description: A sensor device that sends its readings to a cloud backend, which a phone reads.
+direction: left-right
+elements:
+  - id: sensor
+    name: Sensor
+    stereotype: device
+  - id: firmware
+    type: artifact
+    name: firmware.bin
+    parent: sensor
+  - id: config
+    type: artifact
+    name: device.json
+    parent: sensor
+  - id: cloud
+    name: Cloud backend
+    stereotype: execution environment
+  - id: gateway
+    name: Gateway
+    parent: cloud
+  - id: api
+    name: API service
+    parent: cloud
+  - id: service
+    type: artifact
+    name: readings-api.zip
+    parent: api
+  - id: phone
+    name: Phone
+    stereotype: device
+  - id: mobile
+    type: artifact
+    name: readings.apk
+    parent: phone
+relations:
+  - id: readings
+    kind: communication-path
+    from: sensor
+    to: gateway
+    label: MQTT
+  - id: passes
+    kind: communication-path
+    from: gateway
+    to: api
+  - id: queries
+    kind: communication-path
+    from: phone
+    to: gateway
+    label: HTTPS
+  - id: reads
+    kind: depends-on
+    from: firmware
+    to: config

@@ -1,0 +1,61 @@
+kind: flowchart
+version: 1
+name: Bug triage
+description: What happens to a new bug report until it is planned or closed.
+nodes:
+  - id: report
+    shape: terminator
+    text: Bug reported
+  - id: reproduce
+    text: Try to reproduce it
+  - id: reproduced
+    shape: decision
+    text: Reproduced?
+  - id: ask
+    shape: input-output
+    text: Ask for details
+  - id: severe
+    shape: decision
+    text: Users blocked?
+  - id: fix
+    text: Fix it now
+    color: red
+  - id: backlog
+    shape: database
+    text: Backlog
+  - id: done
+    shape: terminator
+    text: Triage done
+lines:
+  - id: received
+    from: report
+    to: reproduce
+  - id: tried
+    from: reproduce
+    to: reproduced
+  - id: no
+    from: reproduced
+    to: ask
+    text: no
+  - id: retry
+    from: ask
+    to: reproduce
+    style: dotted
+  - id: yes
+    from: reproduced
+    to: severe
+    text: yes
+  - id: blocked
+    from: severe
+    to: fix
+    text: yes
+  - id: later
+    from: severe
+    to: backlog
+    text: no
+  - id: fixed
+    from: fix
+    to: done
+  - id: planned
+    from: backlog
+    to: done

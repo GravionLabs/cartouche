@@ -1,0 +1,63 @@
+kind: state-diagram
+version: 1
+name: Phone call
+description: A call that is put on hold and resumed returns to the part of the call, talking or muted, that was left last.
+states:
+  - id: start
+    type: initial
+  - id: ringing
+    name: Ringing
+  - id: call
+    name: In call
+  - id: call-start
+    type: initial
+    parent: call
+  - id: talking
+    name: Talking
+    parent: call
+  - id: muted
+    name: Muted
+    parent: call
+  - id: call-history
+    type: history
+    parent: call
+  - id: on-hold
+    name: On hold
+    do: play the hold music
+  - id: end
+    type: final
+transitions:
+  - id: ring
+    from: start
+    to: ringing
+    trigger: call received
+  - id: answer
+    from: ringing
+    to: call
+    trigger: answered
+  - id: begin
+    from: call-start
+    to: talking
+  - id: mute
+    from: talking
+    to: muted
+    trigger: mute pressed
+  - id: unmute
+    from: muted
+    to: talking
+    trigger: mute pressed
+  - id: hold
+    from: call
+    to: on-hold
+    trigger: hold pressed
+  - id: resume
+    from: on-hold
+    to: call-history
+    trigger: resume pressed
+  - id: first-resume
+    from: call-history
+    to: talking
+  - id: hang-up
+    from: call
+    to: end
+    trigger: hung up
