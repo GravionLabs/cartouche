@@ -18,7 +18,7 @@ So people who share files should use a Cartouche at least as new as the one that
 | Part | What stays |
 | :-- | :-- |
 | [Command line](command-line.md) | the commands `lint`, `export`, `convert`, `import` and `diff`, their documented options with their defaults, and their exit codes |
-| Output for other programs | the form of a line of [`lint`](command-line.md#check) and of its [annotations](command-line.md#annotations), and the fields of [`diff --format json`](../../packages/cartouche/README.md) |
+| Output for other programs | the form of a line of [`lint`](command-line.md#check) and of its [annotations](command-line.md#annotations), the fields of a finding in [`lint --format json`](command-line.md#findings-as-json), and the fields of [`diff --format json`](../../packages/cartouche/README.md) |
 | [Lint rules](lint-rules.md) | the code of a rule, what it means and its severity |
 | [GitHub action](command-line.md#in-github-actions) | its inputs with their defaults, except [`version`](#not-settled-yet), and its outputs |
 | [Package `@gravionlabs/cartouche`](../../packages/cartouche/README.md) | the functions its README names, the names of the TypeScript types it exports and the JSON schemas, under the same import paths |
@@ -46,7 +46,6 @@ These may change too, also in a patch version when it fixes a mistake:
 These are documented in part, or may still change before 1.0.0, so they are not promised:
 
 - which release the action installs when neither `version` nor its tag names one;
-- the fields of a finding in `lint --format json`;
 - the CSS properties, parts and methods of the viewer, and `source` and `selection` on the element without Angular;
 - the ids of the VS Code commands, as used in `keybindings.json`;
 - the oldest Node.js, Angular and VS Code that a 1.x runs with.

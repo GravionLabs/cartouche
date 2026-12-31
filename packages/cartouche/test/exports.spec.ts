@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { packageDir } from './pack';
+import { programSection } from './readme';
 
 // The exports of the package are a promise to its users: a name that goes, or a new one, is a change of this list.
 
@@ -144,6 +146,16 @@ describe('the exports of the package', () => {
   it('has these functions and constants', async () => {
     const built = (await import(join(packageDir, 'dist/index.js'))) as object;
     expect(Object.keys(built).sort()).toEqual([...values].sort());
+  });
+
+  it('has every function and constant named in the README', async () => {
+    const built = (await import(join(packageDir, 'dist/index.js'))) as object;
+    const section = programSection(readFileSync(join(packageDir, 'README.md'), 'utf8'));
+    // A name stands in code marks, a call of it with its parameters.
+    const missing = Object.keys(built).filter(
+      (name) => !new RegExp(`\`${name}[\`(]`).test(section),
+    );
+    expect(missing).toEqual([]);
   });
 
   // Types are gone at run time, so they are read from the declarations.
