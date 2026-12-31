@@ -8,7 +8,7 @@ import {
 } from '@gravionlabs/cartouche-markdown';
 import { kindRegistry } from './kinds';
 
-export type { MarkdownFile, MarkdownNode, SiteOptions };
+export type { SiteOptions };
 
 /**
  * A plugin of remark: `remarkPlugins: [[remarkCartouche, options]]`. It draws the diagrams of a page, in

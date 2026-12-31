@@ -150,6 +150,9 @@ export interface LinkedFileSupport<T> {
 /**
  * The part of a kind of diagram that needs no framework (ADR 0003). The model `T` is immutable;
  * whoever holds it through this contract compares it by identity and never looks inside.
+ *
+ * It is there to be called, as `kindRegistry` gives it, not to be implemented outside Cartouche: a
+ * minor version may add members.
  */
 export interface DiagramKind<T, L extends DiagramLayout = DiagramLayout> {
   /** The value of the field `kind` of its documents. */

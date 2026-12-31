@@ -36,6 +36,7 @@ These may change too, also in a patch version when it fixes a mistake:
 - **The look and the layout of pictures.** An element without a position may be placed elsewhere, and the text of an export may differ. Write and [check committed exports](command-line.md#check-committed-exports) with the same version.
 - **The texts of messages**, in the command, the editor and the viewer. Go by exit codes and rule codes, not by the words.
 - **New findings of `lint`.** A file without findings may get one, also an error, from a new rule. A CI job that must not change by itself should [name the version](command-line.md#in-github-actions) it uses.
+- **The contents of a layout**, what the `layout…` functions return: its fields and what is in them.
 - **The editor**: its windows, menus and names of commands.
 - **Everything that is not documented**, such as files inside the package, the HTML inside the viewer or an export that no page describes.
 
