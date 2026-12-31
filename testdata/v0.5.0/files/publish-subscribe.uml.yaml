@@ -1,0 +1,43 @@
+kind: sequence-diagram
+version: 1
+name: Publish and subscribe
+description: A publisher hands an event to a broker, which delivers it to all subscribers at once.
+participants:
+  - id: orders
+    name: OrderService
+    kind: control
+  - id: broker
+    name: Broker
+    kind: participant
+  - id: mail
+    name: MailService
+    kind: control
+  - id: stock
+    name: StockService
+    kind: control
+messages:
+  - id: publish
+    from: orders
+    to: broker
+    text: publish(OrderPlaced)
+    kind: async
+  - fragment: par
+    label: confirm
+    messages:
+      - id: to-mail
+        from: broker
+        to: mail
+        text: OrderPlaced
+        kind: async
+    else:
+      - label: reserve
+        messages:
+          - id: to-stock
+            from: broker
+            to: stock
+            text: OrderPlaced
+            kind: async
+notes:
+  - on: broker
+    after: publish
+    text: The publisher does not know who listens.

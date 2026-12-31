@@ -1,0 +1,48 @@
+kind: deployment-diagram
+version: 1
+name: Services on a cluster
+description: Services in containers on a Kubernetes cluster, with a message broker and a managed database outside of it.
+elements:
+  - id: cluster
+    name: Kubernetes cluster
+    stereotype: execution environment
+  - id: orders-pod
+    name: Orders
+    stereotype: container
+    description: 3 replicas.
+    parent: cluster
+  - id: orders
+    type: artifact
+    name: orders:1.4
+    parent: orders-pod
+  - id: billing-pod
+    name: Billing
+    stereotype: container
+    description: 2 replicas.
+    parent: cluster
+  - id: billing
+    type: artifact
+    name: billing:2.1
+    parent: billing-pod
+  - id: broker
+    name: Message broker
+    stereotype: execution environment
+  - id: database
+    name: Managed database
+    stereotype: service
+relations:
+  - id: orders-events
+    kind: communication-path
+    from: orders-pod
+    to: broker
+    label: AMQP
+  - id: billing-events
+    kind: communication-path
+    from: billing-pod
+    to: broker
+    label: AMQP
+  - id: orders-store
+    kind: communication-path
+    from: orders-pod
+    to: database
+    label: TLS

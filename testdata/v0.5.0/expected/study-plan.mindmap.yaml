@@ -1,0 +1,45 @@
+kind: mindmap
+version: 1
+name: Study plan
+description: How to prepare for an exam in software design.
+root:
+  id: exam
+  text: Software design exam
+  children:
+    - id: topics
+      text: Topics
+      children:
+        - id: principles
+          text: Design principles
+        - id: patterns
+          text: Design patterns
+          children:
+            - id: observer
+              text: Observer
+            - id: strategy
+              text: Strategy
+        - id: testing
+          text: Testing
+    - id: material
+      text: Material
+      children:
+        - id: notes
+          text: Lecture notes
+        - id: exercises
+          text: Old exercises
+    - id: schedule
+      text: Schedule
+      children:
+        - id: read
+          text: Week 1, read and summarize
+        - id: practice
+          text: Week 2, practice
+        - id: repeat
+          text: Week 3, repeat the hard parts
+    - id: group
+      text: Study group
+      children:
+        - id: questions
+          text: Collect questions
+        - id: explain
+          text: Explain to each other
