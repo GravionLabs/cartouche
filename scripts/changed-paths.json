@@ -66,6 +66,16 @@
       "why": "the site is built from docs/, and its tests read it"
     },
     {
+      "paths": ["docs/guide/vscode.md"],
+      "tests": ["apps/vscode"],
+      "why": "a test of the extension compares its command ids with the guide"
+    },
+    {
+      "paths": ["apps/vscode/package.json"],
+      "tests": ["apps/site"],
+      "why": "a test of the site compares the oldest VS Code with the page on stability"
+    },
+    {
       "paths": ["docs/specs/*.schema.json"],
       "changes": ["apps/vscode", "packages/cartouche"],
       "why": "the extension and the published package ship the schemas"

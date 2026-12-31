@@ -61,17 +61,46 @@ For completion and validation against the schema while you edit the text, also i
 
 All are in the Command Palette, under "Cartouche". The context menu of a `*.uml.yaml`, `*.er.yaml`, `*.c4.yaml`, `*.mindmap.yaml`, `*.flow.yaml` or `*.dfd.yaml` file in the Explorer offers **Show as Diagram**, **Show as Text** and **Export Diagram…** for that file; that of a file of another tool offers [**Import as Diagram**](#import-files-of-other-tools).
 
-| Command | Does |
-| :-- | :-- |
-| **New Diagram…** | asks for the kind and the file, writes an empty diagram and opens it |
-| **Class Diagram from Code…** | opens the class diagram of C# code as a new document, see [Class diagram from code](#class-diagram-from-code) |
-| **Import Diagram…** | asks for the format and then for the files, see [Import files of other tools](#import-files-of-other-tools) |
-| **Import Mermaid…**, **Import PlantUML…**, **Import SQL…**, **Import DBML…**, **Import Docker Compose…** | asks for files of this format and opens each as a new diagram |
-| **Show as Text** | replaces the diagram with the text |
-| **Show as Diagram** | replaces the text with the diagram |
-| **Open Text to the Side** | opens the text beside the diagram |
-| **Open Diagram to the Side** | opens the diagram beside the text |
-| **Export Diagram…** | writes the diagram in another format, see [Exports](#exports) |
+| Command | Id | Does |
+| :-- | :-- | :-- |
+| **New Diagram…** | `cartouche.newDiagram` | asks for the kind and the file, writes an empty diagram and opens it |
+| **Class Diagram from Code…** | `cartouche.classDiagramFromCode` | opens the class diagram of C# code as a new document, see [Class diagram from code](#class-diagram-from-code) |
+| **Import Diagram…** | `cartouche.importDiagram` | asks for the format and then for the files, see [Import files of other tools](#import-files-of-other-tools) |
+| **Import Mermaid…**, **Import PlantUML…**, **Import SQL…**, **Import DBML…**, **Import Docker Compose…** | `cartouche.import.mermaid`, `cartouche.import.plantuml`, `cartouche.import.sql`, `cartouche.import.dbml`, `cartouche.import.compose` | asks for files of this format and opens each as a new diagram |
+| **Import as Diagram** (in the context menu of the Explorer only) | `cartouche.importFile` | opens the selected files of other tools as new diagrams, see [Import files of other tools](#import-files-of-other-tools) |
+| **Show as Text** | `cartouche.showText` | replaces the diagram with the text |
+| **Show as Diagram** | `cartouche.showDiagram` | replaces the text with the diagram |
+| **Open Text to the Side** | `cartouche.openTextToSide` | opens the text beside the diagram |
+| **Open Diagram to the Side** | `cartouche.openDiagramToSide` | opens the diagram beside the text |
+| **Export Diagram…** | `cartouche.export` | writes the diagram in another format, see [Exports](#exports) |
+
+### Ids
+
+A command has the id of the table. The editor that shows a diagram has the id `cartouche.diagram`. These ids [stay in every 1.x](stability.md#what-stays-in-1x).
+
+A key for a command goes into `keybindings.json` (**Preferences: Open Keyboard Shortcuts (JSON)**). This one shows the text of the diagram you are in:
+
+```json
+[
+  {
+    "key": "ctrl+alt+t",
+    "command": "cartouche.showText",
+    "when": "activeCustomEditorId == cartouche.diagram"
+  }
+]
+```
+
+`workbench.editorAssociations` in `settings.json` says which editor VS Code opens a file with. This one names Cartouche for `*.uml.yaml` files, for when something else opens them:
+
+```json
+{
+  "workbench.editorAssociations": {
+    "*.uml.yaml": "cartouche.diagram"
+  }
+}
+```
+
+To open diagram files as text, use [`cartouche.defaultView`](#settings).
 
 ## Class diagram from code
 
