@@ -84,7 +84,10 @@ import { CanvasView, drawnSize, isFreeAt, whenDrawn } from './canvas-view';
 import { DOUBLE_CLICK_TIME, Gesture, pointOf, SelectingClick, SettledClick } from './gesture';
 import { GridPreference } from './grid-preference';
 import { LineBendHandles } from './line-bend-handles';
+import { LineHandlePress } from './line-handle-press';
 import { LineInsertButton } from './line-insert-button';
+import { NoteEditing } from './note-editing';
+import { NoteField } from './note-field';
 import { holdOffSystemMenu } from './system-menu';
 import { ViewMode } from './view-mode';
 
@@ -115,6 +118,7 @@ import { ViewMode } from './view-mode';
  * Notes and frames stand where `annotations` says, with the texts of the document; a press inside a
  * frame goes to what is below. They are selected and moved as nodes are, unless the kind places all
  * notes itself. A frame that is moved takes its elements along, which are reported as moved instead.
+ * The canvas also edits the text of a note in place, see {@link NoteEditing}.
  *
  * With `menu`, a right click, Shift+F10 or the menu key opens the context menu, on an element,
  * which gets selected unless it is, or on the empty canvas. Text fields keep that of the system.
@@ -134,6 +138,7 @@ import { ViewMode } from './view-mode';
     LineBendHandles,
     LineInsertButton,
     NgTemplateOutlet,
+    NoteField,
   ],
   templateUrl: './canvas.html',
   styleUrls: ['./canvas.css', './canvas-lines.css', './canvas-annotations.css'],
@@ -308,6 +313,14 @@ export class Canvas implements OnDestroy {
     places: () => this.places(),
     busy: () => this.grab.active || this.connecting(),
     doubleClicked: () => this.doubleClicked(),
+    editNote: (id) => this.noteEditing.start(id),
+  });
+  protected readonly noteEditing = new NoteEditing({
+    store: this.store,
+    viewMode: this.viewMode,
+    element: this.element.nativeElement,
+    annotations: () => this.annotated(),
+    reveal: (rect) => this.reveal(rect, false),
   });
   protected readonly annotationMoves = new AnnotationMoves({
     store: this.store,
@@ -328,8 +341,10 @@ export class Canvas implements OnDestroy {
   private releaseSystemMenu: (() => void) | undefined;
   /** Set while a pointer is down on a group, whose focus is then not a choice by keyboard. */
   protected pointerOnGroup = false;
-  /** Puts the center of a pressed handle back, see {@link onPointerDown}. */
-  private releaseHandle: (() => void) | undefined;
+  private readonly handlePress = new LineHandlePress(
+    () => this.flowLines(),
+    () => this.flow(),
+  );
   /** The selection the flow shows, as far as the canvas knows. */
   private selected: readonly string[] = [];
   /** The calls of `select` of f-flow that have not taken effect yet, see {@link queueSelection}. */
@@ -400,9 +415,10 @@ export class Canvas implements OnDestroy {
     element.addEventListener('keydown', (event) => this.onKey(event), first);
     element.addEventListener('pointerdown', (event) => this.onPress(event), first);
 
-    element.addEventListener('pointerdown', (event) => this.onPointerDown(event), { signal });
+    element.addEventListener('pointerdown', (event) => this.handlePress.press(event), { signal });
     element.addEventListener('contextmenu', (event) => this.onContextMenu(event), { signal });
     document.addEventListener('keydown', (event) => this.onMenuKey(event), { signal });
+    document.addEventListener('keydown', (event) => this.annotationInput.rename(event), { signal });
     document.addEventListener('pointerup', (event) => this.onPointerEnd(event), { signal });
     document.addEventListener('pointercancel', (event) => this.onPointerEnd(event), { signal });
     this.destroyRef.onDestroy(() => {
@@ -846,35 +862,8 @@ export class Canvas implements OnDestroy {
     this.changes.detectChanges();
   }
 
-  /**
-   * f-flow drags an end of a line only from within 8 px of the center of its handle, however large
-   * the handle is. A press on the handle of a selected line counts anywhere on it: until the press
-   * ends, f-flow finds the center where the pointer is. It reads it at `mousedown` or `touchstart`,
-   * which follow at once.
-   */
-  private onPointerDown(event: PointerEvent): void {
-    this.releaseHandle?.();
-    for (const line of this.flowLines()) {
-      if (!line.isSelected()) continue;
-      const handle = [line.fDragHandleStart(), line.fDragHandleEnd()].find(
-        (end) => end?.hostElement === event.target,
-      );
-      if (!handle) continue;
-      const center = handle.point;
-      const pressed = this.flow().getPositionInFlow({ x: event.clientX, y: event.clientY });
-      const lent = { x: pressed.x, y: pressed.y };
-      handle.point = lent;
-      this.releaseHandle = () => {
-        // A line drawn anew in the meantime has set its own.
-        if (handle.point === lent) handle.point = center;
-        this.releaseHandle = undefined;
-      };
-      return;
-    }
-  }
-
   private onPointerEnd(event: PointerEvent): void {
-    this.releaseHandle?.();
+    this.handlePress.release();
     this.pointerDragging.set(false);
     const release = this.gesture.release(pointOf(event), event.altKey);
     if (release) {
