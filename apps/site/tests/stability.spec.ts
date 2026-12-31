@@ -29,6 +29,22 @@ describe('the page on stability', () => {
     expect(read(file)).toContain(link);
   });
 
+  it('names the oldest platforms as the packages ask for them', () => {
+    const manifest = (path: string) => JSON.parse(read(path));
+    const { engines, peerDependencies } = manifest('packages/cartouche/package.json');
+    const vscode = manifest('apps/vscode/package.json').engines.vscode;
+    const oldest = (range: string) => range.replace(/^(>=|\^)/, '').replace(/(\.0)+$/, '');
+    const page = read(PAGE);
+    expect(page).toContain(`| Node.js | ${oldest(engines.node)} |`);
+    expect(page).toContain(`| Angular | ${oldest(peerDependencies['@angular/core'])} |`);
+    expect(page).toContain(`| VS Code | ${oldest(vscode)} |`);
+  });
+
+  it('promises the ids of the extension and leaves nothing open', () => {
+    expect(read(PAGE)).toContain('(vscode.md#ids) `cartouche.diagram`');
+    expect(read(PAGE)).not.toMatch(/not settled/i);
+  });
+
   // The link check of the site sees no file of the repository that is not a page.
   it('links only files that exist', () => {
     const links = [...read(PAGE).matchAll(/\]\(((?!https:|#)[^)#]+)/g)].map(([, href]) =>

@@ -25,7 +25,8 @@ So people who share files should use a Cartouche at least as new as the one that
 | [Plugins for documentation sites](documentation-sites.md) | `cartoucheMarkdownIt` and `remarkCartouche`, the options `root` and `onError`, and the stylesheet `markdown.css` |
 | [Viewer](../../packages/cartouche/README.md#viewer) | `defineCartoucheDiagram` and the element `<cartouche-diagram>` with the attributes, properties, methods, events and their details, `--cartouche-*` CSS properties and parts that its README describes |
 | [Viewer for Angular](../../packages/cartouche/README.md#angular) | the component `CartoucheDiagram` with its documented inputs and outputs, and `provideCartoucheViewer` with `theme` |
-| [VS Code extension](vscode.md) | what its documented commands do, and the setting `cartouche.defaultView` with its values and its default |
+| [VS Code extension](vscode.md) | what its documented commands do, [their ids and the editor id](vscode.md#ids) `cartouche.diagram`, and the setting `cartouche.defaultView` with its values and its default |
+| [Container image](../self-hosting.md) | only its tags `latest`, `<major>`, `<major>.<minor>` and the full version, as [Self-hosting](../self-hosting.md#start-the-published-image) describes them today |
 
 ## What may change in a minor version
 
@@ -40,13 +41,17 @@ These may change too, also in a patch version when it fixes a mistake:
 - **The contents of a layout**, what the `layout…` functions return: its fields and what is in them.
 - **The editor**: its windows, menus and names of commands.
 - **Everything that is not documented**, such as files inside the package, the HTML inside the viewer or an export that no page describes.
+- **The [container image](../self-hosting.md)**, beyond its [tags](#what-stays-in-1x): neither what is inside it nor how it serves the app is promised.
 
-### Not settled yet
+## The oldest platforms
 
-These are documented in part, or may still change before 1.0.0, so they are not promised:
+A minor version may raise the oldest Node.js, Angular or VS Code that Cartouche runs with, once its makers no longer fix the old one. The notes of that release name it. Today the oldest are:
 
-- the ids of the VS Code commands, as used in `keybindings.json`;
-- the oldest Node.js, Angular and VS Code that a 1.x runs with.
+| Platform | Oldest | Needed by |
+| :-- | :-- | :-- |
+| Node.js | 22.17 | the [command](command-line.md) and the package |
+| Angular | 22 | the [viewer for Angular](../../packages/cartouche/README.md#angular) |
+| VS Code | 1.100 | the [extension](vscode.md) |
 
 ## Which versions get fixes
 
