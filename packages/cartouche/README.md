@@ -228,9 +228,11 @@ branch included) or `within` (the fragment, and branch, that holds a message or 
 same words, the new one starts with `another` or ends with `(another branch)`).
 
 The package also exports the functions behind the command, among them `openDocument`, `kindRegistry` and `lintDocument`.
+The name of a type of a model starts with its kind, such as `ClassAttribute`, `StateTransition`, `SequenceNote` or
+`ErEntity`; a single class is a `ClassNode` and a single state a `StateNode`.
 For entity-relationship diagrams it exports `erDiagramKind`, `parseErDiagram`, `validateErDiagram`, `layoutErDiagram`,
-`serializeErDiagram`, `renderErDiagramMermaid`, `renderErDiagramPlantUml`, `renderErDiagramMarkdown` and the types of the model (the attribute is
-`ErAttribute`). Their JSON schema, for editors, is `@gravionlabs/cartouche/er-diagram.schema.json`.
+`serializeErDiagram`, `renderErDiagramMermaid`, `renderErDiagramPlantUml`, `renderErDiagramMarkdown` and the types of the model. Their JSON schema, for editors, is
+`@gravionlabs/cartouche/er-diagram.schema.json`.
 For class diagrams it exports `classDiagramKind`, `renderClassDiagramMermaid`, `renderClassDiagramPlantUml`,
 `renderClassDiagramMarkdown` and more.
 For sequence diagrams it exports `sequenceDiagramKind`, `parseSequenceDiagram`, `validateSequenceDiagram`,

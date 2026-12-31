@@ -75,18 +75,22 @@ const otherValues = [
   'renderStateDiagramPlantUml',
 ];
 
-const types = `
+/** The types that are the same for all kinds. */
+const sharedTypes = words(`
   DiagramDiff DiagramKind DiffOptions ElementChange FieldChange DiagramLayout DocumentPath ExportOptions Exporter
   Finding Imported Importer InputFile KindRegistry LinkedFile OpenedDocument OutputFile Point Rect Severity Size SourceRange
   SvgOptions DiffDrawing DiffInput DocumentDiff LocatedFinding
+`);
 
-  Attribute Class ClassDiagram ClassDiagramLayout ClassFinding ClassFindingCode Method Multiplicity Navigability
-  Package Relation RelationKind Visibility
+/** The types of a model. Each starts with its kind. */
+const modelTypes = words(`
+  ClassAttribute ClassNode ClassDiagram ClassDiagramLayout ClassFinding ClassFindingCode ClassMethod ClassMultiplicity ClassNavigability
+  ClassPackage ClassRelation ClassRelationKind ClassVisibility
 
-  Branch Fragment FragmentKind InteractionRef Message MessageKind Note Participant ParticipantKind
+  SequenceBranch SequenceFragment SequenceFragmentKind SequenceInteractionRef SequenceMessage SequenceMessageKind SequenceNote SequenceParticipant SequenceParticipantKind
   SequenceDiagram SequenceDiagramLayout SequenceEntry SequenceFinding SequenceFindingCode SequenceItem
 
-  State StateDiagram StateDiagramLayout StateFinding StateFindingCode StateType Transition
+  StateNode StateDiagram StateDiagramLayout StateFinding StateFindingCode StateType StateTransition
 
   ActivityDiagram ActivityDiagramLayout ActivityFinding ActivityFindingCode ActivityFlow ActivityLane ActivityNode
   ActivityNodeType
@@ -100,7 +104,7 @@ const types = `
   DeploymentDiagram DeploymentDiagramLayout DeploymentElement DeploymentElementType DeploymentFinding
   DeploymentFindingCode DeploymentRelation DeploymentRelationKind
 
-  Cardinalities Cardinality Entity ErAttribute ErDiagram ErDiagramLayout ErFinding ErFindingCode Relationship
+  ErCardinalities ErCardinality ErEntity ErAttribute ErDiagram ErDiagramLayout ErFinding ErFindingCode ErRelationship
 
   C4Diagram C4DiagramLayout C4Element C4ElementType C4Finding C4FindingCode C4Relation
   C4Shape
@@ -112,9 +116,13 @@ const types = `
 
   DataFlow DataFlowDiagram DataFlowDiagramLayout DataFlowElement DataFlowElementType DataFlowFinding
   DataFlowFindingCode
-`
-  .trim()
-  .split(/\s+/);
+`);
+
+const types = [...sharedTypes, ...modelTypes];
+
+function words(list: string): string[] {
+  return list.trim().split(/\s+/);
+}
 
 const values = [...kindNames, ...otherValues];
 
@@ -141,6 +149,25 @@ describe('the exports of the package', () => {
   // Types are gone at run time, so they are read from the declarations.
   it('declares these names, types included', () => {
     expect(declarations('index').names).toEqual([...values, ...types].sort());
+  });
+
+  // Every exported type that is not one for all kinds is one of a model, so a new one cannot come without its kind.
+  it('starts each type of a model with its kind', () => {
+    const { checker, exported } = declarations('index');
+    const ofModels = exported
+      .filter((symbol) => {
+        const target =
+          symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+        return !(target.flags & ts.SymbolFlags.Value);
+      })
+      .map((symbol) => symbol.name)
+      .filter((name) => !sharedTypes.includes(name));
+    // The model of a mind map and of a flowchart is named as its kind, and so is a flow of a data flow diagram.
+    const kind = new RegExp(
+      `^((${[...KINDS, 'MindMap', 'Flowchart', 'DataFlow'].join('|')})[A-Z]|(MindMap|Flowchart|DataFlow)$)`,
+    );
+    expect(ofModels.length).toBeGreaterThan(0);
+    expect(ofModels.filter((name) => !kind.test(name))).toEqual([]);
   });
 
   it.each([
