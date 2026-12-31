@@ -9,7 +9,7 @@
 | the [desktop app](desktop.md#installers) for macOS, Windows and Linux | GitHub release |
 | the [update files](#update-files) of the desktop app, each with its signature, and `latest.json` | GitHub release |
 | the VS Code extension, `cartouche-vscode-<version>.vsix` | GitHub release; the same file on the Visual Studio Marketplace and Open VSX, once [their secrets](#publish-the-extension-to-the-stores) are set |
-| the command, `gravionlabs-cartouche-<version>.tgz`, and the same file as `cartouche.tgz` | GitHub release |
+| the command, `gravionlabs-cartouche-<version>.tgz`, and the same file as `cartouche.tgz` | GitHub release; the same file as `@gravionlabs/cartouche` on npm, once [npm is switched on](#publish-the-package-to-npm) |
 | `SHA256SUMS`, with an attestation of each file it lists, and the list of the dependencies, `sbom.spdx.json` | GitHub release |
 | the [web app as an image](self-hosting.md), for amd64 and arm64 | `ghcr.io/gravionlabs/cartouche` |
 
@@ -35,9 +35,10 @@ Each commit is one entry. Its type chooses the group, and the groups are in this
 2. Only when all of that is green, the image is pushed.
 3. The GitHub release is written as a draft with all files and then published. That creates the tag `v<version>`.
 4. The extension of the release goes to the Visual Studio Marketplace and to Open VSX, each in its own job ([ADR 0129](adr/0129-extension-stores.md)). A store without its secret is skipped with a notice.
-5. Beside them, the job "Check what users get" tries the release as a user does, with [`scripts/check-release.sh`](../scripts/check-release.sh): it pulls the image of the version without a login and starts it, installs the command from the [address of the guide](guide/command-line.md#install) and compares `cartouche --version` with the tag, and verifies the checksum and the attestation of every file that `SHA256SUMS` lists. `SHA256SUMS` itself and the image have no attestation.
+5. Beside them, the job `npm` publishes the `.tgz` of the command to npm, with a provenance statement.
+6. Beside them, the job "Check what users get" tries the release as a user does, with [`scripts/check-release.sh`](../scripts/check-release.sh): it pulls the image of the version without a login and starts it, installs the command from the [address of the guide](guide/command-line.md#install) and compares `cartouche --version` with the tag, and verifies the checksum and the attestation of every file that `SHA256SUMS` lists. `SHA256SUMS` itself and the image have no attestation.
 
-When something fails, use "Re-run failed jobs" (for the [update files](#when-the-update-files-fail) see below): before step 3 there is no release and no tag. When a store fails, the release is out already; the second run publishes only what the store does not have. It takes the file of the first run, which is kept for seven days; after that the next release publishes. A tag cannot be moved or deleted, so a bad release is followed by a new one.
+When something fails, use "Re-run failed jobs" (for the [update files](#when-the-update-files-fail) see below): before step 3 there is no release and no tag. When a store or npm fails, the release is out already; the second run publishes only what it does not have. It takes the file of the first run, which is kept for seven days; after that the next release publishes. A tag cannot be moved or deleted, so a bad release is followed by a new one.
 
 ### Update files
 
@@ -157,6 +158,15 @@ Both stores know the extension as `gravionlabs.cartouche-vscode`. The publisher 
 
 The next release publishes the extension. Every version, also 0.x, goes to the regular channel. When the Marketplace refuses the first version because it does not know the extension yet, upload the `.vsix` of the release once in the management page; later releases need no such step. A token of Open VSX that has run out makes its job fail: make a new one, set the secret again and re-run the job.
 
-## Not part of it yet
+### Publish the package to npm
 
-npm (#89).
+`@gravionlabs/cartouche` is on npm since 0.9.0, published by hand. The job uses trusted publishing, so there is no token.
+
+1. On [npmjs.com](https://www.npmjs.com/package/@gravionlabs/cartouche/access), in the settings of the package under **Trusted Publisher**, choose GitHub Actions: owner `GravionLabs`, repository `cartouche`, workflow `release.yml`, no environment.
+2. Switch the job on:
+
+   ```sh
+   gh variable set PUBLISH_NPM --body true --repo GravionLabs/cartouche
+   ```
+
+The next release publishes the package. A version on npm cannot be replaced: a bad one is followed by a new release.
