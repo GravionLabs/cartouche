@@ -14,6 +14,9 @@ npm install -g https://github.com/GravionLabs/cartouche/releases/latest/download
 
 Installs the command of the latest release; `cartouche --version` prints which one it is.
 
+[What stays stable](https://github.com/GravionLabs/cartouche/blob/main/docs/guide/stability.md) says which commands, outputs,
+functions and parts of the viewer stay in every 1.x.
+
 ```sh
 cartouche lint [--format text|json|github] [--max-warnings <n>] <files or globs>
 ```
