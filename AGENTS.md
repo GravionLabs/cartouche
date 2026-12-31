@@ -19,6 +19,7 @@ The gate is `scripts/verify.sh --changed --local` (`.agents/config.json`); witho
 ## Repo rules
 
 - Every change of code comes with tests. Before a commit, run the tests of what you changed and format, lint and type check of the changed packages. Leave `scripts/verify.sh`, also with `--changed --local`, to the checks of the pull request. Run it here only when the change is about these checks themselves or a person asks for it, once and never two at the same time. When a check of the pull request fails, run that test or step here before you push the fix.
+- A TypeScript file in `packages/` or `apps/` has at most 800 lines (`node scripts/ratchets/file-size.mjs`).
 - Work goes into `release/next`, never straight into `main`. Cut a branch `<type>/<nr>-<slug>` from `release/next` and open the pull request into `release/next`. `main` only receives the release pull request, as a merge commit; that merge publishes the site and a [release](docs/releasing.md).
 - Issues are Epic → Feature → PBI, linked as native sub-issues, dependencies as "blocked by", titles with the level prefix (`[PBI] feat(scope): …`). One branch and one pull request per PBI; its title is a Conventional Commit and its body says `Closes #<PBI>`.
 
