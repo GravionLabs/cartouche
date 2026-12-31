@@ -291,8 +291,3 @@ cx-lazy {
   border: 0;
   box-shadow: none;
 }
-
-/* On purpose, to show that the checks fail; removed in the next commit. */
-hx-app-toolbar ::ng-deep .hx-button {
-  --h-button-text-secondary-hover-background: red;
-}
