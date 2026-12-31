@@ -47,6 +47,7 @@
               "node_modules/@gravionlabs/helix-app/styles.css",
               "node_modules/@gravionlabs/helix-app/workbench.css",
               "node_modules/@gravionlabs/cartouche-editor/src/theme/theme.css",
+              "node_modules/@gravionlabs/cartouche-editor/src/theme/high-contrast.css",
               "src/styles.css",
               {
                 "input": "node_modules/@foblex/flow/styles/default.scss",

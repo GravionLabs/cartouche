@@ -1,0 +1,53 @@
+{
+  "button.hx-activity-bar-item.hx-activity-bar-active": {
+    "reason": "Its ground only shows the state (chosen, pressed or under the pointer); the icon or the text identifies the control",
+    "found": {
+      "start": [2, 2, 2],
+      "inspector": [2, 2, 2],
+      "source": [2, 2, 2],
+      "settings": [2, 2, 2],
+      "dialog of New": [2, 2, 2],
+      "dialog of the shortcuts": [2, 2, 2],
+      "menu of the theme": [2, 2, 2],
+      "menu of the export": [2, 2, 2]
+    }
+  },
+  "button.hx-button.hx-button-text.hx-button-secondary": {
+    "reason": "Its ground only shows the state (chosen, pressed or under the pointer); the icon or the text identifies the control",
+    "found": {
+      "inspector": [1, 1, 1],
+      "source": [1, 1, 1],
+      "dialog of the shortcuts": [1, 1, 1],
+      "menu of the theme": [2, 2, 2],
+      "menu of the export": [2, 2, 2]
+    }
+  },
+  "button.hx-button.tool.hx-button-text": {
+    "reason": "Its ground only shows the state (chosen, pressed or under the pointer); the icon or the text identifies the control",
+    "found": {
+      "inspector": [1, 1, 1],
+      "source": [1, 1, 1],
+      "dialog of the shortcuts": [1, 1, 1],
+      "menu of the theme": [1, 1, 1],
+      "menu of the export": [1, 1, 1]
+    }
+  },
+  "div.cm-editor": {
+    "reason": "The text of the source fills its panel: the panel bounds it, not a line around the text field",
+    "found": {
+      "source": [1, 1, 1]
+    }
+  },
+  "button.hx-activity-bar-item": {
+    "reason": "Its ground only shows the state (chosen, pressed or under the pointer); the icon or the text identifies the control",
+    "found": {
+      "settings": [1, 1, 1]
+    }
+  },
+  "button": {
+    "reason": "A sample of the start page behind the dialog of New, which leaves no point of it to look at",
+    "found": {
+      "dialog of New": [12, 12, 12]
+    }
+  }
+}

@@ -23,6 +23,7 @@
               "node_modules/@gravionlabs/helix-ui/tokens.css",
               "node_modules/@gravionlabs/helix-ui/core.css",
               "node_modules/@gravionlabs/cartouche-editor/src/theme/theme.css",
+              "node_modules/@gravionlabs/cartouche-editor/src/theme/high-contrast.css",
               "node_modules/@foblex/flow/styles/default.scss",
               "src/webview/styles.css"
             ]

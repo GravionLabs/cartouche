@@ -11,7 +11,8 @@
     "./canvas": "./src/canvas/index.ts",
     "./kinds/sequence": "./src/kinds/sequence/index.ts",
     "./testing": "./src/host/testing.ts",
-    "./theme.css": "./src/theme/theme.css"
+    "./theme.css": "./src/theme/theme.css",
+    "./high-contrast.css": "./src/theme/high-contrast.css"
   },
   "scripts": {
     "test": "ng test --no-watch",
@@ -23,7 +24,7 @@
     "@angular/common": "^22.3.0",
     "@angular/core": "^22.3.0",
     "@foblex/flow": "^19.5.0",
-    "@gravionlabs/helix-ui": "^23.22.0",
+    "@gravionlabs/helix-ui": "^23.24.0",
     "@ngrx/signals": "^22.0.1"
   },
   "devDependencies": {
@@ -38,7 +39,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@foblex/flow": "^19.5.0",
-    "@gravionlabs/helix-ui": "^23.22.0",
+    "@gravionlabs/helix-ui": "^23.24.0",
     "@ngrx/signals": "^22.0.1",
     "@types/node": "^26.6.0",
     "axe-core": "^4.14.1",

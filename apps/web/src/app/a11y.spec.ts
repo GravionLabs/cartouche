@@ -14,6 +14,9 @@ import {
 } from '@gravionlabs/cartouche-editor';
 import { axeFindings, MemoryHost, smallTargets } from '@gravionlabs/cartouche-editor/testing';
 import themeCss from '@gravionlabs/cartouche-editor/theme.css' with { loader: 'text' };
+import highContrastCss from '@gravionlabs/cartouche-editor/high-contrast.css' with {
+  loader: 'text',
+};
 import { App } from './app';
 import { appConfig } from './app.config';
 
@@ -57,7 +60,7 @@ const setWidth = (value: number) =>
   Object.defineProperty(window, 'innerWidth', { value, configurable: true, writable: true });
 
 beforeAll(() => {
-  style.textContent = themeCss;
+  style.textContent = themeCss + highContrastCss;
   document.head.append(style);
 });
 afterAll(() => style.remove());

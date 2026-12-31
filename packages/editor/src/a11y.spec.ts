@@ -48,7 +48,7 @@ import {
   SEQUENCE_SAMPLE,
 } from './testing/a11y-samples';
 import { axeFindings, smallTargets } from './testing/axe';
-import themeCss from './theme/theme.css' with { loader: 'text' };
+import themeCss from './testing/theme-css';
 import { Theme, type ThemeName } from './theme/theme';
 import { provideMemoryStorage } from './testing/memory-storage';
 
