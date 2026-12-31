@@ -1,11 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { galleryEntries } from '../src/lib/gallery';
-import { HERO_PICTURE, heroPictures } from '../src/lib/hero';
+import { HERO_PICTURE, heroHtml, heroPictures } from '../src/lib/hero';
 import { kindRegistry } from '../src/lib/kinds';
 import { isSitePage } from '../src/lib/pages';
-import { drawSamples } from '../src/lib/pictures';
-import { readSamples } from '../src/lib/samples';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path: string) => readFileSync(`${repo}${path}`, 'utf8');
@@ -37,67 +34,46 @@ describe('the start page', () => {
     }
   });
 
-  it('has one line below, on where Cartouche runs, with a link to the guide for each', () => {
-    expect(body.trim().split('\n')).toHaveLength(1);
-    const links = [...body.matchAll(/\[([^\]]+)\]\((guide\/[\w-]+\.md)(?:#([\w-]+))?\)/g)];
-    expect(links.map(([, text]) => text)).toEqual([
-      'browser',
-      'VS Code',
-      'desktop app',
-      'command line',
-      'container',
+  it('shows the picture beside the text, in a window frame', () => {
+    expect(values('backdrop')).toEqual(['true']);
+    expect(values('frame')).toEqual(['true']);
+  });
+
+  const section = (heading: string) => body.split(`## ${heading}\n`)[1]?.split('\n## ')[0] ?? '';
+
+  it('has two sections below, the diagrams and the installation', () => {
+    expect([...body.matchAll(/^## (.+)$/gm)].map(([, heading]) => heading)).toEqual([
+      'Diagrams',
+      'Install',
     ]);
-    for (const [, , page, anchor] of links) {
+  });
+
+  it('links each registered kind to a page of the guide', () => {
+    const pages = [...section('Diagrams').matchAll(/\]\((guide\/[\w-]+\.md)\)/g)].map(
+      ([, page]) => `docs/${page}`,
+    );
+    expect(pages).toHaveLength(kindRegistry.all().length);
+    expect(new Set(pages).size).toBe(pages.length);
+    for (const page of pages) {
+      expect(isSitePage(page)).toBe(true);
+      expect(existsSync(`${repo}${page}`)).toBe(true);
+    }
+  });
+
+  it('lists each way to run Cartouche, with a link to the guide', () => {
+    const install = section('Install');
+    expect(
+      [...install.matchAll(/^- \*\*([^*:]+?)(?: extension| app)?:?\*\*/gm)].map(([, way]) => way),
+    ).toEqual(['Browser', 'VS Code', 'Desktop', 'Command line', 'Container']);
+    const links = [...install.matchAll(/\]\((guide\/[\w-]+\.md)(?:#([\w-]+))?\)/g)];
+    expect(links).toHaveLength(5);
+    for (const [, page, anchor] of links) {
       const anchors = [...read(`docs/${page}`).matchAll(/^##+ (.+)$/gm)].map(([, heading]) =>
         heading!.toLowerCase().replaceAll(' ', '-'),
       );
       // A link without an anchor leads to the page, which `read` found.
       expect(['', ...anchors]).toContain(anchor ?? '');
     }
-  });
-});
-
-describe('the gallery of the kinds', () => {
-  const samples = readSamples(repo);
-  const entries = galleryEntries(kindRegistry.all(), samples);
-
-  it('has each registered kind once', () => {
-    expect(entries.map(({ kind }) => kind)).toEqual(kindRegistry.all().map(({ id }) => id));
-    expect(new Set(entries.map(({ name }) => name)).size).toBe(entries.length);
-  });
-
-  it('links each kind to a page of the guide', () => {
-    for (const { guide } of entries) {
-      const file = `docs${guide.replace(/\/$/, '')}.md`;
-      expect(isSitePage(file)).toBe(true);
-      expect(existsSync(`${repo}${file}`)).toBe(true);
-    }
-  });
-
-  it('pictures a sample of the kind, in both themes', () => {
-    const pictures = drawSamples(repo);
-    for (const { kind, sample } of entries) {
-      expect(samples.find(({ id }) => id === sample)?.kind).toBe(kind);
-      expect(pictures.has(`samples/${sample}-light.svg`)).toBe(true);
-      expect(pictures.has(`samples/${sample}-dark.svg`)).toBe(true);
-    }
-  });
-
-  it('takes the first sample of a kind, in the order of the kinds', () => {
-    const picked = galleryEntries(
-      [{ id: 'mindmap' }, { id: 'flowchart' }],
-      [
-        { id: 'f', kind: 'flowchart' },
-        { id: 'a', kind: 'mindmap' },
-        { id: 'b', kind: 'mindmap' },
-      ],
-    );
-    expect(picked.map(({ sample }) => sample)).toEqual(['a', 'f']);
-  });
-
-  it('refuses a kind without a sample or a heading', () => {
-    expect(() => galleryEntries([{ id: 'mindmap' }], [])).toThrow('no sample');
-    expect(() => galleryEntries([{ id: 'new' }], [{ id: 'x', kind: 'new' }])).toThrow('no heading');
   });
 });
 
@@ -111,6 +87,13 @@ describe('the picture of the hero', () => {
     ]);
     expect(HERO_PICTURE.alt).toContain('class diagram');
     expect(HERO_PICTURE.alt).toContain('YAML');
+  });
+
+  it('are both in the html of the hero', () => {
+    const html = heroHtml('/cartouche/');
+    for (const { src, className } of pictures) {
+      expect(html).toContain(`<img class="${className}" src="${src}"`);
+    }
   });
 
   it('has the same alternative text in the README', () => {
