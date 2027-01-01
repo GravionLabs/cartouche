@@ -1,5 +1,6 @@
 // What `scripts/verify.sh --changed` runs for a list of changed files. No dependency: CI runs the copy of the base
 // commit, outside of the workspace. The rules are scripts/changed-paths.json.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -36,6 +37,26 @@ export function workspace(root) {
       },
     ]),
   );
+}
+
+/**
+ * The files of the repository in `root` that differ from where the branch left `base`, also those not committed; null
+ * without such a base.
+ */
+export function changedSince(base, root) {
+  if (!base) return null;
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const paths = (text) => text.split('\0').filter(Boolean);
+  try {
+    const fork = git('merge-base', base, 'HEAD').trim();
+    return [
+      ...paths(git('diff', '--name-only', '--no-renames', '-z', fork, '--')),
+      ...paths(git('ls-files', '--others', '--exclude-standard', '-z')),
+    ];
+  } catch {
+    return null;
+  }
 }
 
 /** A pattern is a file, a folder that ends with `/`, or a path with `*` within one segment. */

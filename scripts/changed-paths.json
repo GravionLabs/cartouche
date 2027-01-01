@@ -6,7 +6,15 @@
     },
     { "paths": [".nvmrc", "rust-toolchain.toml"], "why": "the version of a toolchain" },
     {
-      "paths": ["tsconfig.base.json", ".oxlintrc.json", ".oxfmtrc.json", "lint/", ".gitattributes"],
+      "paths": [
+        "tsconfig.base.json",
+        ".oxlintrc.json",
+        ".oxfmtrc.json",
+        "eslint.config.mjs",
+        "stylelint.config.mjs",
+        "lint/",
+        ".gitattributes"
+      ],
       "why": "shared configuration"
     },
     { "paths": [".github/workflows/"], "why": "what CI runs and when" },
@@ -253,6 +261,8 @@
         "scripts/check-adr-numbers.sh",
         "scripts/check-agents-md.mjs",
         "scripts/check-agents-md.test.mjs",
+        "scripts/checks.mjs",
+        "scripts/checks.test.mjs",
         "scripts/ci-workflow.test.mjs",
         "scripts/check-release.sh",
         "scripts/check-release.test.mjs",
@@ -268,8 +278,8 @@
       "why": "only scripts/ci-workflow.test.mjs reads it, which always runs"
     },
     {
-      "paths": ["AGENTS.md"],
-      "why": "only the check of its size and its test read it, which always run"
+      "paths": ["AGENTS.md", "packages/AGENTS.md"],
+      "why": "only the check of their size and its test read them, which always run"
     },
     {
       "paths": ["Dockerfile"],
@@ -284,7 +294,6 @@
       "paths": [
         "SECURITY.md",
         "GitVersion.yml",
-        "skills-lock.json",
         ".claude-plugin/",
         ".devcontainer/",
         ".editorconfig",

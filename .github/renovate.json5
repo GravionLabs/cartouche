@@ -29,7 +29,7 @@
   // At most two open pull requests of Renovate at a time, the limit of the preset, now counting each major update too:
   // the runners are not filled by a round of updates.
   prConcurrentLimit: 2,
-  ignorePaths: ['**/node_modules/**', '.agents/skills/**'],
+  ignorePaths: ['**/node_modules/**'],
   postUpdateOptions: ['pnpmDedupe'],
   // A known vulnerability gets a pull request at once, outside the schedule. pnpm's own 7 days still apply on install:
   // a younger fix needs an entry in `minimumReleaseAgeExclude` of pnpm-workspace.yaml.

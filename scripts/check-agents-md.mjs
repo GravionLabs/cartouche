@@ -1,13 +1,16 @@
-// Keeps what every session of a coding agent reads small: fails when an AGENTS.md, the root one or a nested one, or a
-// file under docs/agents-md-refs/ has more than 8,000 characters, or when its AGENTS.md does not name such a file.
+// Keeps what every session of a coding agent reads small: fails when the root AGENTS.md has more than 8,000 characters,
+// a nested one more than 2,000, or when a folder docs/agents-md-refs/ exists. Files of fixtures, templates and skills
+// are not instructions of this repository and are left out.
 // Usage: node scripts/check-agents-md.mjs [<repository>]
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BUDGET = 8000;
+const ROOT_BUDGET = 8000;
+const NESTED_BUDGET = 2000;
 const REFS = 'docs/agents-md-refs/';
+const NOT_INSTRUCTIONS = /(^|\/)(fixtures|templates|testdata|skills)\//;
 
 const root = process.argv[2] ?? fileURLToPath(new URL('..', import.meta.url));
 // What git has or would add: nothing of node_modules, of other worktrees or of what is ignored.
@@ -21,34 +24,27 @@ const files = execFileSync(
   },
 )
   .split('\0')
-  .filter((file) => file.endsWith('.md') && existsSync(join(root, file)));
-const read = (file) => readFileSync(join(root, file), 'utf8');
+  .filter((file) => file !== '' && existsSync(join(root, file)));
 
 const errors = [];
 if (!files.includes('AGENTS.md')) errors.push('AGENTS.md is missing.');
 
-const agents = files.filter((file) => file === 'AGENTS.md' || file.endsWith('/AGENTS.md'));
-const references = files.filter((file) => file.startsWith(REFS) || file.includes(`/${REFS}`));
-
-for (const file of [...agents, ...references]) {
-  const { length } = Array.from(read(file));
-  if (length <= BUDGET) continue;
-  const todo = agents.includes(file)
-    ? `Move what only some tasks need to ${REFS}<topic>.md and name it there: "Before <task>, read <file>".`
-    : 'Split it by topic, or drop what the code or a check already says.';
-  errors.push(`${file} has ${length} characters, at most ${BUDGET} are allowed. ${todo}`);
+const agents = files.filter(
+  (file) => (file === 'AGENTS.md' || file.endsWith('/AGENTS.md')) && !NOT_INSTRUCTIONS.test(file),
+);
+for (const file of agents) {
+  const { length } = Array.from(readFileSync(join(root, file), 'utf8'));
+  const budget = file === 'AGENTS.md' ? ROOT_BUDGET : NESTED_BUDGET;
+  if (length <= budget) continue;
+  errors.push(
+    `${file} has ${length} characters, at most ${budget} are allowed. Drop what the code or a check already says.`,
+  );
 }
 
-for (const file of references) {
-  // The directory the reference file belongs to, '' for the root; its AGENTS.md names it relative to itself.
-  const owner = file.slice(0, file.indexOf(REFS));
-  const agentsFile = `${owner}AGENTS.md`;
-  const name = file.slice(owner.length);
-  // Whole paths only: `a/docs/agents-md-refs/x.md` does not name `docs/agents-md-refs/x.md`.
-  const named = agents.includes(agentsFile) ? read(agentsFile).match(/[\w./-]+\.md\b/g) : null;
-  if (named?.includes(name)) continue;
+const reference = files.find((file) => file.startsWith(REFS) || file.includes(`/${REFS}`));
+if (reference !== undefined) {
   errors.push(
-    `${agentsFile} does not name ${file}. Add the line "Before <task>, read \`${name}\`." to it, or delete the file.`,
+    `${reference} is a reference file for agents. Delete it: a rule goes into the AGENTS.md of the folder it holds for.`,
   );
 }
 

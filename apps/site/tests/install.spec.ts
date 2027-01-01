@@ -49,12 +49,15 @@ describe('the documents', () => {
 
   it('list every package, app and decision in CONTRIBUTING', () => {
     const contributing = read('CONTRIBUTING.md');
+    // An AGENTS.md holds the rules for the work in its folder and is no package and no decision.
+    const list = (folder: string) =>
+      readdirSync(`${repo}${folder}`).filter((name) => name !== 'AGENTS.md');
     for (const folder of ['packages', 'apps']) {
-      for (const name of readdirSync(`${repo}${folder}`)) {
+      for (const name of list(folder)) {
         expect(contributing).toContain(`| \`${folder}/${name}/\` |`);
       }
     }
-    for (const adr of readdirSync(`${repo}docs/adr`)) {
+    for (const adr of list('docs/adr')) {
       expect(contributing).toContain(`(docs/adr/${adr})`);
     }
   });

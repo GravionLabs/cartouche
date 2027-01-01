@@ -11,7 +11,7 @@ import { classDiagramEditor } from '../kinds/class/class-diagram-editor';
 import { deploymentDiagramEditor } from '../kinds/deployment/deployment-diagram-editor';
 import { erDiagramEditor } from '../kinds/er/er-diagram-editor';
 import { axeFindings, smallTargets } from '../testing/axe';
-import themeCss from '../theme/theme.css' with { loader: 'text' };
+import themeCss from '../testing/theme-css';
 import { Theme, type ThemeName } from '../theme/theme';
 import { Shell } from './shell';
 

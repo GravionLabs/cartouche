@@ -1,6 +1,6 @@
 # Contributing to Cartouche
 
-[README.md](README.md) says what Cartouche is. [AGENTS.md](AGENTS.md) holds the rules that every task needs, for people and coding agents alike, and names the files in [docs/agents-md-refs/](docs/agents-md-refs/) that hold the others; this page is the way in. Report a vulnerability privately, as the [security policy](SECURITY.md) says, never in a public issue.
+[README.md](README.md) says what Cartouche is. [AGENTS.md](AGENTS.md) holds the rules that every task needs, for people and coding agents alike; an `AGENTS.md` in a folder holds the rules for the work in it. This page is the way in. Report a vulnerability privately, as the [security policy](SECURITY.md) says, never in a public issue.
 
 Docs, issues, commits and code are written in US English.
 
@@ -24,13 +24,14 @@ node packages/cartouche/dist/cli.js lint docs/examples/*.uml.yaml
 
 The Rust code of the [desktop app](docs/desktop.md) needs [rustup](https://rustup.rs): it installs the version pinned in [`rust-toolchain.toml`](rust-toolchain.toml), with rustfmt and clippy. Without Rust the gate skips its Rust checks on a developer machine.
 
-The commands that check a change, also for a single package, are listed in [AGENTS.md](AGENTS.md#checks). Others:
+The scripts of the root [`package.json`](package.json) check a change: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build` and `pnpm test`; `pnpm --filter <package> test` runs the tests of one package. Others:
 
 | Command | Does |
 | :-- | :-- |
 | `pnpm --filter @gravionlabs/cartouche-desktop start`, `build` | runs the [desktop app](docs/desktop.md), builds it without an installer; needs Rust and the system libraries, so `pnpm build` leaves it out |
 | `pnpm run pages` | builds the public site and the web app into `dist/pages`, under `/cartouche/` |
 | `pnpm --filter @gravionlabs/cartouche-web capture` | takes the [pictures of the guide](docs/images/guide/) anew with [a script](apps/web/capture/); needs the Chromium of the browser tests, and `ffmpeg` for the GIF, which is skipped without it |
+| `pnpm perf` | runs the benchmarks against [their budgets](docs/specs/performance-budgets.md); `pnpm test` does not run them |
 | `scripts/test-image.sh` | builds and starts the container image of the web app and checks it; skipped without Docker, not part of the gate |
 
 `/dev/cards?count=500` of the web app draws cards to measure the canvas.
@@ -82,7 +83,7 @@ Every change of code comes with tests. Before a commit, run the tests of what yo
 scripts/verify.sh --changed --local
 ```
 
-It runs what your change reaches and leaves the rest to CI (the head of [the script](scripts/verify.sh) describes the forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format and the size of `AGENTS.md`, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium (its main path also in Firefox and WebKit) the packed package in Chromium and the extension in VS Code, and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in five parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browsers and the VS Code it downloads in caches named by their versions. The browser tests need the Chromium, Firefox and WebKit of Playwright, once per machine and again after an update of Playwright: `pnpm --filter @gravionlabs/cartouche-web exec playwright install chromium firefox webkit`; on Linux, `--with-deps` after `install` also installs the system libraries they need. On a machine where Firefox or WebKit cannot be started, the tests run without it and say so; in CI they fail. `pnpm format` fixes the format of all files except Markdown.
+It runs what your change reaches and leaves the rest to CI (the head of [the script](scripts/verify.sh) describes the forms). Without arguments, `scripts/verify.sh` runs everything: it installs, checks the format and the size of `AGENTS.md`, parses the SVG files (with `python3`), lints, type-checks, builds, tests, drives the built web app in Chromium (its main path also in Firefox and WebKit) the packed package in Chromium and the extension in VS Code, and checks the performance budgets. CI runs the same script, for a pull request into `release/next` with `--changed`, in five parts that run beside each other; the check `ci` is green only when all of them are. It says how long each step took and lists the times at the end, on GitHub also on the page of the run. A job of a part stops after 20 minutes. CI keeps the browsers and the VS Code it downloads in caches named by their versions. `pnpm format` fixes the format of all files except Markdown.
 
 To run one part on a machine, for example the one that failed in CI:
 
